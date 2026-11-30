@@ -30,7 +30,7 @@
   const SOPS = {};              // taskbot → SOP（m_sopGet）
   const LOADING = {};           // taskbot → Promise
   let CAT = null;               // 目錄（SOP1 載入後算一次）
-  const PG = { tab: '', q: '', zoom: 1, sel: '', closed: {}, sop: '', view: '', mode: '', base: '', lesson: '', route: false };   // tab：teach／full；closed：SOP 或 L:場景 → { 節點路徑: true }
+  const PG = { tab: '', q: '', zoom: 1, sel: '', closed: {}, sop: '', view: '', mode: '', base: '', lesson: '', route: false, max: false };   // tab：teach／full；closed：SOP 或 L:場景 → { 節點路徑: true }
 
   // ───────── 資料 ─────────
   const tbOf = (nid) => (String(nid || '').match(/^(SOP\d+)_/) || [])[1] || '';
@@ -413,7 +413,7 @@
       $('#smToFull').onclick = () => { PG.tab = 'full'; location.hash = '#/sop/' + (PG.sop || 'SOP1'); };
       return;
     }
-    const card = (title, link, ls, hid) => `<div class="card sm-ho"><div class="row" style="gap:8px;align-items:baseline"><h2 style="margin:0">${title}</h2>${link ? `<a class="small" href="${esc(link)}" target="_blank" rel="noopener">${esc(U('開啟講義', 'Open handout'))}</a>` : ''}
+    const card = (title, link, ls, hid) => `<div class="card sm-ho"><div class="row" style="gap:8px;align-items:center"><h2 style="margin:0">${title}</h2>${link ? `<a class="small" href="${esc(link)}" target="_blank" rel="noopener">${esc(U('開啟講義', 'Open handout'))}</a>` : ''}
         <span class="spacer"></span>${hid && isT() ? `<a class="btn sm" href="#/sop/new?h=${esc(hid)}">${esc(U('＋ 場景', '+ Lesson'))}</a>` : ''}</div>
       ${ls.length ? `<table class="list"><tbody>${ls.map((l) => `<tr class="click" data-l="${esc(l.id)}"><td style="width:70px" class="small soft">${esc(pageTxt(l.page))}</td><td>${esc(lName(l))}</td><td class="small soft">${esc(tbOf(l.start))}</td></tr>`).join('')}</tbody></table>`
         : `<div class="small soft">${esc(U('還沒有場景', 'No lessons yet'))}</div>`}</div>`;
@@ -474,7 +474,7 @@
     const seenTb = (t) => { if (t.kind !== 'node' || closed['h:' + t.key]) return; if (!tbs.includes(tbOf(t.nid))) tbs.push(tbOf(t.nid)); if (!closed[t.key]) t.kids.forEach(seenTb); };
     tr.roots.forEach(seenTb);
     box.innerHTML = `<div class="card sm-head">
-        <div class="row" style="gap:8px;align-items:baseline;flex-wrap:wrap"><h1 style="margin:0">${esc(lName(l))}</h1>
+        <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><h1 style="margin:0">${esc(lName(l))}</h1>
           ${ho ? `<span class="small muted">${esc(ho.name)} ${esc(pageTxt(l.page))}</span>${ho.link ? `<a class="small" href="${esc(ho.link)}" target="_blank" rel="noopener">${esc(U('開啟講義', 'Open handout'))}</a>` : ''}` : ''}
           <span class="spacer"></span>${isT() ? `<a class="btn sm" href="#/sop/${esc(lid)}?edit=1">${esc(U('編輯', 'Edit'))}</a>` : ''}<button class="btn sm" type="button" id="smLink">${esc(U('複製連結', 'Copy link'))}</button></div>
         ${iss && isT() ? `<div class="banner warn">${esc(iss)}${esc(U('：SOP 改版了，請按「編輯」重新選。', ': the SOP has changed. Edit the lesson to fix it.'))}</div>` : ''}
@@ -503,7 +503,7 @@
     const hs = handoutList(), sn = ED.start ? nodeOf(ED.start) : null;
     box.innerHTML = `<div class="card sm-head">
         <div class="row" style="gap:8px"><h1 style="margin:0">${esc(lid ? U('編輯教學場景', 'Edit lesson') : U('新增教學場景', 'New lesson'))}</h1><span class="spacer"></span>
-          ${lid ? `<button class="btn ghost" type="button" id="edDel">${esc(U('刪除', 'Delete'))}</button>` : ''}<a class="btn" href="${lid ? '#/sop/' + esc(lid) : '#/sop/home'}">${esc(U('取消', 'Cancel'))}</a><button class="btn brand" type="button" id="edSave">${esc(U('儲存', 'Save'))}</button></div>
+          ${lid ? `<button class="btn sm-del" type="button" id="edDel">${esc(U('刪除', 'Delete'))}</button>` : ''}<a class="btn" href="${lid ? '#/sop/' + esc(lid) : '#/sop/home'}">${esc(U('取消', 'Cancel'))}</a><button class="btn brand" type="button" id="edSave">${esc(U('儲存', 'Save'))}</button></div>
         <div class="sm-eg">
           <label>${esc(U('講義', 'Handout'))}<select id="edH"><option value="">${esc(U('（沒有對應講義）', '(No handout)'))}</option>${hs.map((h) => `<option value="${esc(h.id)}" ${h.id === ED.handout ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}</select></label>
           <label>${esc(U('頁碼', 'Page'))}<input id="edP" value="${esc(ED.page)}" maxlength="20" placeholder="12"></label>
@@ -615,7 +615,7 @@
     if (focus && tr.first[focus]) openTo(tr, closed, tr.first[focus]);
     const it = listItem(tb), ne = tr.roots.filter((r) => !r.entry.head && r.entry.path.length).length;
     box.innerHTML = `<div class="card sm-head">
-        <div class="row" style="gap:8px;align-items:baseline;flex-wrap:wrap"><h1 style="margin:0">${esc(sopTitle(tb))}</h1><span class="small muted">${esc(tb)}</span>
+        <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><h1 style="margin:0">${esc(sopTitle(tb))}</h1><span class="small muted">${esc(tb)}</span>
           <span class="spacer"></span><button class="btn sm" type="button" id="smLink">${esc(U('複製連結', 'Copy link'))}</button></div>
         <div class="small soft">${esc(it.flowId || '')}${it.fetchedAt ? '・' + esc(U('更新 ', 'Updated ') + it.fetchedAt) : ''}・${esc(U(`${tr.total} 個節點`, `${tr.total} nodes`))}${ne > 1 ? '・' + esc(U(`從場景判斷進來的起點 ${ne} 個`, `${ne} entry points from scene recognition`)) : ''}</div>
       </div>${canvasCard()}`;
@@ -629,9 +629,10 @@
 
   // ───────── 路徑圖（三種畫面共用） ─────────
   function canvasCard(hint) {
-    return `<div class="card sm-canvas-card">
+    return `<div class="card sm-canvas-card ${PG.max ? 'sm-max' : ''}">
         <div class="sm-tools"><button class="btn sm" type="button" data-z="-1">−</button><span class="small" id="smZ">${Math.round(PG.zoom * 100)}%</span><button class="btn sm" type="button" data-z="1">＋</button>
           <button class="btn sm" type="button" id="smOpen">${esc(U('全部展開', 'Expand all'))}</button><button class="btn sm" type="button" id="smShut">${esc(U('全部收合', 'Collapse all'))}</button><button class="btn sm" type="button" id="smClose">${esc(U('還原', 'Reset'))}</button>
+          <button class="btn sm" type="button" id="smMax">${esc(PG.max ? U('縮小', 'Exit full screen') : U('放大', 'Full screen'))}</button>
           ${hint ? `<span class="small soft">${esc(hint)}</span>` : ''}
           <span class="spacer"></span><span class="sm-legend"><i class="c-man"></i>${esc(typeName('manual'))}<i class="c-sys"></i>${esc(typeName('system'))}<i class="c-act"></i>${esc(U('動作／判決', 'Action / judge'))}<i class="diff"></i>${esc(U('講義與 SOP 不同', 'Differs from handout'))}<i class="stop"></i>${esc(U('停止點', 'Stop point'))}</span></div>
         <div class="sm-body"><div class="sm-canvas" id="smCv"></div><aside class="sm-detail" id="smDet" hidden></aside></div>
@@ -645,6 +646,34 @@
     // 全部收合：每個起點只剩那一張卡片（2026-11-30 Chris）；還原＝回到剛打開的樣子（講師設定的主線、停止點）
     $('#smShut').onclick = () => { Object.keys(closed).forEach((k) => delete closed[k]); tr.roots.forEach((r) => { if (r.kind === 'node') closed[r.key] = true; }); drawCanvas(tr, closed); };
     $('#smClose').onclick = () => { Object.keys(closed).forEach((k) => delete closed[k]); Object.assign(closed, autoClose(tr, PG.mode !== 'full' && PG.route)); drawCanvas(tr, closed); };
+    // 放大（2026-11-30 Chris：呈現區域太小）：路徑圖＋側欄蓋滿整個瀏覽器畫面；Esc 或「縮小」回來
+    $('#smMax').onclick = () => setMax(!PG.max);
+  }
+  function setMax(on) {
+    PG.max = !!on;
+    const c = $('.sm-canvas-card'), b = $('#smMax');
+    if (c) c.classList.toggle('sm-max', PG.max);
+    if (b) b.textContent = PG.max ? U('縮小', 'Exit full screen') : U('放大', 'Full screen');
+    document.body.classList.toggle('sm-noscroll', PG.max);
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && PG.max && $('.sm-canvas-card')) setMax(false); });
+  window.addEventListener('hashchange', () => { if (PG.max && !/^#\/sop\b/.test(location.hash)) { PG.max = false; document.body.classList.remove('sm-noscroll'); } });
+  // 只展開這條路線（2026-11-30 Chris：上課先全部收合，找到節點後只展開那一條）：起點到這個節點只畫這一條線上的卡片，
+  // 路上其他選項不畫卡片（列右邊「+」）、這個節點後面收合、其他起點收合
+  function focusPath(nid) {
+    const { tr, closed } = CUR, key = tr.first[nid];
+    if (!key) return;
+    Object.keys(closed).forEach((k) => delete closed[k]);
+    const parts = key.split('.'), onPath = {};
+    for (let i = 1; i <= parts.length; i++) onPath[parts.slice(0, i).join('.')] = 1;
+    const walk = (t) => {
+      if (t.kind !== 'node') return;
+      if (!onPath[t.key]) return;
+      if (t.key === key) { if (t.kids.some((k) => k.kind === 'node')) closed[t.key] = true; return; }
+      t.kids.forEach((k) => { if (k.kind !== 'node') return; if (onPath[k.key]) walk(k); else closed['h:' + k.key] = true; });
+    };
+    tr.roots.forEach((r) => { if (r.kind !== 'node') return; if (onPath[r.key]) walk(r); else closed[r.key] = true; });
+    PG.sel = nid; drawCanvas(tr, closed); showDetail(); scrollToKey(key);
   }
   // 展開到某個節點：把它所有祖先的收合拿掉
   function openTo(tr, closed, key) {
@@ -756,17 +785,19 @@
       : nt ? `<div class="sm-note k-${nt.kind}"><b>${esc(nt.kind === 'diff' ? U('講義與 SOP 不同', 'Differs from handout') : U('講義備註', 'Note'))}</b><div>${esc(noteText(nt))}</div>${isT() ? `<a class="sm-go" id="ntEdit">${esc(U('編輯備註', 'Edit note'))}</a>` : ''}</div>`
         : isT() ? `<a class="sm-go" id="ntEdit">${esc(U('＋ 講義備註', '+ Note'))}</a>` : '';
     box.innerHTML = `<div class="row" style="gap:6px"><span class="chip">${esc(typeName(n.type))}</span><span class="spacer"></span><button class="btn sm ghost" type="button" id="smDetX">${esc(U('關閉', 'Close'))}</button></div>
-      <div class="sm-dt">${esc(nodeTitle(n))}</div>
+      <div class="sm-dt">${esc(optName(n))}</div>
+      ${full && full !== n.name ? `<div class="sm-full">${esc(tx(full))}</div>` : ''}
       <div class="small soft">ID: ${esc(pointId(nid))} <a class="sm-go" id="smCopyId">${esc(U('複製', 'Copy'))}</a></div>
-      ${full && full !== n.name && full !== n.question ? `<div class="sm-full">${esc(tx(full))}</div>` : full && n.type === 'manual' && n.name && n.name !== n.question ? `<div class="small soft">${esc(tx(n.name))}</div>` : ''}
-      ${PG.mode === 'edit' && !isStart ? `<button class="btn sm ${isStop ? 'brand' : ''}" type="button" id="edStop">${esc(isStop ? U('取消停止點', 'Remove stop point') : U('設為停止點', 'Set as stop point'))}</button>` : ''}
-      ${PG.mode === 'full' && isT() && !isFinal(n) ? `<a class="btn sm" href="#/sop/new?start=${esc(nid)}">${esc(U('從這裡建立教學場景', 'Start a lesson here'))}</a>` : ''}
+      <div class="sm-dact"><button class="btn sm" type="button" id="smFocus">${esc(U('只展開這條路線', 'Show only this path'))}</button>
+        ${PG.mode === 'edit' && !isStart ? `<button class="btn sm ${isStop ? 'brand' : ''}" type="button" id="edStop">${esc(isStop ? U('取消停止點', 'Remove stop point') : U('設為停止點', 'Set as stop point'))}</button>` : ''}
+        ${PG.mode === 'full' && isT() && !isFinal(n) ? `<a class="btn sm" href="#/sop/new?start=${esc(nid)}">${esc(U('從這裡建立教學場景', 'Start a lesson here'))}</a>` : ''}</div>
       ${noteHtml}
       ${path ? `<div class="sm-dh">${esc(U('從場景判斷走到這裡', 'From scene recognition'))}</div><div class="sm-path">${path}</div>` : ''}
       ${acts ? `<div class="sm-acts">${acts}</div>` : ''}
       ${opts ? `<div class="sm-dh">${esc(n.type === 'system' ? U('系統分支', 'Branches') : n.type === 'manual' ? U('選項', 'Options') : U('下一步', 'Next'))}</div><ul class="sm-opts">${opts}</ul>` : ''}
       ${n.codes && n.codes.length ? `<div class="small soft">${esc(U('代碼：', 'Codes: ') + n.codes.join('、'))}</div>` : ''}`;
     $('#smCopyId').onclick = () => { try { navigator.clipboard.writeText(pointId(nid)); X.toast(U('已複製 ', 'Copied ') + pointId(nid)); } catch (_) { /* 複製失敗不影響 */ } };
+    $('#smFocus').onclick = () => focusPath(nid);
     $('#smDetX').onclick = () => { PG.sel = ''; box.hidden = true; $$('#smCv .sm-c.sel').forEach((x) => x.classList.remove('sel')); };
     $$('[data-go]', box).forEach((a) => { a.onclick = () => selectNode(a.dataset.go); });
     $$('[data-full]', box).forEach((a) => { a.addEventListener('click', () => { PG.tab = 'full'; }); });
