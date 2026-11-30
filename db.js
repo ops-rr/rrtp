@@ -113,7 +113,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-11-27d';
+const VERSION = 'V2-2026-11-30a';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -2587,7 +2587,24 @@ const CASES = {
       .sort((a, b) => (parseInt(a.taskbot.replace(/\D/g, ''), 10) || 0) - (parseInt(b.taskbot.replace(/\D/g, ''), 10) || 0));
     return { items, updatedAt: (idx && idx.updatedAt) || '' };
   },
-  /** 一個 SOP 的完整節點（只有講師讀得到；專員作答用題目裡的快照） */
+  /** SOP 路徑圖（2026-11-30）：所有登入的人（講師、TL、專員）都能看上線中的 SOP。清單同 c_sopList，加上名稱給目錄用 */
+  m_sopIndex: async () => {
+    await whoAmI();
+    const idx = await S.get('meta/v3SopIndex');
+    const items = Object.entries((idx && idx.items) || {}).filter(([, x]) => x.live !== false)
+      .map(([tb, x]) => ({ taskbot: tb, name: x.name || '', flowId: x.flowId || '', version: x.version || '', nodes: x.nodes || 0, fetchedAt: x.fetchedAt || '' }));
+    return { items, updatedAt: (idx && idx.updatedAt) || '' };
+  },
+  m_sopGet: async (b) => {
+    await whoAmI();
+    const tb = String(b.taskbot || '');
+    if (!/^SOP\d+$/.test(tb)) fail('SOP 代號不正確 / Invalid SOP id');
+    const d = await S.get('sopFlows/' + tb) || fail('找不到 SOP / SOP not found: ' + tb);
+    let sop;
+    try { sop = JSON.parse(d.json || '{}'); } catch (_) { fail('SOP 資料損壞 / SOP data is corrupted: ' + tb); }
+    return { sop };
+  },
+  /** 一個 SOP 的完整節點（出題用；專員作答用題目裡的快照） */
   c_sopGet: async (b) => {
     await needTeacher();
     const tb = String(b.taskbot || '');

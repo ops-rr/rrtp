@@ -21,7 +21,7 @@
   let lang = store.get('rrqp2:lang') === 'en' ? 'en' : 'zh';
   const I18N = {
     zh: {
-      appSub: 'RR 部門線上測驗平台', signIn: '請使用公司 Google 帳號登入', signInGoogle: '使用 Google 帳號登入', navSettings: '主題設定', navAdmin: '管理', signOut: '登出', teacherPortal: '講師後台',
+      appSub: 'RR 部門線上測驗平台', signIn: '請使用公司 Google 帳號登入', signInGoogle: '使用 Google 帳號登入', navSettings: '主題設定', navAdmin: '管理', navSop: 'SOP 路徑圖', signOut: '登出', teacherPortal: '講師後台',
       reLogin: '登入已失效，請重新登入', noConfig: '尚未設定 config.js（firebase）', loading: '載入中…',
       guide: '使用說明', navLibrary: '案件匯入', navDrafts: '題庫生成', navSessions: '測驗管理', navGrading: '閱卷發佈', navResults: '歷史成績', soon: '即將推出',
       drafts: '題庫生成', newDraft: '建立草稿', name: '草稿名稱', topic: '主題', tags: '重點標籤', tagsHint: '不選代表涵蓋全部', target: '題數',
@@ -47,7 +47,7 @@
       errTitle: '發生錯誤', sticker: '貼圖', criteria: '判斷標準',
     },
     en: {
-      appSub: 'RR online quiz platform', signIn: 'Sign in with your company Google account', signInGoogle: 'Sign in with Google', navSettings: 'Settings', navAdmin: 'Admin', signOut: 'Sign out', teacherPortal: 'Trainer Console',
+      appSub: 'RR online quiz platform', signIn: 'Sign in with your company Google account', signInGoogle: 'Sign in with Google', navSettings: 'Settings', navAdmin: 'Admin', navSop: 'SOP Map', signOut: 'Sign out', teacherPortal: 'Trainer Console',
       reLogin: 'Your session expired. Please sign in again.', noConfig: 'config.js is not set (firebase)', loading: 'Loading…',
       guide: 'Guide', navLibrary: 'Case import', navDrafts: 'Generate', navSessions: 'Quizzes', navGrading: 'Grading', navResults: 'History', soon: 'Coming soon',
       drafts: 'Question Builder', newDraft: 'New draft', name: 'Draft name', topic: 'Topic', tags: 'Focus tags', tagsHint: 'Leave empty to cover all', target: 'Questions',
@@ -144,14 +144,16 @@
   }
   function shell(active, inner) {
     const teacher = me && me.isTeacher;
-    // TL（2026-11-25）：只有「歷史成績」
-    const nav = me && me.isTL ? `<nav class="nav" aria-label="${esc(t('teacherPortal'))}"><a href="#/results" class="${active === 'results' ? 'on' : ''}">${esc(t('navResults'))}</a></nav>` : teacher ? `<nav class="nav" aria-label="${esc(t('teacherPortal'))}">
+    // TL（2026-11-25）：只有「歷史成績」；SOP 路徑圖（2026-11-30）大家都有。專員的選單＝我的測驗＋SOP 路徑圖，只在這兩頁出現（測驗頁維持沒有選單）
+    const sopNav = `<a href="#/sop" class="${active === 'sop' ? 'on' : ''}">${esc(t('navSop'))}</a>`;
+    const nav = me && me.isTL ? `<nav class="nav" aria-label="${esc(t('teacherPortal'))}"><a href="#/results" class="${active === 'results' ? 'on' : ''}">${esc(t('navResults'))}</a>${sopNav}</nav>` : teacher ? `<nav class="nav" aria-label="${esc(t('teacherPortal'))}">
         ${me.role === 'tw' ? `<a href="#/library" class="${active === 'library' ? 'on' : ''}">${esc(t('navLibrary'))}</a>` : ''}
         <a href="#/drafts" class="${active === 'drafts' ? 'on' : ''}">${esc(t('navDrafts'))}</a>
         <a href="#/bank" class="${active === 'bank' ? 'on' : ''}">${esc(t('navBank'))}</a>
         <a href="#/sessions" class="${active === 'sessions' ? 'on' : ''}">${esc(t('navSessions'))}</a>
         <a href="#/grading" class="${active === 'grading' ? 'on' : ''}">${esc(t('navGrading'))}</a>
-        <a href="#/results" class="${active === 'results' ? 'on' : ''}">${esc(t('navResults'))}</a>${me.role === 'tw' ? `<a href="#/settings" class="${active === 'settings' ? 'on' : ''}">${esc(t('navSettings'))}</a>` : ''}${me.isAdmin ? `<a href="#/admin" class="${active === 'admin' ? 'on' : ''}">${esc(t('navAdmin'))}</a>` : ''}</nav>` : '';
+        <a href="#/results" class="${active === 'results' ? 'on' : ''}">${esc(t('navResults'))}</a>${sopNav}${me.role === 'tw' ? `<a href="#/settings" class="${active === 'settings' ? 'on' : ''}">${esc(t('navSettings'))}</a>` : ''}${me.isAdmin ? `<a href="#/admin" class="${active === 'admin' ? 'on' : ''}">${esc(t('navAdmin'))}</a>` : ''}</nav>`
+      : me && (active === 'mine' || active === 'sop') ? `<nav class="nav"><a href="#/mine" class="${active === 'mine' ? 'on' : ''}">${esc(t('myQuizzes'))}</a>${sopNav}</nav>` : '';
     app().innerHTML = `<header class="top">
         <div class="brandmark"><span class="logo" aria-hidden="true">S</span><span>RR AI Training Platform</span><span class="chip brand" style="font-weight:700">V2</span></div>
         ${nav}
@@ -192,7 +194,7 @@
       me = await api('me');
       if (!me.isReader && !store.get('rrqp2:lang')) { lang = 'en'; document.documentElement.lang = 'en'; } // 專員預設英文
       if (me.isTeacher && (!location.hash || location.hash === '#/')) location.hash = '#/drafts';
-      if (me.isTL && !/^#\/(results|xresults|agent|xsession)\b/.test(location.hash)) location.hash = '#/results';
+      if (me.isTL && !/^#\/(results|xresults|agent|xsession|sop)\b/.test(location.hash)) location.hash = '#/results';
       route();
     } catch (e) {
       if (!auth) return;
@@ -219,6 +221,8 @@
     if (page === 's' && arg) return viewQuizEntry(decodeURIComponent(arg));
     // V3 DMS 考題測驗（exam.js）：專員作答 #/x/X001、講師單場 #/xsession/X001
     if (page === 'x' && arg && window.RRQP_EXAM) return window.RRQP_EXAM.entry(decodeURIComponent(arg), caseCtx());
+    // SOP 路徑圖（2026-11-30，sopmap.js）：講師、TL、專員都能看；#/sop/場景?n=節點
+    if (page === 'sop' && window.RRQP_SOPMAP) return window.RRQP_SOPMAP.route(h.split('/').slice(1).join('/') + (location.hash.includes('?') ? '?' + location.hash.split('?')[1] : ''), caseCtx());
     if (me.isReader && page === 'xsession' && arg && window.RRQP_EXAM) return window.RRQP_EXAM.session(decodeURIComponent(arg), caseCtx());
     if (me.isTL) {
       if (page === 'xresults' && arg && window.RRQP_EXAM) return window.RRQP_EXAM.results(decodeURIComponent(arg), caseCtx());
@@ -1414,7 +1418,7 @@
 
   // ───────── 專員：我的測驗 ─────────
   async function viewMyQuizzes() {
-    const main = shell('', `<div class="row"><h1>${esc(t('myQuizzes'))}</h1><span class="spacer"></span>${refreshBtn()}</div><div id="qz"><div class="empty-state"><span class="spin"></span> ${esc(t('loading'))}</div></div>`);
+    const main = shell('mine', `<div class="row"><h1>${esc(t('myQuizzes'))}</h1><span class="spacer"></span>${refreshBtn()}</div><div id="qz"><div class="empty-state"><span class="spin"></span> ${esc(t('loading'))}</div></div>`);
     let d;
     try { d = await api('s_list'); } catch (e) { showError(e, $('#qz')); return; }
     const xc = window.RRQP_EXAM ? await window.RRQP_EXAM.cards(caseCtx()) : { html: '', count: 0 };      // V3 DMS 考題測驗
