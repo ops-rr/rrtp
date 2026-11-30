@@ -119,3 +119,6 @@
 .sm-ne { display: flex; flex-direction: column; gap: 6px; }
 .sm-ne textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line2); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; resize: vertical; }
 .sm-ne .seg button { font-size: 12px; }
+.sm-chip { display: inline-flex; gap: 8px; align-items: center; background: var(--brand-soft); border: 1px solid var(--brand-line); border-radius: 8px; padding: 3px 8px; font-size: 13px; color: var(--ink); }
+.sm-chip a { color: var(--link); cursor: pointer; }
+.sm-ck span { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 14px; }

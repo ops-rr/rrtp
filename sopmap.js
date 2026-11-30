@@ -29,7 +29,7 @@
   const SOPS = {};              // taskbot → SOP（m_sopGet）
   const LOADING = {};           // taskbot → Promise
   let CAT = null;               // 目錄（SOP1 載入後算一次）
-  const PG = { tab: '', q: '', zoom: 1, sel: '', closed: {}, sop: '', view: '', mode: '', base: '', lesson: '' };   // tab：teach／full；closed：SOP 或 L:場景 → { 節點路徑: true }
+  const PG = { tab: '', q: '', zoom: 1, sel: '', closed: {}, sop: '', view: '', mode: '', base: '', lesson: '', route: false };   // tab：teach／full；closed：SOP 或 L:場景 → { 節點路徑: true }
 
   // ───────── 資料 ─────────
   const tbOf = (nid) => (String(nid || '').match(/^(SOP\d+)_/) || [])[1] || '';
@@ -205,23 +205,29 @@
   function grow(starts, opt) {
     const first = {}, roots = [], need = {}, stops = opt.stops || {};
     let count = 0;
+    // 廣度優先（2026-11-30）：同一個節點出現在好幾條路上時，算在離起點最近的那條；深度優先會先繞進遠路（例如逾鑑賞期→回 SOP1→…→Node772），主線就歪了
+    const q = [];
     const mk = (nid, label, key, depth) => {
       const t = { nid, label, key, depth, kids: [], kind: 'node' };
       if (!nid) { t.kind = 'dead'; return t; }
       const tb = tbOf(nid);
       if (opt.same ? tb !== opt.same : tb === 'SOP1' && opt.base !== 'SOP1') { t.kind = isLive(tb) ? 'sop' : 'jump'; return t; }
       if (!SOPS[tb]) { if (isLive(tb)) { need[tb] = 1; t.kind = 'wait'; } else t.kind = 'jump'; return t; }
-      const n = nodeOf(nid);
-      if (!n) { t.kind = 'dead'; return t; }
+      if (!nodeOf(nid)) { t.kind = 'dead'; return t; }
       if (first[nid]) { t.kind = 'ref'; return t; }
-      first[nid] = key; count++;
-      if (stops[nid] && depth > 0) t.stop = true;
-      if (count > 3000 || isFinal(n)) return t;
-      nexts(n).forEach((x, i) => { t.kids.push(mk(x.to, x.label, key + '.' + i, depth + 1)); });
+      first[nid] = key;
+      q.push(t);
       return t;
     };
     starts.forEach((e) => { const t = mk(e.id, '', String(roots.length), 0); t.entry = e; roots.push(t); });
     if (opt.head && !first[opt.head]) { const t = mk(opt.head, '', String(roots.length), 0); t.entry = { id: opt.head, path: [], head: true }; roots.push(t); }
+    while (q.length) {
+      const t = q.shift(), n = nodeOf(t.nid);
+      count++;
+      if (stops[t.nid] && t.depth > 0) t.stop = true;
+      if (count > 3000 || isFinal(n)) continue;
+      nexts(n).forEach((x, i) => { t.kids.push(mk(x.to, x.label, t.key + '.' + i, t.depth + 1)); });
+    }
     return { roots, first, count, need: Object.keys(need) };
   }
   /** SOP 全圖：每個起點一棵樹（SOP1 跳進來的起點，加上 SOP 自己的開頭如果還沒畫到） */
@@ -243,19 +249,28 @@
     }
     return tr;
   }
-  // 一開始的收合：停止點一律收起來；節點多的只展開前幾層（不超過 AUTO_OPEN 個）
-  function autoClose(tr) {
-    const closed = {}, levels = [];
+  // 一開始的收合：停止點一律收起來；通往停止點的路一定展開（2026-11-30 Chris：停止點被收在深層找不到）
+  // routeOnly（場景設定「只畫通往停止點的路線」）：主線全開，其他岔路只畫下一步、收合；否則節點多的只展開前幾層（不超過 AUTO_OPEN 個）
+  function autoClose(tr, routeOnly) {
+    const closed = {}, levels = [], stops = [];
+    const mark = (t) => { if (t.kind !== 'node') return false; let on = !!t.stop; t.kids.forEach((k) => { if (mark(k) && !t.stop) on = true; }); t.onRoute = on; if (t.stop) stops.push(t.key); return on; };
+    tr.roots.forEach(mark);
+    if (routeOnly && stops.length) {
+      const f = (t) => { if (t.kind !== 'node' || !t.kids.length) return; if (t.stop || !t.onRoute) { closed[t.key] = true; return; } t.kids.forEach(f); };
+      tr.roots.forEach(f);
+      return closed;
+    }
     const scan = (t) => { if (t.kind !== 'node') return; if (t.stop && t.kids.length) closed[t.key] = true; (levels[t.depth] = levels[t.depth] || []).push(t); if (!t.stop) t.kids.forEach(scan); };
     tr.roots.forEach(scan);
     let sum = 0, d = 0;
     for (; d < levels.length; d++) { if (sum + levels[d].length > AUTO_OPEN && d > 1) break; sum += levels[d].length; }
     if (d < levels.length) (levels[d - 1] || []).forEach((t) => { if (t.kids.length) closed[t.key] = true; });
+    stops.forEach((k) => openTo(tr, closed, k));
     return closed;
   }
   const hidden = (t, closed) => (closed[t.key] ? t.kids.length : 0);
-  // 可見的節點數（停止點後面不算）
-  const visibleCount = (tr) => { let c = 0; const f = (t) => { if (t.kind !== 'node') return; c++; if (!t.stop) t.kids.forEach(f); }; tr.roots.forEach(f); return c; };
+  // 畫面上看得到的節點數
+  const visibleCount = (tr, closed) => { let c = 0; const f = (t) => { if (t.kind !== 'node') return; c++; if (!closed[t.key]) t.kids.forEach(f); }; tr.roots.forEach(f); return c; };
   // 位置：x 照深度、y 照葉子順序；父節點和第一個子節點對齊。好幾個起點時由上往下排，每段上面留一列放起點名稱
   const HEAD_H = 26;
   function layout(tr, closed) {
@@ -436,18 +451,21 @@
     const iss = lessonIssue(l), ho = LES.handouts[l.handout];
     const tr = await buildLesson(l.start, l.stops);
     const key = 'L:' + lid;
-    if (!PG.closed[key]) PG.closed[key] = autoClose(tr);
+    if (!PG.closed[key]) PG.closed[key] = autoClose(tr, l.routeOnly);
     const closed = PG.closed[key];
     if (focus && tr.first[focus]) openTo(tr, closed, tr.first[focus]);
-    PG.mode = 'lesson'; PG.base = tbOf(l.start);
+    PG.mode = 'lesson'; PG.route = !!l.routeOnly; PG.base = tbOf(l.start);
     if (PG.lesson !== lid) { PG.sel = focus || ''; PG.zoom = 1; PG.lesson = lid; }
-    const tbs = Object.keys(tr.first).map(tbOf).filter((v, i, a) => a.indexOf(v) === i);
+    // 標題下的 SOP：只算畫面上看得到的節點（收合起來的不算）
+    const tbs = [];
+    const seenTb = (t) => { if (t.kind !== 'node') return; if (!tbs.includes(tbOf(t.nid))) tbs.push(tbOf(t.nid)); if (!closed[t.key]) t.kids.forEach(seenTb); };
+    tr.roots.forEach(seenTb);
     box.innerHTML = `<div class="card sm-head">
         <div class="row" style="gap:8px;align-items:baseline;flex-wrap:wrap"><h1 style="margin:0">${esc(lName(l))}</h1>
           ${ho ? `<span class="small muted">${esc(ho.name)} ${esc(pageTxt(l.page))}</span>${ho.link ? `<a class="small" href="${esc(ho.link)}" target="_blank" rel="noopener">${esc(U('開啟講義', 'Open handout'))}</a>` : ''}` : ''}
           <span class="spacer"></span>${isT() ? `<a class="btn sm" href="#/sop/${esc(lid)}?edit=1">${esc(U('編輯', 'Edit'))}</a>` : ''}<button class="btn sm" type="button" id="smLink">${esc(U('複製連結', 'Copy link'))}</button></div>
         ${iss && isT() ? `<div class="banner warn">${esc(iss)}${esc(U('：SOP 改版了，請按「編輯」重新選。', ': the SOP has changed. Edit the lesson to fix it.'))}</div>` : ''}
-        <div class="small soft">${esc(tbs.join(' → '))}・${esc(U(`${visibleCount(tr)} 個節點`, `${visibleCount(tr)} nodes`))}${(l.stops || []).length ? '・' + esc(U(`停止點 ${(l.stops || []).length} 個`, `${(l.stops || []).length} stop points`)) : ''}${l.updBy ? '・' + esc(U('更新 ', 'Updated by ') + l.updBy.split('@')[0]) : ''}</div>
+        <div class="small soft">${esc(tbs.join(' → '))}・${esc(U(`${visibleCount(tr, closed)} 個節點`, `${visibleCount(tr, closed)} nodes`))}${(l.stops || []).length ? '・' + esc(U(`停止點 ${(l.stops || []).length} 個`, `${(l.stops || []).length} stop points`)) : ''}${l.updBy ? '・' + esc(U('更新 ', 'Updated by ') + l.updBy.split('@')[0]) : ''}</div>
       </div>${canvasCard()}`;
     CUR = { tr, closed };
     bindCanvas(tr, closed);
@@ -463,11 +481,11 @@
     const l = lid ? LES.lessons[lid] : null;
     if (lid && !l) { box.innerHTML = `<div class="card empty-state">${esc(U('找不到這個教學場景', 'Lesson not found'))}</div>`; return; }
     if (!ED || ED.id !== lid || (!lid && (start0 || h0))) {
-      ED = l ? { id: lid, handout: l.handout || '', page: l.page || '', zh: l.name.zh, en: l.name.en || '', start: l.start, stops: (l.stops || []).slice() }
-        : { id: '', handout: h0 || '', page: '', zh: '', en: '', start: /^SOP\d+_Node\d+$/.test(start0) ? start0 : '', stops: [] };
+      ED = l ? { id: lid, handout: l.handout || '', page: l.page || '', zh: l.name.zh, en: l.name.en || '', start: l.start, stops: (l.stops || []).slice(), routeOnly: !!l.routeOnly }
+        : { id: '', handout: h0 || '', page: '', zh: '', en: '', start: /^SOP\d+_Node\d+$/.test(start0) ? start0 : '', stops: [], routeOnly: false };
       PG.sel = ''; PG.zoom = 1;
     }
-    PG.mode = 'edit';
+    PG.mode = 'edit'; PG.base = tbOf(ED.start);
     if (ED.start) { try { await loadSop(tbOf(ED.start)); } catch (e) { X.showError(e, box); return; } }
     const hs = handoutList(), sn = ED.start ? nodeOf(ED.start) : null;
     box.innerHTML = `<div class="card sm-head">
@@ -480,6 +498,10 @@
           <label>${esc(U('英文名稱（選填，給 BPO）', 'English name (optional)'))}<input id="edEn" value="${esc(ED.en)}" maxlength="120"></label>
           <label class="wide">${esc(U('起點', 'Start'))}<div class="sm-start">${sn ? `<span><b>${esc(ED.start)}</b>　${esc(optName(sn))}</span>` : `<span class="soft">${esc(U('還沒選', 'Not chosen'))}</span>`}
             <input id="edQ" type="search" placeholder="${esc(U('搜尋節點文字或編號來更換', 'Search text or node ID'))}" autocomplete="off"></div><div id="edRes" class="sm-pick"></div></label>
+          ${sn ? `<label class="wide">${esc(U('停止點（可以多個；路線畫到這裡就停）', 'Stop points (optional, more than one is fine)'))}<div class="sm-start">
+            ${ED.stops.map((nid) => { const n = nodeOf(nid); return `<span class="sm-chip">${esc(shortId(nid))}　${esc(n ? optName(n) : U('（找不到）', '(missing)'))}<a data-rm="${esc(nid)}">${esc(U('移除', 'Remove'))}</a></span>`; }).join('')}
+            <input id="edS" type="search" placeholder="${esc(U('搜尋這條路線上的節點文字或編號來加入', 'Search nodes on this route to add'))}" autocomplete="off"></div><div id="edSRes" class="sm-pick"></div></label>
+          <label class="wide sm-ck"><span><input type="checkbox" id="edRoute" ${ED.routeOnly ? 'checked' : ''}> ${esc(U('只畫通往停止點的路線（其他岔路只畫下一步、收合）', 'Only draw the routes to the stop points (other branches show one step, collapsed)'))}</span></label>` : ''}
         </div>
         <div class="small soft" id="edInfo"></div>
       </div>${ED.start && sn ? canvasCard(U('預覽：點節點設停止點或寫講義備註', 'Preview: click a node to set a stop point or add a note')) : `<div class="card empty-state">${esc(U('選好起點後，這裡會畫出路線', 'Choose a start node to preview the route'))}</div>`}`;
@@ -491,7 +513,7 @@
       keep();
       ev.target.disabled = true;
       try {
-        const r = await X.api('l_lessonSave', { id: ED.id, handout: ED.handout, page: ED.page, name: { zh: ED.zh, en: ED.en }, start: ED.start, stops: ED.stops });
+        const r = await X.api('l_lessonSave', { id: ED.id, handout: ED.handout, page: ED.page, name: { zh: ED.zh, en: ED.en }, start: ED.start, stops: ED.stops, routeOnly: ED.routeOnly });
         X.toast(U('已儲存', 'Saved')); ED = null; delete PG.closed['L:' + r.id]; await loadLes(); location.hash = '#/sop/' + r.id;
       } catch (e) { X.toast(e.message, 6000); ev.target.disabled = false; }
     };
@@ -500,11 +522,15 @@
       try { await X.api('l_lessonDel', { id: lid }); ED = null; await loadLes(); location.hash = '#/sop/home'; } catch (e) { X.toast(e.message, 6000); }
     };
     if (!ED.start || !sn) return;
-    PG.base = tbOf(ED.start);
+    PG.base = tbOf(ED.start); PG.route = ED.routeOnly;
+    $$('[data-rm]', box).forEach((a) => { a.onclick = () => { keep(); ED.stops = ED.stops.filter((x) => x !== a.dataset.rm); drawEditor(ED.id, '', ''); }; });
+    $('#edRoute').onchange = (ev) => { keep(); ED.routeOnly = ev.target.checked; drawEditor(ED.id, '', ''); };
+    let tm2 = null;
+    $('#edS').addEventListener('input', (ev) => { clearTimeout(tm2); tm2 = setTimeout(() => pickStop(ev.target.value, keep), 200); });
     const tr = await buildLesson(ED.start, ED.stops);
-    const closed = autoClose(tr);
+    const closed = autoClose(tr, ED.routeOnly);
     CUR = { tr, closed };
-    const n = visibleCount(tr);
+    const n = visibleCount(tr, closed);
     $('#edInfo').innerHTML = esc(U(`${n} 個節點・停止點 ${ED.stops.length} 個`, `${n} nodes · ${ED.stops.length} stop points`)) + (n > 40 ? `　<span class="warn-t">${esc(U('節點有點多，可以加停止點或拆成兩個場景', 'This is large: add stop points or split it'))}</span>` : '');
     bindCanvas(tr, closed);
     if (PG.sel && tr.first[PG.sel]) showDetail();
@@ -525,6 +551,17 @@
       if (!ED.zh) ED.zh = shortName(nodeOf(ED.start)).slice(0, 80);
       drawEditor(ED.id, '', '');
     }; });
+  }
+  // 停止點搜尋：只找這條路線上的節點（起點除外）
+  function pickStop(q, keep) {
+    const box = $('#edSRes'), tr = CUR && CUR.tr;
+    if (!box || !tr) return;
+    const k = String(q || '').trim().toLowerCase();
+    if (!k) { box.innerHTML = ''; return; }
+    const on = tr.first, hits = findNodes(k).filter((nid) => on[nid] && nid !== ED.start && !ED.stops.includes(nid)).slice(0, 30);
+    box.innerHTML = hits.length ? hits.map((nid) => `<div class="sm-ph" data-st="${esc(nid)}"><b>${esc(optName(nodeOf(nid)))}</b><span>${esc(nid)}　${esc(typeName(nodeOf(nid).type))}</span></div>`).join('')
+      : `<div class="small muted pad">${esc(U('這條路線上找不到符合的節點', 'No matching nodes on this route'))}</div>`;
+    $$('[data-st]', box).forEach((el) => { el.onclick = () => { keep(); ED.stops = ED.stops.concat([el.dataset.st]); drawEditor(ED.id, '', ''); }; });
   }
   function findNodes(k) {
     const m = k.match(/^(?:(sop\d+)_(?:f\d+_)?)?(?:node)?(\d+)$/), out = [];
@@ -592,7 +629,7 @@
     drawCanvas(tr, closed);
     $$('[data-z]', box).forEach((b) => { b.onclick = () => { PG.zoom = Math.min(1.5, Math.max(0.4, Math.round((PG.zoom + Number(b.dataset.z) * 0.1) * 10) / 10)); $('#smZ').textContent = Math.round(PG.zoom * 100) + '%'; drawCanvas(tr, closed); }; });
     $('#smOpen').onclick = () => { Object.keys(closed).forEach((k) => delete closed[k]); drawCanvas(tr, closed); };
-    $('#smClose').onclick = () => { Object.assign(closed, autoClose(tr)); drawCanvas(tr, closed); };
+    $('#smClose').onclick = () => { Object.keys(closed).forEach((k) => delete closed[k]); Object.assign(closed, autoClose(tr, PG.mode !== 'full' && PG.route)); drawCanvas(tr, closed); };
   }
   // 展開到某個節點：把它所有祖先的收合拿掉
   function openTo(tr, closed, key) {
@@ -619,7 +656,13 @@
       <svg class="sm-lines" width="${L.w}" height="${L.h}" aria-hidden="true">${ln}</svg>${hd}${bx}</div></div>`;
     $$('.sm-n', cv).forEach((el) => el.addEventListener('click', (ev) => {
       const tg = ev.target.closest('[data-tg]');
-      if (tg) { ev.stopPropagation(); if (closed[tg.dataset.tg]) delete closed[tg.dataset.tg]; else closed[tg.dataset.tg] = true; drawCanvas(tr, closed); return; }
+      // 一次只展開一層（2026-11-30 Chris）：打開的節點底下的節點先維持收合；「−」整段收起來
+      if (tg) {
+        ev.stopPropagation();
+        const k2 = tg.dataset.tg, t = L.boxes.find((b) => b.key === k2);
+        if (closed[k2]) { delete closed[k2]; if (t) t.kids.forEach((c) => { if (c.kind === 'node' && c.kids.length) closed[c.key] = true; }); } else closed[k2] = true;
+        drawCanvas(tr, closed); return;
+      }
       const k = el.dataset.kind, nid = el.dataset.n;
       if (k === 'sop') { if (PG.mode === 'edit') return; PG.tab = 'full'; location.hash = '#/sop/' + tbOf(nid) + '?n=' + nid; return; }
       if (k === 'ref') { selectNode(nid); return; }
@@ -647,11 +690,10 @@
         ${t.nid ? `<div class="sm-id">${esc(shortId(t.nid))}</div>` : ''}</div>`;
     }
     const n = nodeOf(t.nid), hid = hidden(t, closed), nt = noteOf(t.nid);
-    const tg = t.kids.length ? `<button type="button" class="sm-tg" data-tg="${esc(t.key)}" title="${esc(hid ? U('展開', 'Expand') : U('收合', 'Collapse'))}">${hid ? (t.stop ? U('後續 ', 'More ') : '+') + countUnder(t) : '−'}</button>` : '';
+    const tg = t.kids.length ? `<button type="button" class="sm-tg" data-tg="${esc(t.key)}" title="${esc(hid ? U('展開', 'Expand') : U('收合', 'Collapse'))}">${hid ? (t.stop ? U('後續 +', 'More +') : '+') + t.kids.length : '−'}</button>` : '';
     return `<div class="sm-n t-${typeCls(n.type)} ${t.nid === PG.sel ? 'sel' : ''} ${t.stop ? 'stop' : ''} ${nt ? 'nt-' + nt.kind : ''}" data-kind="node" data-n="${esc(t.nid)}" data-k="${esc(t.key)}" ${pos} title="${esc(nodeTitle(n))}">
       ${lab}<div class="sm-ty">${esc(t.stop ? U('停止點・', 'Stop · ') : '')}${esc(typeName(n.type))}<span>${nt ? `<b class="sm-nb">${esc(U('註', 'Note'))}</b>` : ''}${esc(shortId(t.nid))}</span></div><div class="sm-tt">${esc(nodeTitle(n))}</div>${tg}</div>`;
   }
-  const countUnder = (t) => t.kids.reduce((s, k) => s + 1 + (k.kind === 'node' ? countUnder(k) : 0), 0);
 
   // ───────── 側欄（選取的節點） ─────────
   // 完整文字、講義備註、動作、選項（→ 類型・名稱 編號）、節點 ID；SOP 全圖的起點另外列出從 SOP1 走過來的條件

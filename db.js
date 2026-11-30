@@ -113,7 +113,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-11-30b';
+const VERSION = 'V2-2026-11-30c';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -2606,7 +2606,7 @@ const CASES = {
     return { sop };
   },
   // ── SOP 路徑圖 第 2 步（2026-11-30）：講義、教學場景、講義備註 ──
-  // sopLessons/main：handouts.{H01} = { name, link, order, by, at }；lessons.{L001} = { handout, page, name:{zh,en}, start, stops:[], by, at, updBy, updAt }
+  // sopLessons/main：handouts.{H01} = { name, link, order, by, at }；lessons.{L001} = { handout, page, name:{zh,en}, start, stops:[], routeOnly, by, at, updBy, updAt }
   // sopNotes/main：items.{SOP55_Node91} = { kind: 'diff'（講義與 SOP 不同）| 'info'（一般說明）, zh, en, by, at }——備註跟著節點，全圖和每個場景都看得到
   // 所有登入的人都能讀；講師都能改（大家共用同一套講義，不分 TW／BPO）
   m_lessons: async () => {
@@ -2657,7 +2657,7 @@ const CASES = {
     const cur = id ? (d.lessons || {})[id] : null;
     if (id && !cur) fail('找不到這個教學場景 / Lesson not found');
     if (!id) id = 'L' + String(await S.nextIds('L', 1)).padStart(3, '0');
-    await S.update('sopLessons/main', { ['lessons.' + id]: { handout: hid, page: String(b.page || '').trim().slice(0, 20), name: { zh, en }, start: b.start, stops,
+    await S.update('sopLessons/main', { ['lessons.' + id]: { handout: hid, page: String(b.page || '').trim().slice(0, 20), name: { zh, en }, start: b.start, stops, routeOnly: !!b.routeOnly,
       by: cur ? cur.by : m.email, at: cur ? cur.at : now(), updBy: m.email, updAt: now() }, updatedAt: now() });
     return { id };
   },
