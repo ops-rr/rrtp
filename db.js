@@ -113,7 +113,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-11-30a';
+const VERSION = 'V2-2026-11-30b';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -161,6 +161,7 @@ async function whoAmI() {
   ME = { email, role, isAdmin, isTeacher, isTL, isReader: isTeacher || isTL, can, version: VERSION };
   return ME;
 }
+async function lessonDoc() { if (!(await S.get('sopLessons/main'))) await S.set('sopLessons/main', { handouts: {}, lessons: {}, updatedAt: now() }); }
 const needTeacher = async () => { const m = await whoAmI(); if (!m.isTeacher) fail('Teacher access only / 僅限講師'); return m; };
 const needTW = async () => { const m = await whoAmI(); if (m.role !== 'tw') fail('TW teacher access only / 僅限 TW 講師'); return m; };
 const needRetake = async () => { const m = await whoAmI(); if (!m.can.retake) fail('你沒有退回重考的權限（管理員可在「管理 → 權限設定」開放） / You do not have permission to return attempts'); return m; };
@@ -2603,6 +2604,77 @@ const CASES = {
     let sop;
     try { sop = JSON.parse(d.json || '{}'); } catch (_) { fail('SOP 資料損壞 / SOP data is corrupted: ' + tb); }
     return { sop };
+  },
+  // ── SOP 路徑圖 第 2 步（2026-11-30）：講義、教學場景、講義備註 ──
+  // sopLessons/main：handouts.{H01} = { name, link, order, by, at }；lessons.{L001} = { handout, page, name:{zh,en}, start, stops:[], by, at, updBy, updAt }
+  // sopNotes/main：items.{SOP55_Node91} = { kind: 'diff'（講義與 SOP 不同）| 'info'（一般說明）, zh, en, by, at }——備註跟著節點，全圖和每個場景都看得到
+  // 所有登入的人都能讀；講師都能改（大家共用同一套講義，不分 TW／BPO）
+  m_lessons: async () => {
+    await whoAmI();
+    const [l, n] = await Promise.all([S.get('sopLessons/main'), S.get('sopNotes/main')]);
+    return { handouts: (l && l.handouts) || {}, lessons: (l && l.lessons) || {}, notes: (n && n.items) || {} };
+  },
+  l_handoutSave: async (b) => {
+    const m = await needTeacher();
+    const name = String(b.name || '').trim().slice(0, 80), link = String(b.link || '').trim().slice(0, 500);
+    if (!name) fail('請填講義名稱 / Handout name is required');
+    if (link && !/^https?:\/\//i.test(link)) fail('講義連結要用 http(s):// 開頭 / The link must start with http(s)://');
+    await lessonDoc();
+    let id = String(b.id || '');
+    if (!id) id = 'H' + String(await S.nextIds('H', 1)).padStart(2, '0');
+    const cur = ((await S.get('sopLessons/main')).handouts || {})[id];
+    const order = cur ? cur.order : Date.now();
+    await S.update('sopLessons/main', { ['handouts.' + id]: { name, link, order, by: (cur && cur.by) || m.email, at: (cur && cur.at) || now(), updBy: m.email, updAt: now() }, updatedAt: now() });
+    return { id };
+  },
+  /** 講義順序：ids 照新的順序 */
+  l_handoutOrder: async (b) => {
+    await needTeacher();
+    const d = await S.get('sopLessons/main') || fail('找不到講義 / Handouts not found'), hs = d.handouts || {}, up = { updatedAt: now() };
+    (b.ids || []).forEach((id, i) => { if (hs[id]) up['handouts.' + id + '.order'] = i + 1; });
+    await S.update('sopLessons/main', up);
+    return { ok: true };
+  },
+  l_handoutDel: async (b) => {
+    await needTeacher();
+    const d = await S.get('sopLessons/main') || fail('找不到講義 / Handouts not found'), id = String(b.id || '');
+    if (Object.values(d.lessons || {}).some((x) => x.handout === id)) fail('這份講義底下還有教學場景，請先刪除或改到其他講義 / This handout still has lessons');
+    await S.update('sopLessons/main', { ['handouts.' + id]: S.deleteField(), updatedAt: now() });
+    return { ok: true };
+  },
+  l_lessonSave: async (b) => {
+    const m = await needTeacher();
+    const node = (v) => /^SOP\d+_Node\d+$/.test(String(v || ''));
+    const zh = String((b.name && b.name.zh) || '').trim().slice(0, 80), en = String((b.name && b.name.en) || '').trim().slice(0, 120);
+    if (!zh) fail('請填場景名稱 / Lesson name is required');
+    if (!node(b.start)) fail('請選起點 / Choose a starting node');
+    const stops = (b.stops || []).filter(node).slice(0, 50);
+    await lessonDoc();
+    const d = await S.get('sopLessons/main');
+    const hid = String(b.handout || '');
+    if (hid && !(d.handouts || {})[hid]) fail('找不到這份講義 / Handout not found');
+    let id = String(b.id || '');
+    const cur = id ? (d.lessons || {})[id] : null;
+    if (id && !cur) fail('找不到這個教學場景 / Lesson not found');
+    if (!id) id = 'L' + String(await S.nextIds('L', 1)).padStart(3, '0');
+    await S.update('sopLessons/main', { ['lessons.' + id]: { handout: hid, page: String(b.page || '').trim().slice(0, 20), name: { zh, en }, start: b.start, stops,
+      by: cur ? cur.by : m.email, at: cur ? cur.at : now(), updBy: m.email, updAt: now() }, updatedAt: now() });
+    return { id };
+  },
+  l_lessonDel: async (b) => {
+    await needTeacher();
+    await S.update('sopLessons/main', { ['lessons.' + String(b.id || '')]: S.deleteField(), updatedAt: now() });
+    return { ok: true };
+  },
+  /** 講義備註：中文沒填＝刪除 */
+  n_noteSave: async (b) => {
+    const m = await needTeacher();
+    const nid = String(b.node || '');
+    if (!/^SOP\d+_Node\d+$/.test(nid)) fail('節點編號不正確 / Invalid node id');
+    if (!(await S.get('sopNotes/main'))) await S.set('sopNotes/main', { items: {}, updatedAt: now() });
+    const zh = String(b.zh || '').trim().slice(0, 1000), en = String(b.en || '').trim().slice(0, 1500);
+    await S.update('sopNotes/main', { ['items.' + nid]: zh ? { kind: b.kind === 'diff' ? 'diff' : 'info', zh, en, by: m.email, at: now() } : S.deleteField(), updatedAt: now() });
+    return { ok: true };
   },
   /** 一個 SOP 的完整節點（出題用；專員作答用題目裡的快照） */
   c_sopGet: async (b) => {

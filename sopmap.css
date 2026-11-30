@@ -82,3 +82,40 @@
 .sm-act { border-left: 3px solid #D9A441; padding: 2px 8px; font-size: 14px; }
 .sm-opts { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.45; }
 @media (max-width: 900px) { .sm-page { grid-template-columns: 1fr; } .sm-side { position: static; max-height: 320px; } .sm-detail { width: 260px; } }
+
+/* 第 2 步：講義、教學場景、講義備註 */
+.sm-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 12px 8px 2px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
+.sm-hd a, .sm-hd span { color: var(--muted); text-decoration: none; font-weight: 500; }
+.sm-hd a.on { color: var(--link); }
+.sm-hd a.sm-add, .sm-add { color: var(--link); font-weight: 400; font-size: 13px; text-decoration: none; }
+.sm-tools2 { display: flex; gap: 14px; padding: 12px 10px 4px; border-top: 1px solid var(--line); margin-top: 10px; }
+.sm-sub.warn, .warn-t { color: var(--warn); }
+.sm-ho { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.sm-ho h2 { font-size: 16px; }
+.sm-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sm-form label, .sm-eg label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.sm-form input, .sm-eg input, .sm-eg select { height: 34px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px; color: var(--ink); background: #fff; }
+.sm-eg { display: grid; grid-template-columns: 1.4fr 0.6fr 1fr 1fr; gap: 10px; }
+.sm-eg .wide { grid-column: 1 / -1; position: relative; }
+.sm-start { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--ink); }
+.sm-start input { flex: 1; min-width: 220px; }
+.sm-pick { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: #fff; border: 1px solid var(--line2); border-radius: 8px; max-height: 300px; overflow: auto; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+.sm-pick:empty { display: none; }
+.sm-ph { padding: 6px 10px; cursor: pointer; border-bottom: 1px solid var(--line); color: var(--ink); }
+.sm-ph:hover { background: var(--brand-soft); }
+.sm-ph b { display: block; font-weight: 400; font-size: 14px; }
+.sm-ph span { font-size: 12px; color: var(--soft); }
+.sm-n.stop { border: 2px dashed var(--brand); }
+.sm-n.nt-diff { box-shadow: inset 4px 0 0 var(--brand); }
+.sm-n.nt-diff.sel { box-shadow: inset 4px 0 0 var(--brand), 0 0 0 2px var(--brand); }
+.sm-nb { font-weight: 500; color: #fff; background: var(--link); border-radius: 4px; padding: 0 4px; margin-right: 4px; font-size: 10px; }
+.sm-n.nt-info .sm-nb { background: var(--soft); }
+.sm-legend i.diff { background: #fff; border-color: var(--brand); box-shadow: inset 3px 0 0 var(--brand); }
+.sm-note { border-radius: 8px; padding: 8px 10px; font-size: 14px; line-height: 1.55; display: flex; flex-direction: column; gap: 4px; }
+.sm-note.k-diff { background: var(--brand-soft); border: 1px solid var(--brand-line); }
+.sm-note.k-info { background: var(--chip); }
+.sm-note b { font-size: 12px; font-weight: 500; color: var(--link); }
+.sm-note.k-info b { color: var(--muted); }
+.sm-ne { display: flex; flex-direction: column; gap: 6px; }
+.sm-ne textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line2); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; resize: vertical; }
+.sm-ne .seg button { font-size: 12px; }
