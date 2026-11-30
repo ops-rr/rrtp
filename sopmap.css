@@ -122,3 +122,36 @@
 .sm-chip { display: inline-flex; gap: 8px; align-items: center; background: var(--brand-soft); border: 1px solid var(--brand-line); border-radius: 8px; padding: 3px 8px; font-size: 13px; color: var(--ink); }
 .sm-chip a { color: var(--link); cursor: pointer; }
 .sm-ck span { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 14px; }
+
+/* 卡片（2026-11-30 照 SOP Tool）：高度要和 sopmap.js 的 HH／QH／RH／PT／PB 一致 */
+.sm-canvas { background-color: #FAFAF8; background-image: radial-gradient(#DDDCD6 1px, transparent 1px); background-size: 16px 16px; }
+.sm-lines circle { fill: #E24B4A; stroke: none; }
+.sm-c { position: absolute; box-sizing: border-box; background: #fff; border: 1px solid #E3E1DA; border-radius: 10px; cursor: pointer; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+.sm-c:hover { border-color: var(--brand-line); }
+.sm-c.sel { box-shadow: 0 0 0 2px var(--brand); }
+.sm-c.stop { border: 2px dashed var(--brand); }
+.sm-ch { height: 44px; box-sizing: border-box; padding: 0 8px 0 12px; display: flex; align-items: center; gap: 6px; border-bottom: 1px solid #EEECE6; }
+.sm-c.c-man .sm-ch { background: #FDF6E3; }
+.sm-c.c-sys .sm-ch { background: #EEF4FB; }
+.sm-c.c-act .sm-ch { background: #F1F8E6; }
+.sm-c.nt-diff .sm-ch { box-shadow: inset 4px 0 0 var(--brand); }
+.sm-ct { flex: 1; min-width: 0; font-size: 13px; font-weight: 500; color: #2C2C2A; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sm-cid { flex: none; font-size: 11px; color: #A8A59D; display: flex; align-items: center; gap: 4px; }
+.sm-sb { font-weight: 500; color: var(--link); font-size: 10px; }
+.sm-c .sm-tg { position: static; flex: none; }
+.sm-cb { padding: 8px 8px 4px; }
+.sm-q { height: 22px; line-height: 18px; font-size: 12px; color: #444441; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
+.sm-r { height: 26px; margin-bottom: 4px; box-sizing: border-box; background: #F4F3EF; border-radius: 6px; padding: 0 8px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #2C2C2A; }
+.sm-c.c-act .sm-r { background: transparent; padding: 0 4px; }
+.sm-rt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sm-tag { flex: none; font-size: 10px; font-weight: 500; letter-spacing: .02em; color: #E08A2E; cursor: pointer; }
+.sm-tag:hover { text-decoration: underline; }
+.sm-tag.back { color: #D85A30; }
+.sm-tag.ref { color: var(--muted); }
+.sm-tag.off { color: #B4B2A9; cursor: default; }
+.sm-tag.endt { color: #888780; background: #F1EFE8; border-radius: 3px; padding: 0 5px; cursor: default; }
+.sm-legend i.c-man { background: #FDF6E3; border-color: #E8C56A; }
+.sm-legend i.c-sys { background: #EEF4FB; border-color: #85B7EB; }
+.sm-legend i.c-act { background: #F1F8E6; border-color: #97C459; }
+.sm-legend i.stop { background: #fff; border: 1.5px dashed var(--brand); }
+.sm-tag.more { color: var(--link); border: 1px solid var(--brand-line); background: #fff; border-radius: 4px; padding: 0 5px; font-size: 12px; line-height: 16px; }

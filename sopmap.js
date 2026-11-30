@@ -23,7 +23,8 @@
   const TEST = /(live[ _]?test|\[LT\]|^LT\b|\btest sop\b)/i;          // 測試用的 SOP：Live_Test_SOP、[LT] …、LT SOP、test sop template
   const TEST_NODE = /^\s*\[(LiveTest|LT)\]/i;                           // SOP1 開頭的白名單測試節點：走 Default 分支、不顯示在條件裡
   const AUTO_OPEN = 120;                                               // 一開始最多展開幾個節點，其餘收合
-  const BOX_W = 220, BOX_H = 78, GAP_X = 56, GAP_Y = 14;
+  // 卡片（2026-11-30 照 SOP Tool 的樣子）：標題 HH、專員選多一行問題 QH、每個選項一列 RH；寬 CW；欄距 GX、列距 GY（CSS 的高度要跟這裡一致）
+  const CW = 250, HH = 44, QH = 22, RH = 30, PT = 8, PB = 4, GX = 72, GY = 16;
 
   let LIST = null;              // 上線中的 SOP（不含測試）：[{ taskbot, name, flowId, version, fetchedAt }]
   const SOPS = {};              // taskbot → SOP（m_sopGet）
@@ -256,7 +257,9 @@
     const mark = (t) => { if (t.kind !== 'node') return false; let on = !!t.stop; t.kids.forEach((k) => { if (mark(k) && !t.stop) on = true; }); t.onRoute = on; if (t.stop) stops.push(t.key); return on; };
     tr.roots.forEach(mark);
     if (routeOnly && stops.length) {
-      const f = (t) => { if (t.kind !== 'node' || !t.kids.length) return; if (t.stop || !t.onRoute) { closed[t.key] = true; return; } t.kids.forEach(f); };
+      // 主線上的節點：不在主線上的子節點先不畫卡片（'h:'＋key），只在那一列右邊放「+」，點了才長出來
+      const f = (t) => { if (t.kind !== 'node' || !t.kids.length) return; if (t.stop || !t.onRoute) { closed[t.key] = true; return; }
+        t.kids.forEach((k) => { if (k.kind === 'node' && !k.onRoute) closed['h:' + k.key] = true; }); t.kids.forEach(f); };
       tr.roots.forEach(f);
       return closed;
     }
@@ -270,26 +273,36 @@
   }
   const hidden = (t, closed) => (closed[t.key] ? t.kids.length : 0);
   // 畫面上看得到的節點數
-  const visibleCount = (tr, closed) => { let c = 0; const f = (t) => { if (t.kind !== 'node') return; c++; if (!closed[t.key]) t.kids.forEach(f); }; tr.roots.forEach(f); return c; };
-  // 位置：x 照深度、y 照葉子順序；父節點和第一個子節點對齊。好幾個起點時由上往下排，每段上面留一列放起點名稱
+  const visibleCount = (tr, closed) => { let c = 0; const f = (t) => { if (t.kind !== 'node' || closed['h:' + t.key]) return; c++; if (!closed[t.key]) t.kids.forEach(f); }; tr.roots.forEach(f); return c; };
+  // 卡片的每一列：專員選＝選項、系統判讀＝分支、其他（動作、判決）＝一列內容。kid 是那一列接到的子節點
+  function rowsOf(t) {
+    const n = nodeOf(t.nid);
+    if (n.type === 'manual' || n.type === 'system') return nexts(n).map((x, i) => ({ text: tx(x.label), kid: t.kids[i] || null }));
+    return [{ text: tx(n.text && !isFinal(n) ? n.text : n.name || n.text || ''), kid: t.kids[0] || null, end: isFinal(n) }];
+  }
+  const cardH = (t) => HH + PT + (nodeOf(t.nid).type === 'manual' ? QH : 0) + Math.max(1, rowsOf(t).length) * RH + PB;
+  const rowY = (t, i) => HH + PT + (nodeOf(t.nid).type === 'manual' ? QH : 0) + i * RH + 13;
+  const nodeKids = (t, closed) => (closed[t.key] ? [] : t.kids.filter((k) => k.kind === 'node' && !closed['h:' + k.key]));
+  // 位置：x 照深度、y 由上往下排；父卡片和第一張子卡片對齊（起點在左上角）。不是節點的去向（跳到別支 SOP、同上…）標在那一列的右邊，不另外畫卡片
+  // 好幾個起點時由上往下排，每段上面留一列放起點名稱
   const HEAD_H = 26;
   function layout(tr, closed) {
     const boxes = [], edges = [], heads = [];
     let y = 0;
     const place = (t) => {
-      const kids = closed[t.key] ? [] : t.kids;
-      if (!kids.length) { t.y = y; y += BOX_H + GAP_Y; }
-      else { kids.forEach(place); t.y = kids[0].y; }
-      t.x = t.depth * (BOX_W + GAP_X);
+      const h = cardH(t), kids = nodeKids(t, closed);
+      t.x = t.depth * (CW + GX); t.h = h;
+      if (!kids.length) { t.y = y; y += h + GY; }
+      else { kids.forEach(place); t.y = kids[0].y; if (y < t.y + h + GY) y = t.y + h + GY; }
       boxes.push(t);
-      kids.forEach((k) => edges.push([t, k]));
+      kids.forEach((k) => edges.push([t, k, t.kids.indexOf(k)]));
     };
     tr.roots.forEach((r, i) => {
       if (tr.roots.length > 1 || (r.entry.path || []).length) { heads.push({ y, r }); y += HEAD_H; }
-      place(r);
+      if (r.kind === 'node') place(r);
       if (i < tr.roots.length - 1) y += 22;
     });
-    const w = Math.max(...boxes.map((b) => b.x)) + BOX_W + 8;
+    const w = boxes.length ? Math.max(...boxes.map((b) => b.x)) + CW + 8 : 300;
     return { boxes, edges, heads, w, h: y };
   }
 
@@ -458,7 +471,7 @@
     if (PG.lesson !== lid) { PG.sel = focus || ''; PG.zoom = 1; PG.lesson = lid; }
     // 標題下的 SOP：只算畫面上看得到的節點（收合起來的不算）
     const tbs = [];
-    const seenTb = (t) => { if (t.kind !== 'node') return; if (!tbs.includes(tbOf(t.nid))) tbs.push(tbOf(t.nid)); if (!closed[t.key]) t.kids.forEach(seenTb); };
+    const seenTb = (t) => { if (t.kind !== 'node' || closed['h:' + t.key]) return; if (!tbs.includes(tbOf(t.nid))) tbs.push(tbOf(t.nid)); if (!closed[t.key]) t.kids.forEach(seenTb); };
     tr.roots.forEach(seenTb);
     box.innerHTML = `<div class="card sm-head">
         <div class="row" style="gap:8px;align-items:baseline;flex-wrap:wrap"><h1 style="margin:0">${esc(lName(l))}</h1>
@@ -620,7 +633,7 @@
         <div class="sm-tools"><button class="btn sm" type="button" data-z="-1">−</button><span class="small" id="smZ">${Math.round(PG.zoom * 100)}%</span><button class="btn sm" type="button" data-z="1">＋</button>
           <button class="btn sm" type="button" id="smOpen">${esc(U('全部展開', 'Expand all'))}</button><button class="btn sm" type="button" id="smClose">${esc(U('收合', 'Collapse'))}</button>
           ${hint ? `<span class="small soft">${esc(hint)}</span>` : ''}
-          <span class="spacer"></span><span class="sm-legend"><i class="manual"></i>${esc(typeName('manual'))}<i class="system"></i>${esc(typeName('system'))}<i class="act"></i>${esc(U('專員動作', 'Agent action'))}<i class="scene"></i>${esc(U('跳到其他 SOP', 'Other SOP'))}<i class="judge"></i>${esc(typeName('judge'))}<i class="diff"></i>${esc(U('講義與 SOP 不同', 'Differs from handout'))}</span></div>
+          <span class="spacer"></span><span class="sm-legend"><i class="c-man"></i>${esc(typeName('manual'))}<i class="c-sys"></i>${esc(typeName('system'))}<i class="c-act"></i>${esc(U('動作／判決', 'Action / judge'))}<i class="diff"></i>${esc(U('講義與 SOP 不同', 'Differs from handout'))}<i class="stop"></i>${esc(U('停止點', 'Stop point'))}</span></div>
         <div class="sm-body"><div class="sm-canvas" id="smCv"></div><aside class="sm-detail" id="smDet" hidden></aside></div>
       </div>`;
   }
@@ -635,39 +648,48 @@
   function openTo(tr, closed, key) {
     const parts = String(key).split('.');
     for (let i = 1; i < parts.length; i++) delete closed[parts.slice(0, i).join('.')];
+    for (let i = 2; i <= parts.length; i++) delete closed['h:' + parts.slice(0, i).join('.')];
   }
   // 只捲路徑圖的框，不捲整頁
   function scrollToKey(key) {
     const el = key && $(`#smCv [data-k="${key}"]`), cv = $('#smCv');
     if (!el || !cv) return;
     const z = PG.zoom;
-    cv.scrollTo({ left: Math.max(0, parseFloat(el.style.left) * z - cv.clientWidth / 2 + 110 * z), top: Math.max(0, parseFloat(el.style.top) * z - 60), behavior: 'smooth' });
+    cv.scrollTo({ left: Math.max(0, parseFloat(el.style.left) * z - cv.clientWidth / 2 + (CW / 2) * z), top: Math.max(0, parseFloat(el.style.top) * z - 60), behavior: 'smooth' });
   }
 
   function drawCanvas(tr, closed) {
     const cv = $('#smCv');
     if (!cv) return;
     const L = layout(tr, closed), z = PG.zoom;
-    const ln = L.edges.map(([a, b]) => { const x1 = a.x + BOX_W, y1 = a.y + BOX_H / 2, x2 = b.x, y2 = b.y + BOX_H / 2, mx = (x1 + x2) / 2;
-      return `<path d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/>`; }).join('');
+    const ln = L.edges.map(([a, b, i]) => { const x1 = a.x + CW, y1 = a.y + rowY(a, i), x2 = b.x, y2 = b.y + HH / 2, mx = (x1 + x2) / 2;
+      return `<path d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/><circle cx="${x1}" cy="${y1}" r="3.5"/><circle cx="${x2}" cy="${y2}" r="3.5"/>`; }).join('');
     const hd = L.heads.map((h) => `<div class="sm-entry" style="top:${h.y}px">${esc(h.r.entry.head ? U('SOP 開頭', 'Start of SOP') : U('起點：', 'Entry: ') + entryName(PG.sop, h.r.entry))}</div>`).join('');
-    const bx = L.boxes.map((t) => boxHtml(t, closed)).join('');
+    const bx = L.boxes.map((t) => cardHtml(t, closed)).join('');
     cv.innerHTML = `<div class="sm-zoom" style="width:${L.w * z}px;height:${L.h * z}px"><div class="sm-inner" style="width:${L.w}px;height:${L.h}px;transform:scale(${z})">
       <svg class="sm-lines" width="${L.w}" height="${L.h}" aria-hidden="true">${ln}</svg>${hd}${bx}</div></div>`;
-    $$('.sm-n', cv).forEach((el) => el.addEventListener('click', (ev) => {
+    $$('.sm-c', cv).forEach((el) => el.addEventListener('click', (ev) => {
       const tg = ev.target.closest('[data-tg]');
       // 一次只展開一層（2026-11-30 Chris）：打開的節點底下的節點先維持收合；「−」整段收起來
       if (tg) {
         ev.stopPropagation();
         const k2 = tg.dataset.tg, t = L.boxes.find((b) => b.key === k2);
-        if (closed[k2]) { delete closed[k2]; if (t) t.kids.forEach((c) => { if (c.kind === 'node' && c.kids.length) closed[c.key] = true; }); } else closed[k2] = true;
+        if (closed[k2]) { delete closed[k2]; if (t) t.kids.forEach((c) => { if (c.kind === 'node' && c.kids.some((g) => g.kind === 'node')) closed[c.key] = true; }); } else closed[k2] = true;
         drawCanvas(tr, closed); return;
       }
-      const k = el.dataset.kind, nid = el.dataset.n;
-      if (k === 'sop') { if (PG.mode === 'edit') return; PG.tab = 'full'; location.hash = '#/sop/' + tbOf(nid) + '?n=' + nid; return; }
-      if (k === 'ref') { selectNode(nid); return; }
-      if (k !== 'node') return;
-      PG.sel = nid; $$('.sm-n.sel', cv).forEach((x) => x.classList.remove('sel')); el.classList.add('sel'); showDetail();
+      // 岔路的「+」：長出那張卡片（它底下先收合）
+      const sh = ev.target.closest('[data-show]');
+      if (sh) { ev.stopPropagation(); delete closed['h:' + sh.dataset.show]; closed[sh.dataset.show] = true; const t = L.boxes.find((b) => b.kids.some((k) => k.key === sh.dataset.show)); const k = t && t.kids.find((x) => x.key === sh.dataset.show); if (k && !k.kids.some((g) => g.kind === 'node')) delete closed[sh.dataset.show]; drawCanvas(tr, closed); return; }
+      // 列右邊的標記：JUMP FLOW（別支 SOP）、回場景判斷、同上
+      const tag = ev.target.closest('[data-go-kind]');
+      if (tag) {
+        ev.stopPropagation();
+        const k = tag.dataset.goKind, nid = tag.dataset.go;
+        if (k === 'ref') { selectNode(nid); return; }
+        if (k === 'sop' && PG.mode !== 'edit') { PG.tab = 'full'; location.hash = '#/sop/' + tbOf(nid) + '?n=' + nid; }
+        return;
+      }
+      PG.sel = el.dataset.n; $$('.sm-c.sel', cv).forEach((x) => x.classList.remove('sel')); el.classList.add('sel'); showDetail();
     }));
   }
   function selectNode(nid) {
@@ -677,22 +699,28 @@
   // 節點編號：同一支 SOP 只寫 Node 幾號，跨 SOP 寫完整（SOP51_Node1）
   const shortId = (nid) => (tbOf(nid) === PG.base ? String(nid).replace(/^SOP\d+_/, '') : nid);
 
-  function boxHtml(t, closed) {
-    const pos = `style="left:${t.x}px;top:${t.y}px;width:${BOX_W}px;height:${BOX_H}px"`;
-    const lab = t.label ? `<div class="sm-lab" title="${esc(tx(t.label))}">${esc(tx(t.label))}</div>` : '';
-    if (t.kind !== 'node') {
-      const n = t.nid ? nodeOf(t.nid) : null;
-      const txt = t.kind === 'sop' ? (tbOf(t.nid) === 'SOP1' ? U('回到場景判斷・', 'Back to scene recognition · ') + (n ? optName(n) : '') : U(`跳到 ${tbOf(t.nid)}・`, `Go to ${tbOf(t.nid)} · `) + sopTitle(tbOf(t.nid)))
-        : t.kind === 'ref' ? U('同上：', 'Same as above: ') + (n ? optName(n) : t.nid)
-        : t.kind === 'wait' ? U('載入中…', 'Loading…')
-        : t.kind === 'jump' ? U(`跳到 ${tbOf(t.nid)}（沒有上線）`, `Goes to ${tbOf(t.nid)} (not live)`) : U('沒有下一步', 'No next step');
-      return `<div class="sm-n k-${t.kind}" data-kind="${t.kind}" data-n="${esc(t.nid || '')}" data-k="${esc(t.key)}" ${pos}>${lab}<div class="sm-tt">${esc(txt)}</div>
-        ${t.nid ? `<div class="sm-id">${esc(shortId(t.nid))}</div>` : ''}</div>`;
+  // 卡片：藍＝系統判讀、黃＝專員選、綠＝動作／判決／結束（同 SOP Tool）
+  const cardCls = (t) => (t === 'system' ? 'c-sys' : t === 'manual' ? 'c-man' : 'c-act');
+  function rowTag(kid, closed) {
+    if (!kid) return '';
+    if (kid.kind === 'node' && closed['h:' + kid.key]) return `<span class="sm-tag more" data-show="${esc(kid.key)}" title="${esc(optName(nodeOf(kid.nid)))}">+</span>`;
+    if (kid.kind === 'sop') {
+      const back = tbOf(kid.nid) === 'SOP1';
+      return `<span class="sm-tag ${back ? 'back' : ''}" data-go-kind="sop" data-go="${esc(kid.nid)}" title="${esc(back ? U('回到場景判斷', 'Back to scene recognition') : U(`跳到 ${tbOf(kid.nid)}・`, `Go to ${tbOf(kid.nid)} · `) + sopTitle(tbOf(kid.nid)))}">${esc(back ? U('回場景判斷', 'BACK TO SCENE') : 'JUMP FLOW')}</span>`;
     }
-    const n = nodeOf(t.nid), hid = hidden(t, closed), nt = noteOf(t.nid);
-    const tg = t.kids.length ? `<button type="button" class="sm-tg" data-tg="${esc(t.key)}" title="${esc(hid ? U('展開', 'Expand') : U('收合', 'Collapse'))}">${hid ? (t.stop ? U('後續 +', 'More +') : '+') + t.kids.length : '−'}</button>` : '';
-    return `<div class="sm-n t-${typeCls(n.type)} ${t.nid === PG.sel ? 'sel' : ''} ${t.stop ? 'stop' : ''} ${nt ? 'nt-' + nt.kind : ''}" data-kind="node" data-n="${esc(t.nid)}" data-k="${esc(t.key)}" ${pos} title="${esc(nodeTitle(n))}">
-      ${lab}<div class="sm-ty">${esc(t.stop ? U('停止點・', 'Stop · ') : '')}${esc(typeName(n.type))}<span>${nt ? `<b class="sm-nb">${esc(U('註', 'Note'))}</b>` : ''}${esc(shortId(t.nid))}</span></div><div class="sm-tt">${esc(nodeTitle(n))}</div>${tg}</div>`;
+    if (kid.kind === 'ref') { const n = nodeOf(kid.nid); return `<span class="sm-tag ref" data-go-kind="ref" data-go="${esc(kid.nid)}" title="${esc(n ? optName(n) : kid.nid)}">${esc(U('同上 ', 'SEE ') + shortId(kid.nid))}</span>`; }
+    if (kid.kind === 'jump') return `<span class="sm-tag off" title="${esc(U(`跳到 ${tbOf(kid.nid)}（沒有上線）`, `Goes to ${tbOf(kid.nid)} (not live)`))}">JUMP FLOW</span>`;
+    if (kid.kind === 'wait') return `<span class="sm-tag off">${esc(U('載入中', 'LOADING'))}</span>`;
+    return '';
+  }
+  function cardHtml(t, closed) {
+    const n = nodeOf(t.nid), nt = noteOf(t.nid), rows = rowsOf(t), nk = t.kids.filter((k) => k.kind === 'node').length, hid = closed[t.key] && nk;
+    const tg = nk ? `<button type="button" class="sm-tg" data-tg="${esc(t.key)}" title="${esc(hid ? U('展開下一層', 'Expand one level') : U('收合', 'Collapse'))}">${hid ? (t.stop ? U('後續 +', 'More +') : '+') + nk : '−'}</button>` : '';
+    const q = n.type === 'manual' ? `<div class="sm-q" title="${esc(tx(n.question || ''))}">${esc(tx(n.question || n.name || ''))}</div>` : '';
+    const rw = rows.map((r) => `<div class="sm-r ${r.end ? 'end' : ''}"><span class="sm-rt" title="${esc(r.text)}">${esc(r.text)}</span>${r.end ? '<span class="sm-tag endt">END</span>' : rowTag(r.kid, closed)}</div>`).join('');
+    return `<div class="sm-c ${cardCls(n.type)} ${t.nid === PG.sel ? 'sel' : ''} ${t.stop ? 'stop' : ''} ${nt ? 'nt-' + nt.kind : ''}" data-n="${esc(t.nid)}" data-k="${esc(t.key)}" style="left:${t.x}px;top:${t.y}px;width:${CW}px;height:${t.h}px">
+      <div class="sm-ch"><span class="sm-ct" title="${esc(optName(n))}">${esc(optName(n))}</span><span class="sm-cid">${nt ? `<b class="sm-nb">${esc(U('註', 'Note'))}</b>` : ''}${t.stop ? `<b class="sm-sb">${esc(U('停止點', 'Stop'))}</b>` : ''}${esc(shortId(t.nid).replace(/^Node/, ''))}</span>${tg}</div>
+      <div class="sm-cb">${q}${rw}</div></div>`;
   }
 
   // ───────── 側欄（選取的節點） ─────────
@@ -737,7 +765,7 @@
       ${opts ? `<div class="sm-dh">${esc(n.type === 'system' ? U('系統分支', 'Branches') : n.type === 'manual' ? U('選項', 'Options') : U('下一步', 'Next'))}</div><ul class="sm-opts">${opts}</ul>` : ''}
       ${n.codes && n.codes.length ? `<div class="small soft">${esc(U('代碼：', 'Codes: ') + n.codes.join('、'))}</div>` : ''}`;
     $('#smCopyId').onclick = () => { try { navigator.clipboard.writeText(pointId(nid)); X.toast(U('已複製 ', 'Copied ') + pointId(nid)); } catch (_) { /* 複製失敗不影響 */ } };
-    $('#smDetX').onclick = () => { PG.sel = ''; box.hidden = true; $$('#smCv .sm-n.sel').forEach((x) => x.classList.remove('sel')); };
+    $('#smDetX').onclick = () => { PG.sel = ''; box.hidden = true; $$('#smCv .sm-c.sel').forEach((x) => x.classList.remove('sel')); };
     $$('[data-go]', box).forEach((a) => { a.onclick = () => selectNode(a.dataset.go); });
     $$('[data-full]', box).forEach((a) => { a.addEventListener('click', () => { PG.tab = 'full'; }); });
     if ($('#edStop')) $('#edStop').onclick = () => {
