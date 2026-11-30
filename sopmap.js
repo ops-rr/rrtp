@@ -30,7 +30,7 @@
   const SOPS = {};              // taskbot → SOP（m_sopGet）
   const LOADING = {};           // taskbot → Promise
   let CAT = null;               // 目錄（SOP1 載入後算一次）
-  const PG = { tab: '', q: '', zoom: 1, sel: '', closed: {}, sop: '', view: '', mode: '', base: '', lesson: '', route: false, max: false };   // tab：teach／full；closed：SOP 或 L:場景 → { 節點路徑: true }
+  const PG = { tab: '', q: '', zoom: 1, sel: '', closed: {}, sop: '', view: '', mode: '', base: '', lesson: '', route: false, max: false, hl: null, pend: '' };   // hl：從「從哪裡跳進來」點過來時標橘色的那一列 { n, to }；pend：畫好後要「只展開這條路線」的節點   // tab：teach／full；closed：SOP 或 L:場景 → { 節點路徑: true }
 
   // ───────── 資料 ─────────
   const tbOf = (nid) => (String(nid || '').match(/^(SOP\d+)_/) || [])[1] || '';
@@ -56,13 +56,13 @@
     return LOADING[tb];
   }
   /** 全部上線 SOP 載入（搜尋要用；一次 4 份） */
-  let ALL = null;
+  let ALL = null, ALLDONE = false;
   function loadAll(onStep) {
     if (ALL) return ALL;
     const todo = LIST.map((x) => x.taskbot).filter((tb) => !SOPS[tb]);
     let k = 0;
     const next = () => (k >= todo.length ? Promise.resolve() : loadSop(todo[k++]).catch(() => null).then(() => { if (onStep) onStep(); return next(); }));
-    ALL = Promise.all([next(), next(), next(), next()]);
+    ALL = Promise.all([next(), next(), next(), next()]).then(() => { ALLDONE = true; });
     return ALL;
   }
 
@@ -160,7 +160,7 @@
       return { label: h.label, items };
     });
     const others = LIST.filter((x) => !placed[x.taskbot]).map((x) => ({ tb: x.taskbot, name: x.name || x.taskbot }));
-    return { start, groups, others, entries };
+    return { start, groups, others, entries, own };
   }
   // 起點的名稱：DMS 節點名稱（括號裡寫「…起點」的用括號裡的字）；同一支 SOP 名稱重複時前面加上走到這裡的最後一個條件（愛買、神腦）
   function entryName(tb, e) {
@@ -609,6 +609,7 @@
     if (!isLive(tb)) { box.innerHTML = `<div class="card empty-state">${esc(U('找不到這支 SOP（可能已下線）', 'SOP not found (it may be offline)'))}</div>`; return; }
     try { await loadSop(tb); } catch (e) { X.showError(e, box); return; }
     PG.mode = 'full'; PG.base = tb;
+    if (PG.hl && tbOf(PG.hl.n) !== tb) PG.hl = null;
     const tr = buildTree(tb);
     if (!PG.closed[tb]) PG.closed[tb] = autoClose(tr);
     const closed = PG.closed[tb];
@@ -622,6 +623,8 @@
     CUR = { tr, closed };
     bindCanvas(tr, closed);
     $('#smLink').onclick = () => copyLink('#/sop/' + tb + (PG.sel ? '?n=' + PG.sel : ''));
+    if (PG.pend && tr.first[PG.pend]) { const f = PG.pend; PG.pend = ''; focusPath(f); return; }
+    PG.pend = '';
     if (PG.sel && tr.first[PG.sel]) showDetail();
     if (focus) setTimeout(() => scrollToKey(tr.first[focus]), 30);
   }
@@ -748,10 +751,58 @@
     const n = nodeOf(t.nid), nt = noteOf(t.nid), rows = rowsOf(t), nk = t.kids.filter((k) => k.kind === 'node').length, hid = closed[t.key] && nk;
     const tg = nk ? `<button type="button" class="sm-tg" data-tg="${esc(t.key)}" title="${esc(hid ? U('展開下一層', 'Expand one level') : U('收合', 'Collapse'))}">${hid ? (t.stop ? U('後續 +', 'More +') : '+') + nk : '−'}</button>` : '';
     const q = n.type === 'manual' ? `<div class="sm-q" title="${esc(tx(n.question || ''))}">${esc(tx(n.question || n.name || ''))}</div>` : '';
-    const rw = rows.map((r) => `<div class="sm-r ${r.end ? 'end' : ''}"><span class="sm-rt" title="${esc(r.text)}">${esc(r.text)}</span>${r.end ? '<span class="sm-tag endt">END</span>' : rowTag(r.kid, closed)}</div>`).join('');
+    const hl = (r) => PG.hl && PG.hl.n === t.nid && r.kid && r.kid.nid === PG.hl.to;
+    const rw = rows.map((r) => `<div class="sm-r ${r.end ? 'end' : ''} ${hl(r) ? 'hl' : ''}"><span class="sm-rt" title="${esc(r.text)}">${esc(r.text)}</span>${r.end ? '<span class="sm-tag endt">END</span>' : rowTag(r.kid, closed)}</div>`).join('');
     return `<div class="sm-c ${cardCls(n.type)} ${t.nid === PG.sel ? 'sel' : ''} ${t.stop ? 'stop' : ''} ${nt ? 'nt-' + nt.kind : ''}" data-n="${esc(t.nid)}" data-k="${esc(t.key)}" style="left:${t.x}px;top:${t.y}px;width:${CW}px;height:${t.h}px">
       <div class="sm-ch"><span class="sm-ct" title="${esc(optName(n))}">${esc(optName(n))}</span><span class="sm-cid">${nt ? `<b class="sm-nb">${esc(U('註', 'Note'))}</b>` : ''}${t.stop ? `<b class="sm-sb">${esc(U('停止點', 'Stop'))}</b>` : ''}${esc(shortId(t.nid).replace(/^Node/, ''))}</span>${tg}</div>
       <div class="sm-cb">${q}${rw}</div></div>`;
+  }
+
+  // ───────── 從哪裡跳進來（2026-11-30 Chris：SOP 全圖只畫一支 SOP，要看得到別支 SOP 從哪裡跳進來） ─────────
+  // 全部上線 SOP 載入後掃一次：別支 SOP 的節點，選項／分支接到這支 SOP 的，就是上游（測試節點不算）
+  let UP = null;
+  function upIndex() {
+    if (UP) return UP;
+    UP = {};
+    Object.keys(SOPS).filter(isLive).forEach((stb) => {
+      const sp = SOPS[stb];
+      Object.keys(sp.nodes).forEach((src) => {
+        const sn = sp.nodes[src];
+        if (TEST_NODE.test(sn.name || '')) return;
+        nexts(sn).forEach((x) => { const ttb = tbOf(x.to); if (x.to && ttb !== stb) (UP[ttb] = UP[ttb] || []).push({ src, to: x.to, label: x.label }); });
+      });
+    });
+    const num = (nid) => parseInt(tbOf(nid).slice(3), 10) || 0;
+    Object.values(UP).forEach((a) => a.sort((p, q) => num(p.src) - num(q.src) || p.src.localeCompare(q.src)));
+    return UP;
+  }
+  // SOP1 的節點寫它屬於哪個分組（Review／Dispute）
+  const groupOf = (src) => { if (tbOf(src) !== 'SOP1' || !CAT || !CAT.own[src]) return ''; return tx((CAT.groups[CAT.own[src].g] || {}).label || ''); };
+  function upHtml(tb) {
+    const hd = (c) => `<div class="sm-dh sm-uph"><span>${esc(U('從哪裡跳進來', 'Entered from'))}</span>${c}</div>`;
+    if (!ALLDONE) return hd('') + `<div class="small soft"><span class="spin"></span> ${esc(U('載入 SOP 中…', 'Loading SOPs…'))}</div>`;
+    const list = upIndex()[tb] || [];
+    if (!list.length) return hd('') + `<div class="small soft">${esc(U('沒有別支 SOP 跳進來', 'No other SOP jumps here'))}</div>`;
+    const tos = [];
+    list.forEach((u) => { if (!tos.includes(u.to)) tos.push(u.to); });
+    const eName = (to) => { const m = nodeOf(to); return m ? tx(shortName(m)) : to; };
+    const row = (u) => { const sn = nodeOf(u.src), g = groupOf(u.src), hl = PG.hl && PG.hl.n === u.src && PG.hl.to === u.to;
+      return `<button type="button" class="sm-up ${hl ? 'hl' : ''}" data-up="${esc(u.src)}" data-to="${esc(u.to)}">
+        <span class="sm-up1"><b>${esc(tbOf(u.src) + ' ' + sopTitle(tbOf(u.src)))}</b>${g ? `<i>${esc(g)}</i>` : ''}</span>
+        <span>${esc(sn ? optName(sn) : u.src)}${u.label ? ` › ${esc(U('選項「', 'option "') + tx(u.label) + U('」', '"'))}` : ''}</span>
+        <span class="small soft">${esc(pointId(u.src))}</span></button>`; };
+    const body = tos.length === 1
+      ? `<div class="small soft">${esc(U(`跳進「${eName(tos[0])}」的上游節點`, `Upstream nodes that jump to "${eName(tos[0])}"`))}</div><div class="sm-ups">${list.map(row).join('')}</div>`
+      : tos.map((to) => `<div class="small soft">${esc(U(`跳進「${eName(to)}」`, `Into "${eName(to)}"`))}</div><div class="sm-ups">${list.filter((u) => u.to === to).map(row).join('')}</div>`).join('');
+    return hd(`<span class="soft">${esc(U(`${list.length} 處`, `${list.length}`))}</span>`) + body;
+  }
+  // 點上游：換到那支 SOP 的全圖，只展開到那個節點，跳過來的那一列標橘色；瀏覽器上一頁回來
+  function bindUp(nid) {
+    const box = $('#smUpBox');
+    if (!box) return;
+    $$('[data-up]', box).forEach((b) => { b.onclick = () => { PG.tab = 'full'; PG.hl = { n: b.dataset.up, to: b.dataset.to }; PG.pend = b.dataset.up; location.hash = '#/sop/' + tbOf(b.dataset.up) + '?n=' + b.dataset.up; }; });
+    if (ALLDONE) return;
+    loadAll().then(() => { const bx = $('#smUpBox'); if (bx && PG.sel === nid) { bx.innerHTML = upHtml(tbOf(nid)); bindUp(nid); } });
   }
 
   // ───────── 側欄（選取的節點） ─────────
@@ -764,15 +815,18 @@
     if (!n) { box.hidden = true; return; }
     box.hidden = false;
     const full = n.type === 'manual' ? (n.question || '') : (n.text || '');
+    // 選項做成按鈕（2026-11-30 Chris：跟卡片的列一樣，點了跳到下一個節點）；下一個節點的名稱、ID 放在滑鼠停留的提示
+    const sel = n.type === 'manual' || n.type === 'system';
     const opts = nexts(n).map((x, i) => {
-      const to = x.to ? nodeOf(x.to) : null, inTree = x.to && tr.first[x.to];
+      const to = x.to ? nodeOf(x.to) : null, otb = tbOf(x.to), inTree = !!(x.to && tr.first[x.to]);
       const rules = n.type === 'system' ? ((n.branches || [])[i] || {}).rules || [] : [];
-      const what = !x.to ? esc(U('（沒有下一步）', '(none)'))
-        : inTree && to ? `${esc(typeName(to.type))}・<a class="sm-go" data-go="${esc(x.to)}">${esc(optName(to))}</a>`
-        : tbOf(x.to) !== tbOf(nid) || !to ? `${esc(U(`跳到 ${tbOf(x.to)}・`, `Go to ${tbOf(x.to)} · `))}${PG.mode === 'edit' ? esc(sopTitle(tbOf(x.to))) : `<a href="#/sop/${esc(tbOf(x.to))}?n=${esc(x.to)}" data-full="1">${esc(sopTitle(tbOf(x.to)))}</a>`}`
-        : `${esc(typeName(to.type))}・${esc(optName(to))}`;
-      return `<li><div>${esc(tx(x.label) || U('下一步', 'Next'))}</div>${rules.length ? `<div class="small soft">${rules.map((r) => esc(`${r.varName || r.var} ${r.op} ${(r.value || []).join(', ')}`)).join('<br>')}</div>` : ''}
-        <div class="small sm-to">→ ${what}${x.to ? ` <span class="soft">${esc(shortId(x.to))}</span>` : ''}</div></li>`;
+      const text = sel ? tx(x.label) : to ? optName(to) : '';
+      if (!x.to) return `<div class="sm-ob none"><span>${esc(text || U('（沒有下一步）', '(none)'))}</span></div>`;
+      const out = !inTree && otb !== tbOf(nid), back = out && otb === 'SOP1';
+      const tag = out ? `<span class="sm-tag ${back ? 'back' : isLive(otb) ? '' : 'off'}">${esc(back ? U('回場景判斷', 'BACK TO SCENE') : 'JUMP FLOW')}</span>` : '';
+      const tip = to ? `${typeName(to.type)}・${optName(to)}　${pointId(x.to)}` : `${U('跳到 ', 'Go to ')}${otb}・${sopTitle(otb)}`;
+      const hl = PG.hl && PG.hl.n === nid && PG.hl.to === x.to;
+      return `<button type="button" class="sm-ob ${hl ? 'hl' : ''}" data-nx="${esc(x.to)}" title="${esc(tip)}"><span>${esc(text || U('下一步', 'Next'))}${rules.length ? `<small>${rules.map((r) => esc(`${r.varName || r.var} ${r.op} ${(r.value || []).join(', ')}`)).join('<br>')}</small>` : ''}</span>${tag}</button>`;
     }).join('');
     const acts = [].concat(n.pending || [], n.note || [], n.buttons || []).map((b) => `<div class="sm-act">${esc(b.button_text || '')}${b.remark ? `<div class="small soft">Remark：${esc(b.remark)}</div>` : ''}${b.real_return_reason ? `<div class="small soft">${esc(U('真實退貨原因：', 'Real return reason: ') + b.real_return_reason)}</div>` : ''}</div>`).join('');
     const ent = PG.mode === 'full' ? tr.roots.find((r) => r.nid === nid && (r.entry.path || []).length) : null;
@@ -794,13 +848,18 @@
       ${noteHtml}
       ${path ? `<div class="sm-dh">${esc(U('從場景判斷走到這裡', 'From scene recognition'))}</div><div class="sm-path">${path}</div>` : ''}
       ${acts ? `<div class="sm-acts">${acts}</div>` : ''}
-      ${opts ? `<div class="sm-dh">${esc(n.type === 'system' ? U('系統分支', 'Branches') : n.type === 'manual' ? U('選項', 'Options') : U('下一步', 'Next'))}</div><ul class="sm-opts">${opts}</ul>` : ''}
-      ${n.codes && n.codes.length ? `<div class="small soft">${esc(U('代碼：', 'Codes: ') + n.codes.join('、'))}</div>` : ''}`;
+      ${opts ? `<div class="sm-dh">${esc(n.type === 'system' ? U('系統分支', 'Branches') : n.type === 'manual' ? U('選項', 'Options') : U('下一步', 'Next'))}</div><div class="sm-obs">${opts}</div>` : ''}
+      ${n.codes && n.codes.length ? `<div class="small soft">${esc(U('代碼：', 'Codes: ') + n.codes.join('、'))}</div>` : ''}
+      ${PG.mode === 'full' && tbOf(nid) !== 'SOP1' ? `<div id="smUpBox">${upHtml(tbOf(nid))}</div>` : ''}`;
     $('#smCopyId').onclick = () => { try { navigator.clipboard.writeText(pointId(nid)); X.toast(U('已複製 ', 'Copied ') + pointId(nid)); } catch (_) { /* 複製失敗不影響 */ } };
     $('#smFocus').onclick = () => focusPath(nid);
     $('#smDetX').onclick = () => { PG.sel = ''; box.hidden = true; $$('#smCv .sm-c.sel').forEach((x) => x.classList.remove('sel')); };
-    $$('[data-go]', box).forEach((a) => { a.onclick = () => selectNode(a.dataset.go); });
-    $$('[data-full]', box).forEach((a) => { a.addEventListener('click', () => { PG.tab = 'full'; }); });
+    $$('[data-nx]', box).forEach((b) => { b.onclick = () => {
+      const to = b.dataset.nx;
+      if (CUR.tr.first[to]) { selectNode(to); return; }
+      if (PG.mode !== 'edit' && isLive(tbOf(to))) { PG.tab = 'full'; location.hash = '#/sop/' + tbOf(to) + '?n=' + to; }
+    }; });
+    bindUp(nid);
     if ($('#edStop')) $('#edStop').onclick = () => {
       ED.stops = isStop ? ED.stops.filter((x) => x !== nid) : ED.stops.concat([nid]);
       drawEditor(ED.id, '', '');
