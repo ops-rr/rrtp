@@ -631,7 +631,7 @@
   function canvasCard(hint) {
     return `<div class="card sm-canvas-card">
         <div class="sm-tools"><button class="btn sm" type="button" data-z="-1">−</button><span class="small" id="smZ">${Math.round(PG.zoom * 100)}%</span><button class="btn sm" type="button" data-z="1">＋</button>
-          <button class="btn sm" type="button" id="smOpen">${esc(U('全部展開', 'Expand all'))}</button><button class="btn sm" type="button" id="smClose">${esc(U('收合', 'Collapse'))}</button>
+          <button class="btn sm" type="button" id="smOpen">${esc(U('全部展開', 'Expand all'))}</button><button class="btn sm" type="button" id="smShut">${esc(U('全部收合', 'Collapse all'))}</button><button class="btn sm" type="button" id="smClose">${esc(U('還原', 'Reset'))}</button>
           ${hint ? `<span class="small soft">${esc(hint)}</span>` : ''}
           <span class="spacer"></span><span class="sm-legend"><i class="c-man"></i>${esc(typeName('manual'))}<i class="c-sys"></i>${esc(typeName('system'))}<i class="c-act"></i>${esc(U('動作／判決', 'Action / judge'))}<i class="diff"></i>${esc(U('講義與 SOP 不同', 'Differs from handout'))}<i class="stop"></i>${esc(U('停止點', 'Stop point'))}</span></div>
         <div class="sm-body"><div class="sm-canvas" id="smCv"></div><aside class="sm-detail" id="smDet" hidden></aside></div>
@@ -642,6 +642,8 @@
     drawCanvas(tr, closed);
     $$('[data-z]', box).forEach((b) => { b.onclick = () => { PG.zoom = Math.min(1.5, Math.max(0.4, Math.round((PG.zoom + Number(b.dataset.z) * 0.1) * 10) / 10)); $('#smZ').textContent = Math.round(PG.zoom * 100) + '%'; drawCanvas(tr, closed); }; });
     $('#smOpen').onclick = () => { Object.keys(closed).forEach((k) => delete closed[k]); drawCanvas(tr, closed); };
+    // 全部收合：每個起點只剩那一張卡片（2026-11-30 Chris）；還原＝回到剛打開的樣子（講師設定的主線、停止點）
+    $('#smShut').onclick = () => { Object.keys(closed).forEach((k) => delete closed[k]); tr.roots.forEach((r) => { if (r.kind === 'node') closed[r.key] = true; }); drawCanvas(tr, closed); };
     $('#smClose').onclick = () => { Object.keys(closed).forEach((k) => delete closed[k]); Object.assign(closed, autoClose(tr, PG.mode !== 'full' && PG.route)); drawCanvas(tr, closed); };
   }
   // 展開到某個節點：把它所有祖先的收合拿掉
