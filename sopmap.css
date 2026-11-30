@@ -1,6 +1,9 @@
 /* SOP 路徑圖（2026-11-30，sopmap.js） */
 .sm-page { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 14px; align-items: start; }
 .sm-side { position: sticky; top: 12px; max-height: calc(100vh - 90px); overflow: auto; padding: 10px 8px; }
+.sm-tabs { display: flex; gap: 4px; padding: 0 4px 8px; }
+.sm-tab { flex: 1; height: 32px; border: 1px solid var(--line2); border-radius: 8px; background: #fff; font: inherit; font-size: 14px; color: var(--muted); cursor: pointer; }
+.sm-tab.on { background: var(--brand-soft); border-color: var(--brand-line); color: var(--link); }
 .sm-search { padding: 0 4px 8px; }
 .sm-search input { width: 100%; height: 34px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px; }
 .sm-grp { font-size: 12px; color: var(--soft); margin: 12px 8px 4px; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -8,7 +11,8 @@
 .sm-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 14px; line-height: 1.35; }
 .sm-row:hover { background: var(--chip); }
 .sm-row.on { background: var(--brand-soft); color: var(--link); }
-.sm-row.sub { padding-left: 22px; font-size: 13px; }
+.sm-row.sub { padding-left: 22px; font-size: 13px; color: var(--muted); }
+.sm-row.on2 { color: var(--link); }
 .sm-row.root { font-weight: 500; }
 .sm-sub { color: var(--soft); font-size: 12px; flex: none; }
 .sm-row.on .sm-sub { color: var(--link); }
@@ -59,6 +63,8 @@
 .sm-ty { font-size: 11px; color: var(--soft); display: flex; justify-content: space-between; gap: 6px; }
 .sm-tt { font-size: 13px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sm-n.k-scene .sm-tt { color: #3C3489; }
+.sm-entry { position: absolute; left: 0; height: 22px; line-height: 22px; font-size: 13px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.sm-to a { color: var(--link); text-decoration: none; }
 .sm-id { font-size: 11px; color: var(--soft); margin-top: auto; }
 .sm-tg { position: absolute; right: 4px; bottom: 4px; min-width: 24px; height: 20px; padding: 0 5px; border: 1px solid var(--line2); border-radius: 6px; background: #fff; font-size: 12px; color: var(--muted); cursor: pointer; line-height: 18px; }
 .sm-tg:hover { border-color: var(--brand); color: var(--link); }
