@@ -327,9 +327,8 @@
         <div class="sm-tools"><button class="btn sm" type="button" data-z="-1">−</button><span class="small" id="smZ">${Math.round(PG.zoom * 100)}%</span><button class="btn sm" type="button" data-z="1">＋</button>
           <button class="btn sm" type="button" id="smOpen">${esc(U('全部展開', 'Expand all'))}</button><button class="btn sm" type="button" id="smClose">${esc(U('收合', 'Collapse'))}</button>
           <span class="spacer"></span><span class="sm-legend"><i class="manual"></i>${esc(typeName('manual'))}<i class="system"></i>${esc(typeName('system'))}<i class="act"></i>${esc(U('專員動作', 'Agent action'))}<i class="scene"></i>${esc(U('其他場景', 'Other scene'))}<i class="judge"></i>${esc(typeName('judge'))}</span></div>
-        <div class="sm-canvas" id="smCv"></div>
-      </div>
-      <div class="card sm-detail" id="smDet" ${PG.sel ? '' : 'hidden'}></div>`;
+        <div class="sm-body"><div class="sm-canvas" id="smCv"></div><aside class="sm-detail" id="smDet" hidden></aside></div>
+      </div>`;
     const draw = () => { drawCanvas(sc, tr, closed); };
     draw();
     if ($('#smPMore')) $('#smPMore').onclick = () => { $('.sm-pshort', box).hidden = true; $('.sm-pfull', box).hidden = false; };
@@ -394,9 +393,10 @@
   }
   const countUnder = (t) => t.kids.reduce((s, k) => s + 1 + (k.kind === 'node' ? countUnder(k) : 0), 0);
 
-  // 選取的節點：完整文字、選項／分支（系統節點列出判斷條件）、動作、節點 ID
+  // 選取的節點（2026-11-30 Chris：原本放在路徑圖下面要一直捲 → 改成路徑圖右邊的側欄）：完整文字、動作、選項／分支（系統節點列出判斷條件）、節點 ID
+  // 點選項：那個節點在這張圖裡就選取並捲過去；是別的場景就換場景
   function showDetail(sc, tr) {
-    const box = $('#smDet'), n = nodeOf(PG.sel);
+    const box = $('#smDet'), n = nodeOf(PG.sel), closed = PG.closed[sc.id] || {};
     if (!box) return;
     if (!n) { box.hidden = true; return; }
     box.hidden = false;
@@ -404,17 +404,25 @@
     const opts = nexts(n).map((x, i) => {
       const to = x.to ? nodeOf(x.to) : null, sc2 = x.to && CAT && CAT.scenes[x.to] && CAT.scenes[x.to].kind === 'auto' && x.to !== sc.start ? CAT.scenes[x.to] : null;
       const rules = n.type === 'system' ? ((n.branches || [])[i] || {}).rules || [] : [];
-      return `<li><b>${esc(tx(x.label) || U('下一步', 'Next'))}</b>${rules.length ? `<div class="small soft">${rules.map((r) => esc(`${r.varName || r.var} ${r.op} ${(r.value || []).join(', ')}`)).join('<br>')}</div>` : ''}
-        <div class="small">→ ${sc2 ? `<a href="#/sop/${esc(x.to)}">${esc(U('場景：', 'Scene: ') + sceneName(sc2))}</a>` : to ? esc(nodeTitle(to)) : esc(x.to || U('（沒有下一步）', '(none)'))}${x.to ? ` <span class="soft">${esc(x.to)}</span>` : ''}</div></li>`;
+      const go = sc2 ? `<a href="#/sop/${esc(x.to)}">${esc(U('場景：', 'Scene: ') + sceneName(sc2))}</a>`
+        : to && tr.first[x.to] ? `<a class="sm-go" data-go="${esc(x.to)}">${esc(nodeTitle(to))}</a>` : esc(to ? nodeTitle(to) : x.to || U('（沒有下一步）', '(none)'));
+      return `<li><div>${esc(tx(x.label) || U('下一步', 'Next'))}</div>${rules.length ? `<div class="small soft">${rules.map((r) => esc(`${r.varName || r.var} ${r.op} ${(r.value || []).join(', ')}`)).join('<br>')}</div>` : ''}
+        <div class="small">→ ${go}${x.to ? ` <span class="soft">${esc(x.to.replace(/^SOP\d+_/, ''))}</span>` : ''}</div></li>`;
     }).join('');
     const acts = [].concat(n.pending || [], n.note || [], n.buttons || []).map((b) => `<div class="sm-act">${esc(b.button_text || '')}${b.remark ? `<div class="small soft">Remark：${esc(b.remark)}</div>` : ''}${b.real_return_reason ? `<div class="small soft">${esc(U('真實退貨原因：', 'Real return reason: ') + b.real_return_reason)}</div>` : ''}</div>`).join('');
-    box.innerHTML = `<div class="row" style="gap:8px;align-items:baseline;flex-wrap:wrap"><span class="chip">${esc(typeName(n.type))}</span><b style="font-size:15px">${esc(nodeTitle(n))}</b>
-        <span class="spacer"></span><span class="small soft">ID: ${esc(pointId(PG.sel))}</span><button class="btn sm" type="button" id="smCopyId">${esc(U('複製 ID', 'Copy ID'))}</button></div>
+    box.innerHTML = `<div class="row" style="gap:6px"><span class="chip">${esc(typeName(n.type))}</span><span class="spacer"></span><button class="btn sm ghost" type="button" id="smDetX">${esc(U('關閉', 'Close'))}</button></div>
+      <div class="sm-dt">${esc(nodeTitle(n))}</div>
+      <div class="small soft">ID: ${esc(pointId(PG.sel))} <a class="sm-go" id="smCopyId">${esc(U('複製', 'Copy'))}</a></div>
       ${full && full !== n.name && full !== n.question ? `<div class="sm-full">${esc(tx(full))}</div>` : full && n.type === 'manual' && n.name && n.name !== n.question ? `<div class="small soft">${esc(tx(n.name))}</div>` : ''}
       ${acts ? `<div class="sm-acts">${acts}</div>` : ''}
-      ${opts ? `<ul class="sm-opts">${opts}</ul>` : ''}
+      ${opts ? `<div class="sm-dh">${esc(n.type === 'system' ? U('系統分支', 'Branches') : n.type === 'manual' ? U('選項', 'Options') : U('下一步', 'Next'))}</div><ul class="sm-opts">${opts}</ul>` : ''}
       ${n.codes && n.codes.length ? `<div class="small soft">${esc(U('代碼：', 'Codes: ') + n.codes.join('、'))}</div>` : ''}`;
     $('#smCopyId').onclick = () => { try { navigator.clipboard.writeText(pointId(PG.sel)); X.toast(U('已複製 ', 'Copied ') + pointId(PG.sel)); } catch (_) { /* 複製失敗不影響 */ } };
+    $('#smDetX').onclick = () => { PG.sel = ''; box.hidden = true; $$('#smCv .sm-n.sel').forEach((x) => x.classList.remove('sel')); };
+    $$('[data-go]', box).forEach((a) => { a.onclick = () => {
+      const nid = a.dataset.go;
+      openTo(tr, closed, tr.first[nid]); PG.sel = nid; drawCanvas(sc, tr, closed); showDetail(sc, tr); scrollToKey(tr.first[nid]);
+    }; });
   }
 
   // ───────── 搜尋：場景名稱、節點文字、節點編號（215、Node215、SOP1_Node215、SOP1_F140_Node215） ─────────
