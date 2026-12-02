@@ -133,11 +133,12 @@
 <h3>登入與角色</h3>
 <table class="tb">
   <tr><th>角色</th><th>可以做什麼</th></tr>
-  <tr><td><b>管理員</b></td><td>全部功能，加上「管理」：講師名單、權限設定、組別、系統設定。</td></tr>
+  <tr><td><b>管理員</b></td><td>全部功能，加上「管理」：使用者、權限設定、組別、系統設定。</td></tr>
   <tr><td><b>TW 講師</b></td><td>全部出題與測驗功能，包含案件匯入、DMS 考題審核、選範例出題、主題設定。</td></tr>
   <tr><td><b>BPO 講師</b></td><td>「題庫生成」之後的功能；看不到範例，建草稿時改用選標籤。</td></tr>
   <tr><td><b>TL</b></td><td>只看「歷史成績」：每場成績、每題答對率、每位專員的作答明細，可以匯出 CSV。還沒公布的測驗也看得到（標「尚未公布」）。不能改分數、公布成績或刪除。</td></tr>
-  <tr><td><b>專員</b></td><td>不在講師名單上的人，用公司 Google 帳號登入後就是專員，只看得到「我的測驗」。</td></tr>
+  <tr><td><b>QA</b></td><td>只能用「權限設定」的「頁面權限」勾給 QA 的頁面（目前是 SOP 路徑圖），看不到題庫、測驗和成績。</td></tr>
+  <tr><td><b>專員</b></td><td>不在使用者名單上的人，用公司 Google 帳號登入後就是專員，只看得到「我的測驗」。</td></tr>
 </table>
 <h3>SeaTalk 指令（@RRTP Assistant）</h3>
 <table class="tb">
@@ -284,13 +285,12 @@
 </table>
 <div class="pair"><figure class="fig"><div class="shot"><img src="guide/set-options.webp" width="1600" height="790" alt="選項範本" loading="lazy"></div><figcaption>選項範本</figcaption></figure><figure class="fig"><div class="shot"><img src="guide/set-dms.webp" width="1600" height="860" alt="DMS 規則" loading="lazy"></div><figcaption>DMS 規則</figcaption></figure></div>
 <h3 id="t7-admin">管理 <span class="who">管理員</span></h3>
-<figure class="fig"><div class="shot"><img src="guide/adm-roles.webp" width="1600" height="660" alt="講師名單：新增管理員、TW 講師、BPO 講師或 TL。新專員不用新增，用 Google 登入後就是專員。" loading="lazy"></div><figcaption>講師名單：新增管理員、TW 講師、BPO 講師或 TL。新專員不用新增，用 Google 登入後就是專員。</figcaption></figure>
-<figure class="fig"><div class="shot"><img src="guide/adm-perms.webp" width="1600" height="860" alt="權限設定：TW、BPO 講師能不能退回重考，以及在哪些頁面看得到刪除按鈕。管理員一律可以。沒勾的身分看不到按鈕，也無法用其他方式操作。" loading="lazy"></div><figcaption>權限設定：TW、BPO 講師能不能退回重考，以及在哪些頁面看得到刪除按鈕。管理員一律可以。沒勾的身分看不到按鈕，也無法用其他方式操作。</figcaption></figure>
+<figure class="fig"><div class="shot"><img src="guide/adm-roles.webp" width="1600" height="690" alt="使用者：新增管理員、TW 講師、BPO 講師、TL 或 QA。新專員不用新增，用 Google 登入後就是專員。" loading="lazy"></div><figcaption>使用者：新增管理員、TW 講師、BPO 講師、TL 或 QA。新專員不用新增，用 Google 登入後就是專員。</figcaption></figure>
+<figure class="fig"><div class="shot"><img src="guide/adm-perms.webp" width="1600" height="1218" alt="權限設定。上方「頁面權限」：每個身分能不能看 SOP 路徑圖的教學場景、SOP 全圖，以及能不能編輯講義、教學場景和講義備註。下方「刪除權限」：TW、BPO 講師能不能退回重考，以及在哪些頁面看得到刪除按鈕。管理員一律可以。" loading="lazy"></div><figcaption>權限設定。上方「頁面權限」：每個身分能不能看 SOP 路徑圖的教學場景、SOP 全圖，以及能不能編輯講義、教學場景和講義備註。下方「刪除權限」：TW、BPO 講師能不能退回重考，以及在哪些頁面看得到刪除按鈕。管理員一律可以。</figcaption></figure>
 <table class="tb">
   <tr><th>分頁</th><th>內容</th></tr>
   <tr><td><b>組別</b></td><td>DMS 考題的組別（C2C、新人訓練、Mall、CB、Review）。</td></tr>
   <tr><td><b>系統設定</b></td><td>每批生成題數、AI 低信心門檻、輔導門檻、自動交卷緩衝、每份試卷最多題數等。</td></tr>
-  <tr><td><b>V1 資料搬移</b></td><td>匯入舊平台的資料（只能一次）。</td></tr>
 </table>
 </section>
 <section id="t-faq"><h2>注意事項</h2>
