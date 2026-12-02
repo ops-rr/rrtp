@@ -145,19 +145,20 @@
   function shell(active, inner) {
     const teacher = me && me.isTeacher;
     // TL（2026-11-25）：只有「歷史成績」；SOP 路徑圖（2026-11-30）大家都有。專員的選單＝我的測驗＋SOP 路徑圖，只在這兩頁出現（測驗頁維持沒有選單）
-    const sopNav = `<a href="#/sop" class="${active === 'sop' ? 'on' : ''}">${esc(t('navSop'))}</a>`;
-    const nav = me && me.isTL ? `<nav class="nav" aria-label="${esc(t('teacherPortal'))}"><a href="#/results" class="${active === 'results' ? 'on' : ''}">${esc(t('navResults'))}</a>${sopNav}</nav>` : teacher ? `<nav class="nav" aria-label="${esc(t('teacherPortal'))}">
+    // 2026-12-02：SOP 路徑圖看權限設定（教學場景、SOP 全圖有一個勾就有選單）；QA 只有 SOP 路徑圖
+    const sopNav = me && (me.can.sopTeach || me.can.sopFull) ? `<a href="#/sop" class="${active === 'sop' ? 'on' : ''}">${esc(t('navSop'))}</a>` : '';
+    const nav = me && me.isQA ? `<nav class="nav" aria-label="${esc(t('teacherPortal'))}">${sopNav}</nav>` : me && me.isTL ? `<nav class="nav" aria-label="${esc(t('teacherPortal'))}"><a href="#/results" class="${active === 'results' ? 'on' : ''}">${esc(t('navResults'))}</a>${sopNav}</nav>` : teacher ? `<nav class="nav" aria-label="${esc(t('teacherPortal'))}">
         ${me.role === 'tw' ? `<a href="#/library" class="${active === 'library' ? 'on' : ''}">${esc(t('navLibrary'))}</a>` : ''}
         <a href="#/drafts" class="${active === 'drafts' ? 'on' : ''}">${esc(t('navDrafts'))}</a>
         <a href="#/bank" class="${active === 'bank' ? 'on' : ''}">${esc(t('navBank'))}</a>
         <a href="#/sessions" class="${active === 'sessions' ? 'on' : ''}">${esc(t('navSessions'))}</a>
         <a href="#/grading" class="${active === 'grading' ? 'on' : ''}">${esc(t('navGrading'))}</a>
         <a href="#/results" class="${active === 'results' ? 'on' : ''}">${esc(t('navResults'))}</a>${sopNav}${me.role === 'tw' ? `<a href="#/settings" class="${active === 'settings' ? 'on' : ''}">${esc(t('navSettings'))}</a>` : ''}${me.isAdmin ? `<a href="#/admin" class="${active === 'admin' ? 'on' : ''}">${esc(t('navAdmin'))}</a>` : ''}</nav>`
-      : me && (active === 'mine' || active === 'sop') ? `<nav class="nav"><a href="#/mine" class="${active === 'mine' ? 'on' : ''}">${esc(t('myQuizzes'))}</a>${sopNav}</nav>` : '';
+      : me && sopNav && (active === 'mine' || active === 'sop') ? `<nav class="nav"><a href="#/mine" class="${active === 'mine' ? 'on' : ''}">${esc(t('myQuizzes'))}</a>${sopNav}</nav>` : '';
     app().innerHTML = `<header class="top">
         <div class="brandmark"><span class="logo" aria-hidden="true">S</span><span>RR AI Training Platform</span><span class="chip brand" style="font-weight:700">V2</span></div>
         ${nav}
-        <div class="right">${me ? `<a class="btn sm guide-link" href="guide.html#${teacher || (me && me.isTL) ? 'trainer' : 'agent'}-${lang}" target="_blank" rel="noopener">${esc(t('guide'))}</a>` : ''}${langSeg()}<span class="muted hide-sm hdr-email">${esc(me ? me.email : '')}</span><button class="btn sm ghost" data-signout title="${esc(me ? me.email : '')}">${esc(t('signOut'))}</button></div>
+        <div class="right">${me ? `<a class="btn sm guide-link" href="guide.html#${teacher || (me && (me.isTL || me.isQA)) ? 'trainer' : 'agent'}-${lang}" target="_blank" rel="noopener">${esc(t('guide'))}</a>` : ''}${langSeg()}<span class="muted hide-sm hdr-email">${esc(me ? me.email : '')}</span><button class="btn sm ghost" data-signout title="${esc(me ? me.email : '')}">${esc(t('signOut'))}</button></div>
       </header><main id="main">${inner}</main>`;
     bindCommon(app());
     return $('#main');
@@ -195,6 +196,7 @@
       if (!me.isReader && !store.get('rrqp2:lang')) { lang = 'en'; document.documentElement.lang = 'en'; } // 專員預設英文
       if (me.isTeacher && (!location.hash || location.hash === '#/')) location.hash = '#/drafts';
       if (me.isTL && !/^#\/(results|xresults|agent|xsession|sop)\b/.test(location.hash)) location.hash = '#/results';
+      if (me.isQA && !/^#\/sop\b/.test(location.hash)) location.hash = '#/sop';
       route();
     } catch (e) {
       if (!auth) return;
@@ -221,8 +223,10 @@
     if (page === 's' && arg) return viewQuizEntry(decodeURIComponent(arg));
     // V3 DMS 考題測驗（exam.js）：專員作答 #/x/X001、講師單場 #/xsession/X001
     if (page === 'x' && arg && window.RRQP_EXAM) return window.RRQP_EXAM.entry(decodeURIComponent(arg), caseCtx());
-    // SOP 路徑圖（2026-11-30，sopmap.js）：講師、TL、專員都能看；#/sop/場景?n=節點
+    // SOP 路徑圖（2026-11-30，sopmap.js）：誰能看由「管理 → 權限設定 → 頁面權限」決定（2026-12-02）；#/sop/場景?n=節點
+    if (page === 'sop' && !me.can.sopTeach && !me.can.sopFull) return viewNoAccess();
     if (page === 'sop' && window.RRQP_SOPMAP) return window.RRQP_SOPMAP.route(h.split('/').slice(1).join('/') + (location.hash.includes('?') ? '?' + location.hash.split('?')[1] : ''), caseCtx());
+    if (me.isQA) { if (me.can.sopTeach || me.can.sopFull) location.hash = '#/sop'; else viewNoAccess(); return; }
     if (me.isReader && page === 'xsession' && arg && window.RRQP_EXAM) return window.RRQP_EXAM.session(decodeURIComponent(arg), caseCtx());
     if (me.isTL) {
       if (page === 'xresults' && arg && window.RRQP_EXAM) return window.RRQP_EXAM.results(decodeURIComponent(arg), caseCtx());
@@ -252,6 +256,10 @@
     if (me.role === 'tw' && page === 'settings') return viewSettings();
     if (me.isTeacher && (page === 'drafts' || page === '')) return viewDrafts();
     return viewMyQuizzes();
+  }
+  // 沒有開放的頁面（QA 還沒勾任何頁面、或 SOP 路徑圖沒勾這個身分）
+  function viewNoAccess() {
+    shell('', `<div class="card empty-state">${esc(t('noAccess'))}</div>`);
   }
   let lastHash = location.hash;
   window.addEventListener('hashchange', () => {
@@ -2906,8 +2914,8 @@
 
   // ───────── 主題設定（TW 講師） ─────────
   Object.assign(I18N.zh, {
-    colWantedNote: '預期分類 / 說明', settings: '主題設定', setTopic: '主題與判斷標準', setTags: '標籤', setOptions: '選項範本', setRoles: '講師名單', setSystem: '系統設定',
-    seedTitle: '建立初始資料', seedHint: '第一次使用 V2 時，請選擇初始資料檔（rrqp_seed.json，放在 RR Quiz Platform\\firebase 資料夾，不在 GitHub 上）。會建立「協議判斷」主題、判斷標準、標籤、選項範本與系統設定，並把你加入講師名單。',
+    colWantedNote: '預期分類 / 說明', settings: '主題設定', setTopic: '主題與判斷標準', setTags: '標籤', setOptions: '選項範本', setRoles: '使用者', setSystem: '系統設定',
+    seedTitle: '建立初始資料', seedHint: '第一次使用 V2 時，請選擇初始資料檔（rrqp_seed.json，放在 RR Quiz Platform\\firebase 資料夾，不在 GitHub 上）。會建立「協議判斷」主題、判斷標準、標籤、選項範本與系統設定，並把你加入使用者名單。',
     seedPick: '選擇初始資料檔', seedRun: '建立初始資料', seedDone: '已建立：主題 {t} 個、標籤 {g} 個、選項範本 {o} 組', seedBad: '檔案不是有效的初始資料（JSON）',
     seedPreview: '主題 {t} 個、標籤 {g} 個、選項範本 {o} 組、系統設定 {s} 項',
     tName: '主題名稱', tPrompt: '題目問句', tDefaultSet: '預設選項範本', tCriteria: '判斷標準', tKeyFactors: '判斷關鍵（每行一個）', tRules: '出題規則（給 AI）', 
@@ -2916,13 +2924,13 @@
     tUntil: '使用到 {t}', zhL: '中文', enL: 'English', none: '（無）', unsavedLeave: '有未儲存的修改，確定要離開嗎？',
     tagCol: '標籤', descCol: '說明', stateCol: '狀態', enabled: '啟用', editBtn: '編輯', addTagBtn: '＋ 新增標籤', noTags: '這個主題還沒有標籤。',
     optAdd: '新增選項範本', optEdit: '編輯選項範本', optName: '範本名稱', optItems: '選項', optAddRow: '＋ 新增選項', optDel: '刪除範本', optDelConfirm: '刪除選項範本「{n}」？已經使用這組選項的題目不受影響。', optSaved: '選項範本已儲存', optDeleted: '選項範本已刪除', optIsDefault: '預設',
-    roleEmail: 'Email', roleRole: '身分', roleBy: '加入者', roleAdd: '新增講師', roleAdmin: '管理員', roleAdminHint: '管理員：TW 講師的全部功能，加上這個「管理」頁（講師名單、刪除權限、系統設定、V1 資料搬移），而且一律可以刪除。', roleTw: 'TW 講師', roleBpo: 'BPO 講師', roleOwner: '擁有者（固定是管理員，寫在權限規則裡）', roleRemove: '移除', roleRemoveConfirm: '把 {e} 從講師名單移除？之後他登入只會看到專員畫面。', roleAdded: '已加入 {e}', roleRemoved: '已移除 {e}', roleNotCompany: '非公司帳號，登入後讀不到任何資料，請移除',
+    roleEmail: 'Email', roleRole: '身分', roleBy: '加入者', roleAdd: '新增使用者', roleAdmin: '管理員', roleAdminHint: '管理員：TW 講師的全部功能，加上這個「管理」頁（使用者、權限設定、組別、系統設定），而且一律可以刪除。', roleTw: 'TW 講師', roleBpo: 'BPO 講師', roleOwner: '擁有者（固定是管理員，寫在權限規則裡）', roleRemove: '移除', roleRemoveConfirm: '把 {e} 從使用者名單移除？之後他登入只會看到專員畫面。', roleAdded: '已加入 {e}', roleRemoved: '已移除 {e}', roleNotCompany: '非公司帳號，登入後讀不到任何資料，請移除',
     roleHint: '不在名單上的人用 Google 登入後都是專員，只看得到指派給自己的測驗。', sysKey: '項目', sysNote: '說明', sysValue: '數值', sysSaved: '已儲存', save: '儲存',
     setPerms: '權限設定', setV1: 'V1 資料搬移', setReset: '重置資料',
     setGroups: '組別', grpHint: '整個系統共用的組別（例如 C2C、Mall、CB），講師用來分類 DMS 考題。停用的組別不能再選，已經選了的案件保留。', grpName: '組別名稱', grpActive: '啟用', grpAdd: '新增組別', grpSaved: '已儲存組別',
     tUsage: '用途', tUsage_sample: '範例出題（AI）', tUsage_case: 'DMS 考題', tUsageHint: '只勾「DMS 考題」的主題不需要判斷標準，也不會出現在範例申請、題庫生成的主題選單。',
     resetTitle: '重置資料（清除測試資料、編號從頭開始）', resetWarn: '會永久刪除下列所有資料，無法復原。編號（D、Q、E、S、R）全部從 001 重新開始，V1 資料搬移也可以重新執行。正式上線、匯入 V1 之前使用；上線後請勿使用。',
-    resetResults: '公布的成績', resetSamples: '範例', resetRequests: '範例申請紀錄', resetKeep: '會保留：主題與判斷標準、標籤、選項範本、DMS 規則、系統設定、刪除權限、講師名單。',
+    resetResults: '公布的成績', resetSamples: '範例', resetRequests: '範例申請紀錄', resetKeep: '會保留：主題與判斷標準、標籤、選項範本、DMS 規則、系統設定、權限設定、使用者名單。',
     resetBtn: '重置資料', resetConfirm: '確定要刪除所有草稿、題庫、測驗、成績、範例與申請紀錄？無法復原。', resetRunning: '重置中…', resetDone: '已重置，編號從頭開始', adminHint: '只有管理員看得到這一頁',
     permPage: '頁面', permAction: '項目', permAdminAlways: '管理員一律可以', permTwOnly: '這個頁面只有 TW 講師能進', permSaved: '權限已儲存',
     permHint: '勾選的身分會在該頁面看到按鈕；沒勾的看不到，也無法透過其他方式操作（由 Firebase 權限規則把關）。', permLast: '最後修改：{by}（{at}）',
@@ -2956,7 +2964,7 @@
     dmsDefault: '目前使用內建的預設規則（2025-Dec）。確認內容後按「儲存」，之後就以這裡為準。',
   });
   Object.assign(I18N.en, {
-    colWantedNote: 'Expected tags / note', settings: 'Settings', setTopic: 'Topic & criteria', setTags: 'Tags', setOptions: 'Option sets', setRoles: 'Trainers', setSystem: 'System',
+    colWantedNote: 'Expected tags / note', settings: 'Settings', setTopic: 'Topic & criteria', setTags: 'Tags', setOptions: 'Option sets', setRoles: 'Users', setSystem: 'System',
     seedTitle: 'Initialize data', seedHint: 'The first time you use V2, choose the seed file (rrqp_seed.json, in the RR Quiz Platform\\firebase folder, not on GitHub). It creates the Agreement Check topic, criteria, tags, option sets and system settings, and adds you as a trainer.',
     seedPick: 'Choose seed file', seedRun: 'Initialize', seedDone: 'Created {t} topic(s), {g} tags, {o} option sets', seedBad: 'This is not a valid seed file (JSON)',
     seedPreview: '{t} topic(s), {g} tags, {o} option sets, {s} settings',
@@ -2966,13 +2974,13 @@
     tUntil: 'used until {t}', zhL: '中文', enL: 'English', none: '(none)', unsavedLeave: 'You have unsaved changes. Leave anyway?',
     tagCol: 'Tag', descCol: 'Description', stateCol: 'Status', enabled: 'Enabled', editBtn: 'Edit', addTagBtn: '＋ Add tag', noTags: 'This topic has no tags yet.',
     optAdd: 'Add option set', optEdit: 'Edit option set', optName: 'Name', optItems: 'Options', optAddRow: '＋ Add option', optDel: 'Delete set', optDelConfirm: 'Delete option set "{n}"? Questions that already use it are not affected.', optSaved: 'Option set saved', optDeleted: 'Option set deleted', optIsDefault: 'Default',
-    roleEmail: 'Email', roleRole: 'Role', roleBy: 'Added by', roleAdd: 'Add trainer', roleAdmin: 'Admin', roleAdminHint: 'Admin: everything a TW trainer can do, plus this Admin page (trainers, delete permissions, system settings, V1 migration), and can always delete.', roleTw: 'TW trainer', roleBpo: 'BPO trainer', roleOwner: 'Owner (always admin, set in the rules)', roleRemove: 'Remove', roleRemoveConfirm: 'Remove {e} from trainers? They will only see the agent view.', roleAdded: '{e} added', roleRemoved: '{e} removed', roleNotCompany: 'Not a company account: cannot read anything. Please remove.',
+    roleEmail: 'Email', roleRole: 'Role', roleBy: 'Added by', roleAdd: 'Add user', roleAdmin: 'Admin', roleAdminHint: 'Admin: everything a TW trainer can do, plus this Admin page (users, permissions, groups, system settings), and can always delete.', roleTw: 'TW trainer', roleBpo: 'BPO trainer', roleOwner: 'Owner (always admin, set in the rules)', roleRemove: 'Remove', roleRemoveConfirm: 'Remove {e} from users? They will only see the agent view.', roleAdded: '{e} added', roleRemoved: '{e} removed', roleNotCompany: 'Not a company account: cannot read anything. Please remove.',
     roleHint: 'Anyone not on this list who signs in with Google is an agent and only sees quizzes assigned to them.', sysKey: 'Item', sysNote: 'Description', sysValue: 'Value', sysSaved: 'Saved', save: 'Save',
     setPerms: 'Permissions', setV1: 'V1 migration', setReset: 'Reset data',
     setGroups: 'Groups', grpHint: 'Groups shared across the system (e.g. C2C, Mall, CB), used to classify DMS questions. Inactive groups cannot be picked; cases that already use them keep them.', grpName: 'Group name', grpActive: 'Active', grpAdd: 'Add group', grpSaved: 'Groups saved',
     tUsage: 'Use', tUsage_sample: 'Samples (AI)', tUsage_case: 'DMS questions', tUsageHint: 'Topics used only for DMS questions need no criteria and are hidden from sample requests and question generation.',
     resetTitle: 'Reset data (remove test data, restart IDs)', resetWarn: 'Permanently deletes everything listed below. IDs (D, Q, E, S, R) restart from 001 and the V1 migration can run again. Use before going live and before importing V1; do not use after go-live.',
-    resetResults: 'Released results', resetSamples: 'Samples', resetRequests: 'Sample requests', resetKeep: 'Kept: topics and criteria, tags, option sets, DMS rules, system settings, delete permissions, trainers.',
+    resetResults: 'Released results', resetSamples: 'Samples', resetRequests: 'Sample requests', resetKeep: 'Kept: topics and criteria, tags, option sets, DMS rules, system settings, permissions, users.',
     resetBtn: 'Reset data', resetConfirm: 'Delete all drafts, bank questions, quizzes, results, samples and requests? This cannot be undone.', resetRunning: 'Resetting…', resetDone: 'Reset done; IDs restart from 001', adminHint: 'Only admins can see this page',
     permPage: 'Page', permAction: 'Action', permAdminAlways: 'Admins can always do this', permTwOnly: 'Only TW trainers can open this page', permSaved: 'Permissions saved',
     permHint: 'Ticked roles see the button on that page; others do not, and cannot do it any other way (enforced by the Firebase rules).', permLast: 'Last changed by {by} ({at})',
@@ -3328,6 +3336,13 @@
     tlNotReleased: '尚未公布：分數可能還會調整，專員也還看不到。', tlListNote: '「尚未公布」的測驗分數可能還會調整。' });
   Object.assign(I18N.en, { roleTl: 'TL (view results)', roleTlHint: 'TL: view results only (including each agent\'s answers and CSV export); cannot change scores, release results or delete. Unreleased quizzes are visible too.',
     tlNotReleased: 'Not released: scores may still change, and agents cannot see them yet.', tlListNote: 'Scores of quizzes that are not released yet may still change.' });
+  // 2026-12-02：QA 身分、頁面權限（SOP 路徑圖）
+  Object.assign(I18N.zh, { roleQa: 'QA', roleQaHint: 'QA：只能用「權限設定」的「頁面權限」勾給 QA 的頁面（目前是 SOP 路徑圖），看不到題庫、測驗和成績。', roleTlShort: 'TL', roleAgent: '專員',
+    noAccess: '目前沒有開放給你的頁面，請洽管理員。', permPagesTitle: '頁面權限', permPagesHint: '勾選的身分在上方選單看得到這個頁面；專員＝不在使用者名單的人。查看只在畫面上控制，編輯由 Firebase 權限規則把關。', permDelTitle: '刪除權限',
+    page_sopTeach: '教學場景', paged_sopTeach: '查看講義和教學場景', page_sopFull: 'SOP 全圖', paged_sopFull: '查看每支 SOP 的完整路徑、搜尋節點', page_sopEdit: '編輯', paged_sopEdit: '新增、編輯講義、教學場景、講義備註' });
+  Object.assign(I18N.en, { roleQa: 'QA', roleQaHint: 'QA: can only use the pages ticked for QA in Permissions, under Pages (currently the SOP Map); cannot see questions, quizzes or results.', roleTlShort: 'TL', roleAgent: 'Agent',
+    noAccess: 'No pages are open to you yet. Please contact an admin.', permPagesTitle: 'Pages', permPagesHint: 'Ticked roles see the page in the top menu; agents are people not on the user list. Viewing is controlled in the app; editing is enforced by the Firebase rules.', permDelTitle: 'Delete permissions',
+    page_sopTeach: 'Lessons', paged_sopTeach: 'View handouts and lessons', page_sopFull: 'All SOPs', paged_sopFull: 'View the full path of each SOP and search nodes', page_sopEdit: 'Edit', paged_sopEdit: 'Add and edit handouts, lessons and notes' });
   Object.assign(I18N.zh, { setQtpl: '題目範本', qtAdd: '新增題目範本', qtEdit: '編輯題目範本', qtType: '題型', qtMc: '選擇題', qtShort: '簡答題', qtQ: '題目', qtSrc: '選項',
     qtOwn: '自己寫選項', qtFromSet: '選項範本：{n}', qtSetMissing: '選項範本已刪除', qtSetNote: '選項範本之後改了，這個題目範本會跟著變；已經套用到案件的題目不會變。',
     qtShortNote: '簡答題範本只有題目；標準答案在案件裡依案件填寫。', qtDel: '刪除範本', qtDelConfirm: '刪除題目範本「{n}」？已經套用到案件的題目不受影響。',
@@ -3375,12 +3390,12 @@
 
   async function setRolesTab(box) {
     const r = await api('tw_listRoles');
-    const roleName = (x) => t(x === 'admin' ? 'roleAdmin' : x === 'tw' ? 'roleTw' : x === 'tl' ? 'roleTl' : 'roleBpo');
+    const roleName = (x) => t(x === 'admin' ? 'roleAdmin' : x === 'tw' ? 'roleTw' : x === 'tl' ? 'roleTl' : x === 'qa' ? 'roleQa' : 'roleBpo');
     const fld = 'height:38px;border:1px solid var(--line2);border-radius:8px;padding:0 10px';
-    box.innerHTML = `<div class="card pad" style="margin-bottom:12px"><form id="rf" class="row" style="gap:8px"><b>${esc(t('roleAdd'))}</b><input id="r_email" type="email" placeholder="name@shopee.com" required style="${fld};width:min(300px,100%)"><select id="r_role" style="${fld}"><option value="admin">${esc(t('roleAdmin'))}</option><option value="tw">${esc(t('roleTw'))}</option><option value="bpo" selected>${esc(t('roleBpo'))}</option><option value="tl">${esc(t('roleTl'))}</option></select><button class="btn brand" type="submit">${esc(t('add'))}</button></form><div class="small muted" style="margin-top:8px">${esc(t('roleHint'))}<br>${esc(t('roleAdminHint'))}<br>${esc(t('roleTlHint'))}</div></div>
+    box.innerHTML = `<div class="card pad" style="margin-bottom:12px"><form id="rf" class="row" style="gap:8px"><b>${esc(t('roleAdd'))}</b><input id="r_email" type="email" placeholder="name@shopee.com" required style="${fld};width:min(300px,100%)"><select id="r_role" style="${fld}"><option value="admin">${esc(t('roleAdmin'))}</option><option value="tw">${esc(t('roleTw'))}</option><option value="bpo" selected>${esc(t('roleBpo'))}</option><option value="tl">${esc(t('roleTl'))}</option><option value="qa">${esc(t('roleQa'))}</option></select><button class="btn brand" type="submit">${esc(t('add'))}</button></form><div class="small muted" style="margin-top:8px">${esc(t('roleHint'))}<br>${esc(t('roleAdminHint'))}<br>${esc(t('roleTlHint'))}<br>${esc(t('roleQaHint'))}</div></div>
       <div class="card scroll-x"><table class="list"><thead><tr><th>${esc(t('roleEmail'))}</th><th>${esc(t('roleRole'))}</th><th class="hide-sm">${esc(t('roleBy'))}</th><th></th></tr></thead><tbody>
       ${r.owner && !r.roles.some((x) => x.email === r.owner) ? `<tr><td>${esc(r.owner)}</td><td><span class="chip brand">${esc(t('roleOwner'))}</span></td><td class="hide-sm"></td><td></td></tr>` : ''}
-      ${r.roles.map((x) => `<tr><td>${esc(x.email)}</td><td><span class="chip ${x.role === 'admin' ? 'warn' : x.role === 'tw' ? 'brand' : x.role === 'tl' ? '' : 'info'}">${esc(roleName(x.role))}</span>${x.email === r.owner ? ` <span class="chip">${esc(t('roleOwner'))}</span>` : ''}${x.company === false ? ` <span class="chip danger">${esc(t('roleNotCompany'))}</span>` : ''}</td><td class="hide-sm small muted">${esc(x.addedBy)}</td><td style="text-align:right">${x.email === me.email ? '' : `<button class="btn sm danger" data-rm="${esc(x.email)}">${esc(t('roleRemove'))}</button>`}</td></tr>`).join('')}
+      ${r.roles.map((x) => `<tr><td>${esc(x.email)}</td><td><span class="chip ${x.role === 'admin' ? 'warn' : x.role === 'tw' ? 'brand' : x.role === 'tl' || x.role === 'qa' ? '' : 'info'}">${esc(roleName(x.role))}</span>${x.email === r.owner ? ` <span class="chip">${esc(t('roleOwner'))}</span>` : ''}${x.company === false ? ` <span class="chip danger">${esc(t('roleNotCompany'))}</span>` : ''}</td><td class="hide-sm small muted">${esc(x.addedBy)}</td><td style="text-align:right">${x.email === me.email ? '' : `<button class="btn sm danger" data-rm="${esc(x.email)}">${esc(t('roleRemove'))}</button>`}</td></tr>`).join('')}
       </tbody></table></div>`;
     $('#rf').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -3402,11 +3417,12 @@
     }));
   }
 
-  // ───────── 管理（只有管理員）：講師名單、刪除權限、系統設定、V1 資料搬移 ─────────
+  // ───────── 管理（只有管理員）：使用者、權限設定、組別、系統設定 ─────────
   async function viewAdmin() {
     const params = new URLSearchParams(location.hash.split('?')[1] || '');
     // 2026-11-20 拿掉「重置資料」：只清變化題卻會把 DMS 案件／圖片共用的編號（C、I）一起歸零，上線後不能再用
-    const TABS = ['roles', 'perms', 'groups', 'system', 'v1'];
+    // 2026-12-02 拿掉「V1 資料搬移」（搬完了；舊連結的轉址還在）
+    const TABS = ['roles', 'perms', 'groups', 'system'];
     const NAMES = { roles: 'setRoles', perms: 'setPerms', groups: 'setGroups', system: 'setSystem', v1: 'setV1', reset: 'setReset' };
     const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'roles';
     shell('admin', `<div class="row"><h1>${esc(t('navAdmin'))}</h1><span class="small muted">${esc(t('adminHint'))}</span></div>
@@ -3416,8 +3432,7 @@
       if (tab === 'roles') await setRolesTab(box);
       else if (tab === 'perms') await setPermsTab(box);
       else if (tab === 'groups') await setGroupsTab(box);
-      else if (tab === 'system') await setSystemTab(box);
-      else setV1Tab(box);
+      else await setSystemTab(box);
     } catch (e) { showError(e, box); }
   }
 
@@ -3453,26 +3468,37 @@
 
   async function setPermsTab(box) {
     const r = await api('ad_getPerms');
-    const perms = JSON.parse(JSON.stringify(r.perms));
+    const perms = JSON.parse(JSON.stringify(r.perms)), pages = JSON.parse(JSON.stringify(r.pages));
     const PAGE = { bankQ: 'navBank', case: 'permPageCase', draft: 'navDrafts', draftQ: 'navDrafts', session: 'navSessions', sample: 'navLibrary', request: 'navLibrary', retake: 'navSessions' };
-    const ROLES = ['admin', 'tw', 'bpo'], RN = { admin: 'roleAdmin', tw: 'roleTw', bpo: 'roleBpo' };
+    const ROLES = ['admin', 'tw', 'bpo'], RN = { admin: 'roleAdmin', tw: 'roleTw', bpo: 'roleBpo', tl: 'roleTlShort', qa: 'roleQa', agent: 'roleAgent' };
+    // 頁面權限（2026-12-02）：SOP 路徑圖的教學場景、SOP 全圖、編輯；欄位多了 TL、QA、專員，不能勾的格子顯示「—」
+    const PROLES = ['admin', 'tw', 'bpo', 'tl', 'qa', 'agent'];
     const cell = (k, role) => {
       if (role === 'admin') return `<input type="checkbox" checked disabled title="${esc(t('permAdminAlways'))}">`;
       if (role === 'bpo' && r.twOnly.includes(k)) return `<span class="soft" title="${esc(t('permTwOnly'))}">—</span>`;
       return `<input type="checkbox" data-pk="${k}" data-pr="${role}" ${perms[k].includes(role) ? 'checked' : ''}>`;
     };
-    box.innerHTML = `<div class="card scroll-x"><table class="list"><thead><tr><th>${esc(t('permPage'))}</th><th>${esc(t('permAction'))}</th>${ROLES.map((x) => `<th style="text-align:center">${esc(t(RN[x]))}</th>`).join('')}</tr></thead><tbody>
+    const pcell = (k, role) => {
+      if (role === 'admin') return `<input type="checkbox" checked disabled title="${esc(t('permAdminAlways'))}">`;
+      if (!r.pageRoles[k].includes(role)) return '<span class="soft">—</span>';
+      return `<input type="checkbox" data-gk="${k}" data-pr="${role}" ${pages[k].includes(role) ? 'checked' : ''}>`;
+    };
+    const th = (list) => list.map((x) => `<th style="text-align:center">${esc(t(RN[x]))}</th>`).join('');
+    box.innerHTML = `<h2 style="margin:0 0 4px">${esc(t('permPagesTitle'))}</h2><div class="small muted" style="margin-bottom:8px">${esc(t('permPagesHint'))}</div>
+      <div class="card scroll-x"><table class="list"><thead><tr><th>${esc(t('permPage'))}</th><th>${esc(t('permAction'))}</th>${th(PROLES)}</tr></thead><tbody>
+      ${r.pageKeys.map((k) => `<tr><td class="small">${esc(t('navSop'))}</td><td><b>${esc(t('page_' + k))}</b><div class="small soft">${esc(t('paged_' + k))}</div></td>${PROLES.map((x) => `<td style="text-align:center">${pcell(k, x)}</td>`).join('')}</tr>`).join('')}
+      </tbody></table></div>
+      <h2 style="margin:20px 0 4px">${esc(t('permDelTitle'))}</h2><div class="small muted" style="margin-bottom:8px">${esc(t('permHint'))}</div>
+      <div class="card scroll-x"><table class="list"><thead><tr><th>${esc(t('permPage'))}</th><th>${esc(t('permAction'))}</th>${th(ROLES)}</tr></thead><tbody>
       ${r.keys.map((k) => `<tr><td class="small">${esc(t(PAGE[k]))}</td><td><b>${esc(t('perm_' + k))}</b><div class="small soft">${esc(t('permd_' + k))}</div></td>${ROLES.map((x) => `<td style="text-align:center">${cell(k, x)}</td>`).join('')}</tr>`).join('')}
       </tbody></table></div>
-      <div class="row" style="margin-top:12px"><span class="small muted">${esc(t('permHint'))}${r.updatedBy ? ' · ' + esc(t('permLast', { by: r.updatedBy, at: fmtDT(r.updatedAt) })) : ''}</span><span class="spacer"></span><button class="btn brand" id="pm_save" disabled>${esc(t('save'))}</button></div>`;
-    $$('[data-pk]', box).forEach((c) => c.addEventListener('change', () => {
-      const a = perms[c.dataset.pk], role = c.dataset.pr;
-      if (c.checked && !a.includes(role)) a.push(role); else if (!c.checked) perms[c.dataset.pk] = a.filter((x) => x !== role);
-      $('#pm_save').disabled = false;
-    }));
+      <div class="row" style="margin-top:12px"><span class="small muted">${r.updatedBy ? esc(t('permLast', { by: r.updatedBy, at: fmtDT(r.updatedAt) })) : ''}</span><span class="spacer"></span><button class="btn brand" id="pm_save" disabled>${esc(t('save'))}</button></div>`;
+    const flip = (obj, k, role, on) => { if (on && !obj[k].includes(role)) obj[k].push(role); else if (!on) obj[k] = obj[k].filter((x) => x !== role); $('#pm_save').disabled = false; };
+    $$('[data-pk]', box).forEach((c) => c.addEventListener('change', () => flip(perms, c.dataset.pk, c.dataset.pr, c.checked)));
+    $$('[data-gk]', box).forEach((c) => c.addEventListener('change', () => flip(pages, c.dataset.gk, c.dataset.pr, c.checked)));
     $('#pm_save').onclick = async () => {
       $('#pm_save').disabled = true;
-      try { await api('ad_savePerms', { perms }); me = await api('me'); toast(t('permSaved')); viewAdmin(); } catch (e) { toast(e.message, 5000); $('#pm_save').disabled = false; }
+      try { await api('ad_savePerms', { perms, pages }); me = await api('me'); toast(t('permSaved')); viewAdmin(); } catch (e) { toast(e.message, 5000); $('#pm_save').disabled = false; }
     };
   }
 
@@ -3489,38 +3515,6 @@
       $('#rs_go').disabled = true; $('#rs_go').innerHTML = `<span class="spin"></span> ${esc(t('resetRunning'))}`;
       try { await api('ad_resetData', { confirm: 'RESET' }); topicsCache = null; libMeta = null; toast(t('resetDone'), 5000); viewAdmin(); }
       catch (e) { toast(e.message, 8000); $('#rs_go').disabled = false; $('#rs_go').textContent = t('resetBtn'); }
-    };
-  }
-
-  function setV1Tab(box) {
-    box.innerHTML = `<div class="card pad" style="display:flex;flex-direction:column;gap:10px;max-width:820px"><h2>${esc(t('v1Title'))}</h2>
-      <div class="small muted">${esc(t('v1Hint'))}</div>
-      <div><label class="btn" style="display:inline-flex;align-items:center">${esc(t('v1Pick'))}<input type="file" id="v1f" accept=".json,application/json" hidden></label></div>
-      <div id="v1v" class="small"></div></div>`;
-    let v1data = null;
-    const v1Sum = (r) => {
-      const map = (o) => Object.entries(o || {}).map(([a, b]) => a + '→' + b).join('、');
-      return `<div class="banner ${r.dryRun ? 'info' : 'ok'}">${esc(t(r.dryRun ? 'v1Plan' : 'v1Done', { b: r.bank, s: r.samples, e: r.sessions, a: r.attempts, r: r.released, g: r.tags }))}</div>
-        ${r.outdated ? `<div class="small">${esc(t('v1Outdated', { n: r.outdated }))}</div>` : ''}
-        ${(r.notClosed || []).length ? `<div class="banner warn">${esc(t('v1Open', { list: r.notClosed.join('、') }))}</div>` : ''}
-        ${(r.warnings || []).length ? `<details><summary class="small">${esc(t('v1Warn', { n: r.warnings.length }))}</summary><ul class="small">${r.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}
-        ${r.dryRun ? '' : `<details><summary class="small">${esc(t('v1Map'))}</summary><div class="small mono" style="line-height:1.8">${esc(map(r.map.sessions))}<br>${esc(map(r.map.bank))}<br>${esc(map(r.map.samples))}</div></details>`}`;
-    };
-    $('#v1f').onchange = async (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      $('#v1v').innerHTML = `<span class="spin"></span>`;
-      try { v1data = JSON.parse(await f.text()); } catch (_) { $('#v1v').textContent = t('seedBad'); return; }
-      try {
-        const r = await api('tw_importV1', { data: v1data, dryRun: true });
-        $('#v1v').innerHTML = `<div style="display:flex;flex-direction:column;gap:8px">${v1Sum(r)}<div><button class="btn brand" id="v1run">${esc(t('v1Run'))}</button></div></div>`;
-        $('#v1run').onclick = async () => {
-          if (!(await confirmBox(t('v1Confirm'), t('v1Run')))) return;
-          $('#v1run').disabled = true; $('#v1run').innerHTML = `<span class="spin"></span> ${esc(t('v1Running'))}`;
-          try { const r2_ = await api('tw_importV1', { data: v1data }); topicsCache = null; libMeta = null; $('#v1v').innerHTML = `<div style="display:flex;flex-direction:column;gap:8px">${v1Sum(r2_)}</div>`; toast(t('v1Toast'), 5000); }
-          catch (err) { toast(err.message, 8000); $('#v1run').disabled = false; $('#v1run').textContent = t('v1Run'); }
-        };
-      } catch (err) { $('#v1v').innerHTML = `<div class="banner warn">${esc(err.message)}</div>`; }
-      e.target.value = '';
     };
   }
 

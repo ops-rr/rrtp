@@ -113,7 +113,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-11-30h';
+const VERSION = 'V2-2026-12-02a';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -138,6 +138,16 @@ const REQ_DELETABLE = ['queued', 'failed', 'cancelled', 'deleted'];
 const PERM_KEYS = ['bankQ', 'case', 'draft', 'draftQ', 'session', 'sample', 'request', 'retake'];
 const PERM_TW_ONLY = ['case', 'sample', 'request'];    // DMS 考題、範例生成只有 TW 講師能改
 const DEFAULT_PERMS = { bankQ: [], case: [], draft: [], draftQ: ['tw', 'bpo'], session: [], sample: [], request: [], retake: [] };
+// 頁面權限（2026-12-02 Chris）：SOP 路徑圖的教學場景、SOP 全圖分開設定，加上編輯（講義、教學場景、講義備註）。管理員一律可以
+// 身分：tw、bpo、tl、qa、agent（專員＝沒有在使用者名單）；編輯只有 tw、bpo、qa 能勾
+const PAGE_KEYS = ['sopTeach', 'sopFull', 'sopEdit'];
+const PAGE_ROLES = { sopTeach: ['tw', 'bpo', 'tl', 'qa', 'agent'], sopFull: ['tw', 'bpo', 'tl', 'qa', 'agent'], sopEdit: ['tw', 'bpo', 'qa'] };
+const DEFAULT_PAGES = { sopTeach: ['tw', 'bpo', 'tl', 'qa', 'agent'], sopFull: ['tw', 'bpo', 'tl', 'qa'], sopEdit: ['tw', 'bpo'] };
+function pagesOf(doc) {
+  const d = (doc && doc.pages) || {}, out = {};
+  PAGE_KEYS.forEach((k) => { out[k] = Array.isArray(d[k]) ? d[k].filter((r) => PAGE_ROLES[k].includes(r)) : DEFAULT_PAGES[k].slice(); });
+  return out;
+}
 function permsOf(doc) {
   const d = (doc && doc.delete) || {}, out = {};
   PERM_KEYS.forEach((k) => { const v = k === 'case' && !Array.isArray(d.case) ? d.sample : d[k]; out[k] = Array.isArray(v) ? v.filter((r) => r === 'tw' || (r === 'bpo' && !PERM_TW_ONLY.includes(k))) : DEFAULT_PERMS[k].slice(); });
@@ -148,20 +158,26 @@ async function whoAmI() {
   const email = currentEmail;
   if (!email) fail('Not signed in');
   let role = 'agent', isAdmin = false;
-  try { const r = await S.get('roles/' + email); if (r && ['tw', 'bpo', 'admin', 'tl'].includes(r.role)) role = r.role; } catch (_) { /* 專員讀不到別人的，讀自己的沒有時也是 agent */ }
+  try { const r = await S.get('roles/' + email); if (r && ['tw', 'bpo', 'admin', 'tl', 'qa'].includes(r.role)) role = r.role; } catch (_) { /* 專員讀不到別人的，讀自己的沒有時也是 agent */ }
   if (email === String(CFG.OWNER || '').toLowerCase()) role = 'admin';
   // 管理員 = TW 講師的全部權限 + 刪除（題庫題目、草稿、測驗、範例）與管理員名單；畫面上 role 仍是 'tw'
   if (role === 'admin') { isAdmin = true; role = 'tw'; }
   const isTeacher = role === 'tw' || role === 'bpo';
-  let perms = DEFAULT_PERMS;
-  if (isTeacher) { try { perms = permsOf(await S.get('settings/permissions')); } catch (_) { /* 用預設 */ } }
+  // 權限設定大家都讀（頁面權限每個身分都要用；規則讓公司帳號只讀得到 settings/permissions）
+  let doc = null;
+  try { doc = await S.get('settings/permissions'); } catch (_) { /* 用預設 */ }
+  const perms = isTeacher ? permsOf(doc) : DEFAULT_PERMS, pages = pagesOf(doc);
   const can = {}; PERM_KEYS.forEach((k) => { can[k] = isAdmin || (isTeacher && perms[k].includes(role)); });
+  PAGE_KEYS.forEach((k) => { can[k] = isAdmin || pages[k].includes(role); });
   // TL（2026-11-25）：只能看歷史成績（含作答明細、匯出），不能改任何東西；isReader＝講師或 TL
   const isTL = role === 'tl';
-  ME = { email, role, isAdmin, isTeacher, isTL, isReader: isTeacher || isTL, can, version: VERSION };
+  // QA（2026-12-02）：只能用權限設定勾給它的頁面（目前只有 SOP 路徑圖）
+  ME = { email, role, isAdmin, isTeacher, isTL, isQA: role === 'qa', isReader: isTeacher || isTL, can, version: VERSION };
   return ME;
 }
 async function lessonDoc() { if (!(await S.get('sopLessons/main'))) await S.set('sopLessons/main', { handouts: {}, lessons: {}, updatedAt: now() }); }
+const needSop = async () => { const m = await whoAmI(); if (!m.can.sopTeach && !m.can.sopFull) fail('沒有 SOP 路徑圖的權限 / No access to the SOP map'); return m; };
+const needSopEdit = async () => { const m = await whoAmI(); if (!m.can.sopEdit) fail('沒有編輯教學場景的權限 / No permission to edit lessons'); return m; };
 const needTeacher = async () => { const m = await whoAmI(); if (!m.isTeacher) fail('Teacher access only / 僅限講師'); return m; };
 const needTW = async () => { const m = await whoAmI(); if (m.role !== 'tw') fail('TW teacher access only / 僅限 TW 講師'); return m; };
 const needRetake = async () => { const m = await whoAmI(); if (!m.can.retake) fail('你沒有退回重考的權限（管理員可在「管理 → 權限設定」開放） / You do not have permission to return attempts'); return m; };
@@ -1259,7 +1275,7 @@ const ACTIONS = {
     const email = String(b.email || '').trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail('Email 格式不正確 / Invalid email');
     if (!isCompanyEmail(email)) fail(COMPANY_ONLY + '：' + email);
-    if (!['tw', 'bpo', 'admin', 'tl'].includes(b.role)) fail('身分只能是 admin、tw、bpo 或 tl / Role must be admin, tw, bpo or tl');
+    if (!['tw', 'bpo', 'admin', 'tl', 'qa'].includes(b.role)) fail('身分只能是 admin、tw、bpo、tl 或 qa / Role must be admin, tw, bpo, tl or qa');
     const cur = await S.get('roles/' + email).catch(() => null);
     if (!m.isAdmin && (b.role === 'admin' || (cur && cur.role === 'admin'))) fail('只有管理員可以設定管理員 / Only admins can manage admins');
     await S.set('roles/' + email, { role: b.role, addedBy: m.email, addedAt: now() });
@@ -1296,13 +1312,13 @@ const ACTIONS = {
     await S.set('settings/groups', { items, updatedAt: now(), updatedBy: m.email });
     return { groups: items };
   },
-  ad_getPerms: async () => { await needAdmin(); const d = await S.get('settings/permissions'); return { perms: permsOf(d), keys: PERM_KEYS, twOnly: PERM_TW_ONLY, updatedAt: (d && d.updatedAt) || null, updatedBy: (d && d.updatedBy) || '' }; },
+  ad_getPerms: async () => { await needAdmin(); const d = await S.get('settings/permissions'); return { perms: permsOf(d), keys: PERM_KEYS, twOnly: PERM_TW_ONLY, pages: pagesOf(d), pageKeys: PAGE_KEYS, pageRoles: PAGE_ROLES, updatedAt: (d && d.updatedAt) || null, updatedBy: (d && d.updatedBy) || '' }; },
   ad_savePerms: async (b) => {
     const m = await needAdmin();
-    const perms = permsOf({ delete: b.perms || {} });
-    await S.set('settings/permissions', { delete: perms, updatedAt: now(), updatedBy: m.email });
+    const perms = permsOf({ delete: b.perms || {} }), pages = pagesOf({ pages: b.pages || {} });
+    await S.set('settings/permissions', { delete: perms, pages, updatedAt: now(), updatedBy: m.email });
     ME = null;
-    return { perms };
+    return { perms, pages };
   },
 
   // ─── 重置資料（管理員）：清掉測試用的草稿、題庫、測驗、成績、範例，編號從頭開始 ───
@@ -2590,14 +2606,14 @@ const CASES = {
   },
   /** SOP 路徑圖（2026-11-30）：所有登入的人（講師、TL、專員）都能看上線中的 SOP。清單同 c_sopList，加上名稱給目錄用 */
   m_sopIndex: async () => {
-    await whoAmI();
+    await needSop();
     const idx = await S.get('meta/v3SopIndex');
     const items = Object.entries((idx && idx.items) || {}).filter(([, x]) => x.live !== false)
       .map(([tb, x]) => ({ taskbot: tb, name: x.name || '', flowId: x.flowId || '', version: x.version || '', nodes: x.nodes || 0, fetchedAt: x.fetchedAt || '' }));
     return { items, updatedAt: (idx && idx.updatedAt) || '' };
   },
   m_sopGet: async (b) => {
-    await whoAmI();
+    await needSop();
     const tb = String(b.taskbot || '');
     if (!/^SOP\d+$/.test(tb)) fail('SOP 代號不正確 / Invalid SOP id');
     const d = await S.get('sopFlows/' + tb) || fail('找不到 SOP / SOP not found: ' + tb);
@@ -2608,14 +2624,14 @@ const CASES = {
   // ── SOP 路徑圖 第 2 步（2026-11-30）：講義、教學場景、講義備註 ──
   // sopLessons/main：handouts.{H01} = { name, link, order, by, at }；lessons.{L001} = { handout, page, name:{zh,en}, start, stops:[], routeOnly, by, at, updBy, updAt }
   // sopNotes/main：items.{SOP55_Node91} = { kind: 'diff'（講義與 SOP 不同）| 'info'（一般說明）, zh, en, by, at }——備註跟著節點，全圖和每個場景都看得到
-  // 所有登入的人都能讀；講師都能改（大家共用同一套講義，不分 TW／BPO）
+  // 有 SOP 路徑圖權限的人都能讀；權限設定「SOP 路徑圖・編輯」勾的身分能改（大家共用同一套講義，不分 TW／BPO）
   m_lessons: async () => {
-    await whoAmI();
+    await needSop();
     const [l, n] = await Promise.all([S.get('sopLessons/main'), S.get('sopNotes/main')]);
     return { handouts: (l && l.handouts) || {}, lessons: (l && l.lessons) || {}, notes: (n && n.items) || {} };
   },
   l_handoutSave: async (b) => {
-    const m = await needTeacher();
+    const m = await needSopEdit();
     const name = String(b.name || '').trim().slice(0, 80), link = String(b.link || '').trim().slice(0, 500);
     if (!name) fail('請填講義名稱 / Handout name is required');
     if (link && !/^https?:\/\//i.test(link)) fail('講義連結要用 http(s):// 開頭 / The link must start with http(s)://');
@@ -2629,21 +2645,21 @@ const CASES = {
   },
   /** 講義順序：ids 照新的順序 */
   l_handoutOrder: async (b) => {
-    await needTeacher();
+    await needSopEdit();
     const d = await S.get('sopLessons/main') || fail('找不到講義 / Handouts not found'), hs = d.handouts || {}, up = { updatedAt: now() };
     (b.ids || []).forEach((id, i) => { if (hs[id]) up['handouts.' + id + '.order'] = i + 1; });
     await S.update('sopLessons/main', up);
     return { ok: true };
   },
   l_handoutDel: async (b) => {
-    await needTeacher();
+    await needSopEdit();
     const d = await S.get('sopLessons/main') || fail('找不到講義 / Handouts not found'), id = String(b.id || '');
     if (Object.values(d.lessons || {}).some((x) => x.handout === id)) fail('這份講義底下還有教學場景，請先刪除或改到其他講義 / This handout still has lessons');
     await S.update('sopLessons/main', { ['handouts.' + id]: S.deleteField(), updatedAt: now() });
     return { ok: true };
   },
   l_lessonSave: async (b) => {
-    const m = await needTeacher();
+    const m = await needSopEdit();
     const node = (v) => /^SOP\d+_Node\d+$/.test(String(v || ''));
     const zh = String((b.name && b.name.zh) || '').trim().slice(0, 80), en = String((b.name && b.name.en) || '').trim().slice(0, 120);
     if (!zh) fail('請填場景名稱 / Lesson name is required');
@@ -2662,13 +2678,13 @@ const CASES = {
     return { id };
   },
   l_lessonDel: async (b) => {
-    await needTeacher();
+    await needSopEdit();
     await S.update('sopLessons/main', { ['lessons.' + String(b.id || '')]: S.deleteField(), updatedAt: now() });
     return { ok: true };
   },
   /** 講義備註：中文沒填＝刪除 */
   n_noteSave: async (b) => {
-    const m = await needTeacher();
+    const m = await needSopEdit();
     const nid = String(b.node || '');
     if (!/^SOP\d+_Node\d+$/.test(nid)) fail('節點編號不正確 / Invalid node id');
     if (!(await S.get('sopNotes/main'))) await S.set('sopNotes/main', { items: {}, updatedAt: now() });

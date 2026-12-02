@@ -173,7 +173,10 @@
 
   // ───────── 講義、教學場景、講義備註（第 2 步） ─────────
   let LES = { handouts: {}, lessons: {}, notes: {} };
-  const isT = () => !!(X && X.me && X.me.isTeacher);
+  // 權限（2026-12-02，管理 → 權限設定 → 頁面權限）：編輯（講義、教學場景、講義備註）、看教學場景、看 SOP 全圖
+  const isT = () => !!(X && X.me && X.me.can.sopEdit);
+  const canTeach = () => !!(X && X.me && X.me.can.sopTeach);
+  const canFull = () => !!(X && X.me && X.me.can.sopFull);
   async function loadLes() { LES = await X.api('m_lessons'); return LES; }
   const lName = (l) => (l ? U(l.name.zh, l.name.en || l.name.zh) : '');
   const noteOf = (nid) => LES.notes[nid] || null;
@@ -332,6 +335,9 @@
     if (/^SOP\d+$/.test(id)) PG.tab = 'full';
     else if (id) PG.tab = 'teach';
     else if (!PG.tab) PG.tab = Object.keys(LES.lessons).length ? 'teach' : 'full';
+    // 沒有權限的分頁換到另一個（SOP 全圖沒勾時，SOP 的網址改開教學場景首頁）
+    if (PG.tab === 'full' && !canFull()) { PG.tab = 'teach'; if (/^SOP\d+$/.test(id)) { id = ''; pick = ''; } }
+    else if (PG.tab === 'teach' && !canTeach() && !(isT() && (id === 'new' || qp('edit')))) { PG.tab = 'full'; id = ''; }
     PG.view = id || '';
     if (pick) PG.sel = pick;
     if (PG.tab === 'full') {
@@ -356,7 +362,7 @@
     if (!box) return;
     const tab = (k, zh, en) => `<button type="button" class="sm-tab ${PG.tab === k ? 'on' : ''}" data-tab="${k}">${esc(U(zh, en))}</button>`;
     const ph = PG.tab === 'teach' ? U('搜尋教學場景、講義', 'Search lessons and handouts') : U('搜尋 SOP、文字、節點編號', 'Search SOPs, text or node ID');
-    let h = `<div class="sm-tabs">${tab('teach', '教學場景', 'Lessons')}${tab('full', 'SOP 全圖', 'All SOPs')}</div>
+    let h = `${canTeach() && canFull() ? `<div class="sm-tabs">${tab('teach', '教學場景', 'Lessons')}${tab('full', 'SOP 全圖', 'All SOPs')}</div>` : ''}
       <div class="sm-search"><input id="smQ" type="search" placeholder="${esc(ph)}" value="${esc(PG.q)}" autocomplete="off"></div><div id="smRes"></div><div id="smCat">`;
     if (PG.tab === 'teach') h += teachCat();
     else if (!CAT) h += `<div class="small muted pad">${esc(U('找不到場景判斷（SOP1）', 'Scene recognition (SOP1) not found'))}</div>`;
@@ -408,9 +414,10 @@
     if (!Object.keys(LES.lessons).length && !hs.length) {
       box.innerHTML = `<div class="card empty-state"><h2>${esc(U('還沒有教學場景', 'No lessons yet'))}</h2>
         <p>${esc(isT() ? U('先在左邊「＋ 新增講義」建立講義，再到講義底下新增場景；也可以在「SOP 全圖」點節點，從那裡建立。', 'Add a handout on the left, then add lessons under it. You can also start a lesson from a node in All SOPs.')
-          : U('講師會依講義建立教學場景，對照講義每一段在 SOP Tool 實際會走的路線。在那之前，可以先到「SOP 全圖」查看完整路徑。', 'Trainers will add lessons that match each part of the handouts to the actual SOP Tool route. Meanwhile, see All SOPs for the full routes.'))}</p>
-        <button class="btn" type="button" id="smToFull">${esc(U('查看 SOP 全圖', 'See all SOPs'))}</button></div>`;
-      $('#smToFull').onclick = () => { PG.tab = 'full'; location.hash = '#/sop/' + (PG.sop || 'SOP1'); };
+          : canFull() ? U('講師會依講義建立教學場景，對照講義每一段在 SOP Tool 實際會走的路線。在那之前，可以先到「SOP 全圖」查看完整路徑。', 'Trainers will add lessons that match each part of the handouts to the actual SOP Tool route. Meanwhile, see All SOPs for the full routes.')
+          : U('講師會依講義建立教學場景，對照講義每一段在 SOP Tool 實際會走的路線。', 'Trainers will add lessons that match each part of the handouts to the actual SOP Tool route.'))}</p>
+        ${canFull() ? `<button class="btn" type="button" id="smToFull">${esc(U('查看 SOP 全圖', 'See all SOPs'))}</button>` : ''}</div>`;
+      if ($('#smToFull')) $('#smToFull').onclick = () => { PG.tab = 'full'; location.hash = '#/sop/' + (PG.sop || 'SOP1'); };
       return;
     }
     const card = (title, link, ls, hid) => `<div class="card sm-ho"><div class="row" style="gap:8px;align-items:center"><h2 style="margin:0">${title}</h2>${link ? `<a class="small" href="${esc(link)}" target="_blank" rel="noopener">${esc(U('開啟講義', 'Open handout'))}</a>` : ''}
@@ -717,7 +724,7 @@
         ev.stopPropagation();
         const k = tag.dataset.goKind, nid = tag.dataset.go;
         if (k === 'ref') { selectNode(nid); return; }
-        if (k === 'sop' && PG.mode !== 'edit') { PG.tab = 'full'; location.hash = '#/sop/' + tbOf(nid) + '?n=' + nid; }
+        if (k === 'sop' && PG.mode !== 'edit' && canFull()) { PG.tab = 'full'; location.hash = '#/sop/' + tbOf(nid) + '?n=' + nid; }
         return;
       }
       PG.sel = el.dataset.n; $$('.sm-c.sel', cv).forEach((x) => x.classList.remove('sel')); el.classList.add('sel'); showDetail();
@@ -804,7 +811,7 @@
     $$('[data-nx]', box).forEach((b) => { b.onclick = () => {
       const to = b.dataset.nx;
       if (CUR.tr.first[to]) { selectNode(to); return; }
-      if (PG.mode !== 'edit' && isLive(tbOf(to))) { PG.tab = 'full'; location.hash = '#/sop/' + tbOf(to) + '?n=' + to; }
+      if (PG.mode !== 'edit' && canFull() && isLive(tbOf(to))) { PG.tab = 'full'; location.hash = '#/sop/' + tbOf(to) + '?n=' + to; }
     }; });
     if ($('#edStop')) $('#edStop').onclick = () => {
       ED.stops = isStop ? ED.stops.filter((x) => x !== nid) : ED.stops.concat([nid]);
