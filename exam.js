@@ -419,7 +419,7 @@
               }
               const v = (r.scores || {})[i + ':' + m.id];
               return `<div class="xq"><b>${qi + 1}. ${esc(m.q)}</b>（${m.points} 分）
-                ${m.type === 'sop' ? window.RRQP_CASES.sopReview(m.sop, (a.sop || {})[m.id], d.sops)
+                ${m.type === 'sop' ? window.RRQP_CASES.sopReview(m.sop, (a.sop || {})[m.id], d.sops, (d.key || {}).finals)
                   : `<div style="white-space:pre-wrap;background:var(--chip);border-radius:8px;padding:8px;margin:6px 0">${esc((a.short || {})[m.id] || '（沒作答）')}</div>`}
                 ${m.type === 'sop' ? '' : `<div class="small soft">標準答案</div><div class="xstd">${esc(m.standard || '（沒有填）')}</div>`}
                 ${canGrade ? `<div class="row" style="margin-top:6px">給分 <input class="sc" type="number" min="0" max="${m.points}" step="any" data-k="${i}:${esc(m.id)}" value="${v === null || v === undefined ? '' : v}" ${m.type === 'sop' ? sopPlaceholder(m, a) : ''}> / ${m.points}${m.type === 'sop' ? '<span class="small soft">（留空＝用自動判定）</span>' : ''}</div>`
@@ -585,7 +585,7 @@
           return `<div class="xsop"><div class="xsop-h"><b class="xsop-em">${esc(r.email)}</b>
               ${g.routeOk ? tag('ok', '路線正確') : tag('bad', `第 ${(g.diverge || 0) + 1} 步開始不同`)}${acts}${g.changes ? tag('', `改過答案 ${g.changes} 次`) : ''}
               <span class="spacer"></span>${sc}</div>
-            <details class="xsop-d" ${st.length === 1 ? 'open' : ''}><summary class="small">看比對</summary>${window.RRQP_CASES.sopReview(q.m.sop, ((r.answers[q.i] || {}).sop || {})[q.m.id], d.sops)}</details></div>`; }).join('')}`;
+            <details class="xsop-d" ${st.length === 1 ? 'open' : ''}><summary class="small">看比對</summary>${window.RRQP_CASES.sopReview(q.m.sop, ((r.answers[q.i] || {}).sop || {})[q.m.id], d.sops, (d.key || {}).finals)}</details></div>`; }).join('')}`;
     }
     function render() {
       let cur = qs.find((q) => q.k === qTab[sid]) || qs.find((q) => q.m.type === 'short') || qs[0];

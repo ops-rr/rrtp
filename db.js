@@ -113,7 +113,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-02a';
+const VERSION = 'V2-2026-12-07a';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -3144,7 +3144,7 @@ const EXAM = {
     if (!ids.length) fail('請選擇案件 / Pick at least one case');
     if (ids.length > X_MAX_CASES) fail('每場最多 ' + X_MAX_CASES + ' 個案件 / Too many cases');
     const docs = await Promise.all(ids.map((id) => S.get('v3cases/' + id)));
-    const pub = [], key = [], refs = new Set(), wIn = b.weights || {};
+    const pub = [], key = [], refs = new Set(), wIn = b.weights || {}, fin = {};
     const nQ = docs.filter((x) => x && xKeyMods(JSON.parse(x.body || '{}').modules).some((y) => y.points > 0)).length;
     // SOP 路徑題組：先用目前上線版做專員版（改版改到標準路線就擋下來）
     const sopList = [];
@@ -3170,8 +3170,9 @@ const EXAM = {
       });
       mods.forEach((x) => {
         const sp = x.type === 'sop' && sopP.mods[i + ':' + x.id], md = sp && (body.modules || []).find((y) => y.id === x.id);
-        if (sp) x.sop = JSON.stringify({ taskbot: md.taskbot, start: md.start, stop: md.stop || '', hint: !!md.hint, route: md.answer || [], acts: md.acts || [], snap: md.snap || {},
-          stopAfter: sp.stopAfter, flows: sp.flows, finals: sp.finals });
+        // 走得到的判決／結束節點（finals）不再每題各存一份，改存在解答卷的 finals，整場共用（2026-12-07：C048 有 16 個題組，重複存超過 1 MB）
+        if (sp) { x.sop = JSON.stringify({ taskbot: md.taskbot, start: md.start, stop: md.stop || '', hint: !!md.hint, route: md.answer || [], acts: md.acts || [], snap: md.snap || {},
+          stopAfter: sp.stopAfter, flows: sp.flows }); Object.entries(sp.finals).forEach(([id, f]) => { fin[id] = { type: f.type, name: f.name }; }); }   // 比對畫面只用到名稱
       });
       pub.push({ caseId: ids[i], body: JSON.stringify(av) });
       const keyTxt = JSON.stringify(mods.map((x) => [x.explain, x.standard])), keyTx = Object.fromEntries(Object.entries(txAll).filter(([k]) => keyTxt.includes(JSON.stringify(k))));
@@ -3179,6 +3180,12 @@ const EXAM = {
     });
     const size = pub.reduce((n, c) => n + c.body.length, 0);
     if (size > 900000) fail('案件內容太多，超過一份試卷的上限，請減少案件 / Too much content for one quiz');
+    // 解答卷也是一份文件（Firestore 上限 1 MB）：超過就說是哪個案件最大，不要讓講師看到 Firestore 的英文錯誤
+    const kSize = JSON.stringify({ cases: key, finals: fin }).length;
+    if (kSize > 900000) {
+      const big = key.map((c) => ({ id: c.caseId, n: JSON.stringify(c).length })).sort((p, q) => q.n - p.n)[0];
+      fail(`解答內容太多（約 ${Math.round(kSize / 1024)} KB，上限約 900 KB），最大的是 ${big.id}。SOP 路徑題起點越前面、走得到的判決越多；請在 SOP 路徑題設結束點，或把案件分成兩場 / Answer key too large`);
+    }
     const qn = key.reduce((n, c) => n + c.mods.length, 0), pts = 100;
     if (!qn) fail('選到的案件沒有作答題 / No questions in the selected cases');
     const wSum = key.reduce((t, c) => t + c.weight, 0);
@@ -3197,7 +3204,7 @@ const EXAM = {
     const ops = [
       ...sopP.docs.map((x) => ({ op: 'set', path: `v3sessions/${sid}/sops/${x.tb}`, data: x.data })),
       { op: 'set', path: `v3sessions/${sid}/paper/public`, data: { cases: pub } },
-      { op: 'set', path: `v3sessions/${sid}/paper/key`, data: { cases: key } },
+      { op: 'set', path: `v3sessions/${sid}/paper/key`, data: { cases: key, finals: fin } },
       { op: 'set', path: 'v3sessions/' + sid, data: sess },
       { op: 'set', path: 'meta/v3SessionIndex', merge: true, data: { items: { [sid]: xIndexRow(Object.assign({}, sess, { startAt, endAt })) } } },
     ];

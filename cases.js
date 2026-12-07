@@ -2292,7 +2292,7 @@
   //   比對規則在 db.js sopGrade：路線不是完整走在標準路線上就全錯；動作逐節點比對種類、順序、欄位
   const sopParse = (v) => { if (!v) return null; if (typeof v !== 'string') return v; try { return JSON.parse(v); } catch (_) { return null; } };
   const OKMARK = (ok) => (ok === true ? `<span class="sop-chk ok">${U('對', 'Correct')}</span>` : ok === false ? `<span class="sop-chk ng">${U('錯', 'Wrong')}</span>` : `<span class="sop-chk">${U('需確認', 'To review')}</span>`);
-  /** keySopRaw：解答（key 的 sop）；ansRaw：專員作答；pool：這場測驗的 SOP 專員版（顯示節點名稱） */
+  /** keySopRaw：解答（key 的 sop）；ansRaw：專員作答；pool：這場測驗的 SOP 專員版（顯示節點名稱）；opt.finals：解答卷共用的判決（2026-12-07 起，舊測驗在 keySop 裡） */
   function sopReviewHtml(keySopRaw, ansRaw, pool, opt = {}) {
     const DB = window.RRQP_DB;
     if (!DB || !DB.sopGrade) return '';
@@ -2310,7 +2310,7 @@
       const last = route[route.length - 1];
       if (!last) return '';
       const n = nodeOf(last.n), to = n ? sopNext(n, last.pick || 0) : null, tn = to && nodeOf(to);
-      const f = to && ((k.finals || {})[to] || (tn && (tn.type === 'judge' || tn.type === 'end') ? tn : null));
+      const f = to && ((k.finals || opt.finals || {})[to] || (tn && (tn.type === 'judge' || tn.type === 'end') ? tn : null));
       return f ? `${U('終點', 'End')}：${esc(ST(f.name))}` : '';
     };
     const std = (k.route || []).slice(0, k.stopAfter || undefined), mine = a.route || [];
@@ -2351,7 +2351,7 @@
     let h = `<div class="mod qmod"><div class="mh">${no}. ${U('SOP 路徑', 'SOP path')}<span class="sp"></span><span class="pts">${ptsLabel(md)}</span></div>`;
     if (!md.start) return h + `<div class="hint">${U('這題沒有設定 SOP。', 'No SOP has been set for this question.')}</div></div>`;
     if (!EX) sopLoadList();
-    if (A.submitted && EX && EX.reveal && md.keySop) h += sopReviewHtml(md.keySop, agSt(md), EX.sops);
+    if (A.submitted && EX && EX.reveal && md.keySop) h += sopReviewHtml(md.keySop, agSt(md), EX.sops, { finals: md.keyFin });
     // 講師「專員預覽」交卷後：用題目本身的標準答案做同一份比對（含自動判定），講師試走就能看到會怎麼判（2026-11-21 Chris）
     if (A.submitted && !EX) h += sopReviewHtml(sopPreviewKey(md), agSt(md), SOPS, { teacher: true });
     const w = agWalk(md);
@@ -2624,7 +2624,7 @@
     const cases = (d.paper.cases || []).map((x) => normCase(JSON.parse(x.body)));
     if (d.key) (d.key.cases || []).forEach((kc, i) => (kc.mods || []).forEach((k) => {      // 公布後：把正解、參考答案、詳解放回題目
       const md = (cases[i] || { modules: [] }).modules.find((x) => x.id === k.id);
-      if (md) Object.assign(md, { answer: k.answer, standard: k.standard, explain: k.explain }, k.sop ? { keySop: k.sop } : {});
+      if (md) Object.assign(md, { answer: k.answer, standard: k.standard, explain: k.explain }, k.sop ? { keySop: k.sop, keyFin: d.key.finals || null } : {});
     }));
     if (d.key) (d.key.cases || []).forEach((kc, i) => {       // 詳解、參考答案的英文（在解答卷，公布後才拿得到）
       let tx = {};
@@ -2961,5 +2961,5 @@
   }
   // 網站切換語言時：作答中只重畫 DMS 畫面（app.js 的 setLang 會先問 examActive）
   const examActive = () => !!(EX && !EX.readOnly && $('#cq'));
-  window.RRQP_CASES = { langChip, route, list, take, footprint, leaveSummary, mediaOf, examActive, relang: () => renderAll(), sopReview: (k, a, pool) => sopReviewHtml(k, a, pool, { teacher: true }) };
+  window.RRQP_CASES = { langChip, route, list, take, footprint, leaveSummary, mediaOf, examActive, relang: () => renderAll(), sopReview: (k, a, pool, finals) => sopReviewHtml(k, a, pool, { teacher: true, finals }) };
 })();
