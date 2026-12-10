@@ -3518,7 +3518,9 @@
     const secOf = (it) => Object.values(it.ed || {}).reduce((x, y) => x + (Number(y) || 0), 0);
     const short = (e) => String(e || '').replace(/@.*/, '');
     const mins = (sec) => Math.round(sec / 60);
-    // 原樣的種類（2026-12-10b）：預設只看「匯入」（從匯入開始記，最準）
+    // 原樣的種類（2026-12-10b）。2026-12-10c：不用篩選——改動統計只算匯入、複製（從頭開始記，才代表「匯入後講師都在做什麼」）；
+    // 下架後另外列「上架後又改了什麼」；部分、沒有原樣只出現在講師時間和案件列表
+    const FULL = ['import', 'copy'];
     const ORIG = { import: '匯入', copy: '複製', relist: '下架後', partial: '部分', none: '沒有原樣' };
     // 12-10a 的舊資料沒有 ok：用 orig 判斷；沒有原樣的存檔次數是整個歷史，不準 → 不顯示
     const kindOf = (it) => it.ok || (it.orig === 2 ? (it.copyOf ? 'copy' : 'import') : it.orig === 1 ? 'partial' : 'none');
@@ -3527,35 +3529,37 @@
       return Object.assign({}, it, { id, ok, main: mainOf(it), sec: secOf(it), ch: (it.k || []).map(parse), saves: !it.ok && ok === 'none' ? null : it.saves });
     }).sort((x, y) => (y.at || 0) - (x.at || 0));
     const teachers = [...new Set(rows.map((r) => r.main).filter(Boolean))].sort();
-    const F = { from: '', to: '', who: '', grp: '', kind: '', open: '', caseOpen: '', oks: ['import'] };
+    const F = { from: '', to: '', who: '', grp: '', kind: '', open: '', caseOpen: '' };
     const day = (v, end) => (v ? new Date(v + (end ? 'T23:59:59' : 'T00:00:00')).getTime() : 0);
 
-    const pick = () => rows.filter((r) => F.oks.includes(r.ok) && (!F.from || r.at >= day(F.from)) && (!F.to || r.at <= day(F.to, true))
+    const pick = () => rows.filter((r) => (!F.from || r.at >= day(F.from)) && (!F.to || r.at <= day(F.to, true))
       && (!F.who || r.main === F.who) && (!F.grp || (r.groups || []).includes(F.grp)));
     const savesTxt = (r) => (r.saves == null ? '-' : r.saves + ' 次');
     const changeOk = (c) => c.a !== '設定' || F.kind === 'set' ? (!F.kind || KIND[c.k] === F.kind) : false;
     const count = (r) => r.ch.filter((c) => c.a !== '設定').reduce((x, c) => x + c.n, 0);
 
     const draw = () => {
-      const list = pick(), withOrig = list.filter((r) => r.ok !== 'none');
-      // 1 改動統計：區塊 → 動作＋項目 → 幾個案件、改成什麼
-      const agg = new Map();
-      withOrig.forEach((r) => r.ch.filter(changeOk).forEach((c) => {
-        const key = c.a + '|' + c.k + '|' + c.l;
-        if (!agg.has(key)) agg.set(key, { a: c.a, k: c.k, l: c.l, cases: [], n: 0, vals: new Map() });
-        const g = agg.get(key);
-        g.cases.push({ id: r.id, title: r.title, v: c.v, n: c.n }); g.n += c.n;
-        if (c.v) g.vals.set(c.v, (g.vals.get(c.v) || 0) + 1);
-      }));
-      const areas = [];
-      [...agg.values()].forEach((g) => { let x = areas.find((y) => y.a === g.a); if (!x) areas.push(x = { a: g.a, list: [] }); x.list.push(g); });
-      const areaRank = (a) => (a === '設定' ? 3 : a === '題目' ? 2 : a.startsWith('前幾次') ? 1 : 0);
-      areas.sort((x, y) => areaRank(x.a) - areaRank(y.a));
-      areas.forEach((x) => x.list.sort((p, q) => q.cases.length - p.cases.length));
-      const pct = (n) => (withOrig.length ? Math.round((n / withOrig.length) * 100) : 0);
-      const statHtml = !withOrig.length ? `<div class="small muted">篩選範圍內沒有可以比對的案件（要在這個功能上線後第一次存檔的案件，上架後才有）。</div>`
-        : areas.map((x) => `<div class="ed-area">${esc(x.a)}</div>` + x.list.map((g) => {
-          const key = g.a + '|' + g.k + '|' + g.l, on = F.open === key;
+      const list = pick(), full = list.filter((r) => FULL.includes(r.ok)), relist = list.filter((r) => r.ok === 'relist');
+      // 改動統計：區塊 → 動作＋項目 → 幾個案件、改成什麼。tag 區分兩個區塊（展開的列不會互相影響）
+      const statOf = (set, tag, empty) => {
+        if (!set.length) return `<div class="small muted">${empty}</div>`;
+        const agg = new Map();
+        set.forEach((r) => r.ch.filter(changeOk).forEach((c) => {
+          const key = c.a + '|' + c.k + '|' + c.l;
+          if (!agg.has(key)) agg.set(key, { a: c.a, k: c.k, l: c.l, cases: [], n: 0, vals: new Map() });
+          const g = agg.get(key);
+          g.cases.push({ id: r.id, title: r.title, v: c.v, n: c.n }); g.n += c.n;
+          if (c.v) g.vals.set(c.v, (g.vals.get(c.v) || 0) + 1);
+        }));
+        const areas = [];
+        [...agg.values()].forEach((g) => { let x = areas.find((y) => y.a === g.a); if (!x) areas.push(x = { a: g.a, list: [] }); x.list.push(g); });
+        const areaRank = (a) => (a === '設定' ? 3 : a === '題目' ? 2 : a.startsWith('前幾次') ? 1 : 0);
+        areas.sort((x, y) => areaRank(x.a) - areaRank(y.a));
+        areas.forEach((x) => x.list.sort((p, q) => q.cases.length - p.cases.length));
+        const pct = (n) => Math.round((n / set.length) * 100);
+        if (!areas.length) return '<div class="small muted">沒有這類改動</div>';
+        return areas.map((x) => `<div class="ed-area">${esc(x.a)}</div>` + x.list.map((g) => {
+          const key = tag + g.a + '|' + g.k + '|' + g.l, on = F.open === key;
           const vals = [...g.vals.entries()].sort((p, q) => q[1] - p[1]).slice(0, 4).map(([v, n]) => `${esc(v)} ${n} 案`).join('　');
           const avg = g.cases.length && g.n > g.cases.length ? `平均 ${(g.n / g.cases.length).toFixed(1)}` : '';
           const sub = [vals, avg].filter(Boolean).join('　');
@@ -3563,12 +3567,15 @@
             ${sub ? `<div class="ed-sub">${sub}</div>` : ''}
             ${on ? `<div class="ed-cases">${g.cases.map((c) => `<a href="#/case/${esc(c.id)}" target="_blank">${esc(c.id)}</a> ${esc(c.title)}${c.v ? '　' + esc(c.v) : ''}${c.n > 1 ? '　' + c.n : ''}`).join('<br>')}</div>` : ''}</div>`;
         }).join('')).join('');
+      };
+      const statHtml = statOf(full, 'F|', '目前沒有從匯入或複製開始記錄、而且已經上架的案件（這個功能上線後才開始存檔的案件，上架後才會有）。');
+      const relistHtml = statOf(relist, 'R|', '目前沒有上架後又下架修改的案件。');
       // 2 講師狀況（主要講師＝實際編輯最久的人）
       const tRows = teachers.map((w) => { const rs = list.filter((r) => r.main === w); return { w, rs }; }).filter((x) => x.rs.length);
       const avg = (rs, f) => (rs.length ? rs.reduce((x, r) => x + f(r), 0) / rs.length : 0);
       const teachHtml = !tRows.length ? '<div class="small muted">沒有資料</div>'
         : `<table class="list"><thead><tr><th>講師</th><th>案件</th><th>平均實際編輯</th><th>平均改動</th><th>平均存檔</th></tr></thead><tbody>
-          ${tRows.map((x) => { const o = x.rs.filter((r) => r.ok !== 'none'), sv = x.rs.filter((r) => r.saves != null); return `<tr class="click" data-who="${esc(x.w)}"><td>${esc(short(x.w))}</td><td>${x.rs.length}</td><td>${mins(avg(x.rs, (r) => r.sec))} 分鐘</td>
+          ${tRows.map((x) => { const o = x.rs.filter((r) => FULL.includes(r.ok)), sv = x.rs.filter((r) => r.saves != null); return `<tr class="click" data-who="${esc(x.w)}"><td>${esc(short(x.w))}</td><td>${x.rs.length}</td><td>${mins(avg(x.rs, (r) => r.sec))} 分鐘</td>
             <td>${o.length ? Math.round(avg(o, count)) + ' 處' : '-'}</td><td>${sv.length ? Math.round(avg(sv, (r) => r.saves)) + ' 次' : '-'}</td></tr>`; }).join('')}</tbody></table>`;
       // 3 案件
       const caseHtml = !list.length ? '<div class="small muted">沒有資料</div>'
@@ -3586,13 +3593,13 @@
           <select id="ed_grp" class="ed-in"><option value="">全部組別</option>${groups.map((g) => `<option value="${esc(g.id)}" ${F.grp === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select>
           <span class="spacer"></span><button class="btn sm" id="ed_csv1">匯出改動明細 CSV</button><button class="btn sm" id="ed_csv2">匯出案件 CSV</button>
         </div>
-        <div class="row" style="gap:6px"><span class="small muted">原樣</span>${Object.entries(ORIG).map(([k, n]) => `<button class="btn sm ${F.oks.includes(k) ? 'brand' : 'ghost'}" data-ok="${k}">${n}</button>`).join('')}
-          <span class="small muted">${list.length} 個案件，其中 ${withOrig.length} 個可以比對；百分比只用篩選範圍內可以比對的案件算</span></div>
-        <h2>改動統計</h2>
+        <div class="row" style="gap:8px"><h2>改動統計</h2><span class="small muted">只算從匯入或複製開始記錄的 ${full.length} 個案件</span></div>
         <div class="row" style="gap:6px">${KINDS.map(([k, n]) => `<button class="btn sm ${F.kind === k ? 'brand' : 'ghost'}" data-kind="${k}">${n}</button>`).join('')}<span class="small muted">底色＝八成以上的案件都有，可以考慮匯入時自動做；點一列看是哪些案件</span></div>
         <div>${statHtml}</div>
-        <h2>講師狀況</h2><div class="scroll-x">${teachHtml}</div>
-        <h2>案件</h2><div class="scroll-x">${caseHtml}</div></div>`;
+        <div class="row" style="gap:8px"><h2>上架後又改了什麼</h2><span class="small muted">只算上架後又下架修改的 ${relist.length} 個案件，和上面分開算</span></div>
+        <div>${relistHtml}</div>
+        <div class="row" style="gap:8px"><h2>講師狀況</h2><span class="small muted">全部 ${list.length} 個案件；平均改動只算匯入、複製的案件</span></div><div class="scroll-x">${teachHtml}</div>
+        <div class="row" style="gap:8px"><h2>案件</h2><span class="small muted">全部 ${list.length} 個案件</span></div><div class="scroll-x">${caseHtml}</div></div>`;
 
       const set = (k, v) => { F[k] = v; F.open = ''; F.caseOpen = ''; draw(); };
       $('#ed_from').onchange = (e) => set('from', e.target.value);
@@ -3600,10 +3607,6 @@
       $('#ed_who').onchange = (e) => set('who', e.target.value);
       $('#ed_grp').onchange = (e) => set('grp', e.target.value);
       $$('[data-kind]', box).forEach((el) => el.addEventListener('click', () => set('kind', el.dataset.kind)));
-      $$('[data-ok]', box).forEach((el) => el.addEventListener('click', () => {
-        const k = el.dataset.ok;
-        set('oks', F.oks.includes(k) ? F.oks.filter((x) => x !== k) : F.oks.concat(k));
-      }));
       $$('[data-open]', box).forEach((el) => el.addEventListener('click', (e) => { if (e.target.closest('a')) return; F.open = F.open === el.dataset.open ? '' : el.dataset.open; draw(); }));
       $$('[data-who]', box).forEach((el) => el.addEventListener('click', () => set('who', el.dataset.who)));
       $$('[data-case]', box).forEach((el) => el.addEventListener('click', () => { F.caseOpen = F.caseOpen === el.dataset.case ? '' : el.dataset.case; draw(); }));
