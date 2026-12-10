@@ -2914,7 +2914,7 @@
 
   // ───────── 主題設定（TW 講師） ─────────
   Object.assign(I18N.zh, {
-    colWantedNote: '預期分類 / 說明', settings: '主題設定', setTopic: '主題與判斷標準', setTags: '標籤', setOptions: '選項範本', setRoles: '使用者', setSystem: '系統設定',
+    colWantedNote: '預期分類 / 說明', settings: '主題設定', setTopic: '主題與判斷標準', setTags: '標籤', setOptions: '選項範本', setRoles: '使用者', setSystem: '系統設定', setEdits: '改動紀錄',
     seedTitle: '建立初始資料', seedHint: '第一次使用 V2 時，請選擇初始資料檔（rrqp_seed.json，放在 RR Quiz Platform\\firebase 資料夾，不在 GitHub 上）。會建立「協議判斷」主題、判斷標準、標籤、選項範本與系統設定，並把你加入使用者名單。',
     seedPick: '選擇初始資料檔', seedRun: '建立初始資料', seedDone: '已建立：主題 {t} 個、標籤 {g} 個、選項範本 {o} 組', seedBad: '檔案不是有效的初始資料（JSON）',
     seedPreview: '主題 {t} 個、標籤 {g} 個、選項範本 {o} 組、系統設定 {s} 項',
@@ -2964,7 +2964,7 @@
     dmsDefault: '目前使用內建的預設規則（2025-Dec）。確認內容後按「儲存」，之後就以這裡為準。',
   });
   Object.assign(I18N.en, {
-    colWantedNote: 'Expected tags / note', settings: 'Settings', setTopic: 'Topic & criteria', setTags: 'Tags', setOptions: 'Option sets', setRoles: 'Users', setSystem: 'System',
+    colWantedNote: 'Expected tags / note', settings: 'Settings', setTopic: 'Topic & criteria', setTags: 'Tags', setOptions: 'Option sets', setRoles: 'Users', setSystem: 'System', setEdits: 'Edit log',
     seedTitle: 'Initialize data', seedHint: 'The first time you use V2, choose the seed file (rrqp_seed.json, in the RR Quiz Platform\\firebase folder, not on GitHub). It creates the Agreement Check topic, criteria, tags, option sets and system settings, and adds you as a trainer.',
     seedPick: 'Choose seed file', seedRun: 'Initialize', seedDone: 'Created {t} topic(s), {g} tags, {o} option sets', seedBad: 'This is not a valid seed file (JSON)',
     seedPreview: '{t} topic(s), {g} tags, {o} option sets, {s} settings',
@@ -3422,8 +3422,9 @@
     const params = new URLSearchParams(location.hash.split('?')[1] || '');
     // 2026-11-20 拿掉「重置資料」：只清變化題卻會把 DMS 案件／圖片共用的編號（C、I）一起歸零，上線後不能再用
     // 2026-12-02 拿掉「V1 資料搬移」（搬完了；舊連結的轉址還在）
-    const TABS = ['roles', 'perms', 'groups', 'system'];
-    const NAMES = { roles: 'setRoles', perms: 'setPerms', groups: 'setGroups', system: 'setSystem', v1: 'setV1', reset: 'setReset' };
+    // 2026-12-10 加「改動紀錄」：講師從匯入到上架改了哪些地方（只有管理員看得到）
+    const TABS = ['roles', 'perms', 'groups', 'system', 'edits'];
+    const NAMES = { roles: 'setRoles', perms: 'setPerms', groups: 'setGroups', system: 'setSystem', edits: 'setEdits', v1: 'setV1', reset: 'setReset' };
     const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'roles';
     shell('admin', `<div class="row"><h1>${esc(t('navAdmin'))}</h1><span class="small muted">${esc(t('adminHint'))}</span></div>
       <div class="tabs">${TABS.map((k) => `<a class="tab ${k === tab ? 'on' : ''}" href="#/admin?tab=${k}">${esc(t(NAMES[k]))}</a>`).join('')}</div><div id="sp" style="margin-top:14px"><div class="empty-state"><span class="spin"></span></div></div>`);
@@ -3432,6 +3433,7 @@
       if (tab === 'roles') await setRolesTab(box);
       else if (tab === 'perms') await setPermsTab(box);
       else if (tab === 'groups') await setGroupsTab(box);
+      else if (tab === 'edits') await setEditsTab(box);
       else await setSystemTab(box);
     } catch (e) { showError(e, box); }
   }
@@ -3500,6 +3502,123 @@
       $('#pm_save').disabled = true;
       try { await api('ad_savePerms', { perms, pages }); me = await api('me'); toast(t('permSaved')); viewAdmin(); } catch (e) { toast(e.message, 5000); $('#pm_save').disabled = false; }
     };
+  }
+
+  /** 改動紀錄（2026-12-10，Chris）：講師從匯入到上架改了哪些地方、實際編輯多久，找能在匯入時自動做的調整。
+   *  資料：meta/editIndex（1 次讀取）；點案件才讀那個案件的 editLogs（1 次讀取）。 */
+  async function setEditsTab(box) {
+    const items = (await api('e_index')).items;
+    const groups = (await api('t_topics').catch(() => ({ groups: [] }))).groups || [];
+    // 動作分類（篩選用）
+    const KIND = { 隱藏: 'hide', 取消隱藏: 'hide', 改值: 'edit', 改文字: 'edit', 改內容: 'edit', '換 tag 顏色': 'edit',
+      刪除: 'del', 之後全刪: 'del', 刪除欄位: 'del', 刪列: 'del', 刪照片影片: 'del', 新增: 'add', 新增欄位: 'add', 填寫: 'add', 套用範本: 'add', 上傳: 'add', 選擇: 'set' };
+    const KINDS = [['', '全部'], ['hide', '隱藏'], ['edit', '改值'], ['del', '刪除'], ['add', '新增'], ['set', '設定']];
+    const parse = (s) => { const x = String(s).split('|'); return { a: x[0], k: x[1], l: x[2], v: x[3], n: Number(x[4]) || 0 }; };
+    const mainOf = (it) => { const e = Object.entries(it.ed || {}).sort((x, y) => y[1] - x[1]); return e.length && e[0][1] > 0 ? e[0][0] : it.by || ''; };
+    const secOf = (it) => Object.values(it.ed || {}).reduce((x, y) => x + (Number(y) || 0), 0);
+    const short = (e) => String(e || '').replace(/@.*/, '');
+    const mins = (sec) => Math.round(sec / 60);
+    const ORIG = { 0: '沒有原樣', 1: '部分', 2: '有' };
+    const rows = Object.entries(items).map(([id, it]) => Object.assign({ id, main: mainOf(it), sec: secOf(it), ch: (it.k || []).map(parse) }, it))
+      .sort((x, y) => (y.at || 0) - (x.at || 0));
+    const teachers = [...new Set(rows.map((r) => r.main).filter(Boolean))].sort();
+    const F = { from: '', to: '', who: '', grp: '', kind: '', open: '', caseOpen: '' };
+    const day = (v, end) => (v ? new Date(v + (end ? 'T23:59:59' : 'T00:00:00')).getTime() : 0);
+
+    const pick = () => rows.filter((r) => (!F.from || r.at >= day(F.from)) && (!F.to || r.at <= day(F.to, true))
+      && (!F.who || r.main === F.who) && (!F.grp || (r.groups || []).includes(F.grp)));
+    const changeOk = (c) => c.a !== '設定' || F.kind === 'set' ? (!F.kind || KIND[c.k] === F.kind) : false;
+    const count = (r) => r.ch.filter((c) => c.a !== '設定').reduce((x, c) => x + c.n, 0);
+
+    const draw = () => {
+      const list = pick(), withOrig = list.filter((r) => r.orig > 0);
+      // 1 改動統計：區塊 → 動作＋項目 → 幾個案件、改成什麼
+      const agg = new Map();
+      withOrig.forEach((r) => r.ch.filter(changeOk).forEach((c) => {
+        const key = c.a + '|' + c.k + '|' + c.l;
+        if (!agg.has(key)) agg.set(key, { a: c.a, k: c.k, l: c.l, cases: [], n: 0, vals: new Map() });
+        const g = agg.get(key);
+        g.cases.push({ id: r.id, title: r.title, v: c.v, n: c.n }); g.n += c.n;
+        if (c.v) g.vals.set(c.v, (g.vals.get(c.v) || 0) + 1);
+      }));
+      const areas = [];
+      [...agg.values()].forEach((g) => { let x = areas.find((y) => y.a === g.a); if (!x) areas.push(x = { a: g.a, list: [] }); x.list.push(g); });
+      const areaRank = (a) => (a === '設定' ? 3 : a === '題目' ? 2 : a.startsWith('前幾次') ? 1 : 0);
+      areas.sort((x, y) => areaRank(x.a) - areaRank(y.a));
+      areas.forEach((x) => x.list.sort((p, q) => q.cases.length - p.cases.length));
+      const pct = (n) => (withOrig.length ? Math.round((n / withOrig.length) * 100) : 0);
+      const statHtml = !withOrig.length ? `<div class="small muted">這段期間沒有可以比對的案件（要在這個功能上線後第一次存檔的案件，上架後才有）。</div>`
+        : areas.map((x) => `<div class="ed-area">${esc(x.a)}</div>` + x.list.map((g) => {
+          const key = g.a + '|' + g.k + '|' + g.l, on = F.open === key;
+          const vals = [...g.vals.entries()].sort((p, q) => q[1] - p[1]).slice(0, 4).map(([v, n]) => `${esc(v)} ${n} 案`).join('　');
+          const avg = g.cases.length && g.n > g.cases.length ? `平均 ${(g.n / g.cases.length).toFixed(1)}` : '';
+          const sub = [vals, avg].filter(Boolean).join('　');
+          return `<div class="ed-row${pct(g.cases.length) >= 80 ? ' hi' : ''}" data-open="${esc(key)}"><span>${esc(g.k)}${g.l ? ' ' + esc(g.l) : ''}</span><span class="muted">${g.cases.length} 案　${pct(g.cases.length)}%</span>
+            ${sub ? `<div class="ed-sub">${sub}</div>` : ''}
+            ${on ? `<div class="ed-cases">${g.cases.map((c) => `<a href="#/case/${esc(c.id)}" target="_blank">${esc(c.id)}</a> ${esc(c.title)}${c.v ? '　' + esc(c.v) : ''}${c.n > 1 ? '　' + c.n : ''}`).join('<br>')}</div>` : ''}</div>`;
+        }).join('')).join('');
+      // 2 講師狀況（主要講師＝實際編輯最久的人）
+      const tRows = teachers.map((w) => { const rs = list.filter((r) => r.main === w); return { w, rs }; }).filter((x) => x.rs.length);
+      const avg = (rs, f) => (rs.length ? rs.reduce((x, r) => x + f(r), 0) / rs.length : 0);
+      const teachHtml = !tRows.length ? '<div class="small muted">沒有資料</div>'
+        : `<table class="list"><thead><tr><th>講師</th><th>案件</th><th>平均實際編輯</th><th>平均改動</th><th>平均存檔</th></tr></thead><tbody>
+          ${tRows.map((x) => { const o = x.rs.filter((r) => r.orig > 0); return `<tr class="click" data-who="${esc(x.w)}"><td>${esc(short(x.w))}</td><td>${x.rs.length}</td><td>${mins(avg(x.rs, (r) => r.sec))} 分鐘</td>
+            <td>${o.length ? Math.round(avg(o, count)) + ' 處' : '-'}</td><td>${Math.round(avg(x.rs, (r) => r.saves || 0))} 次</td></tr>`; }).join('')}</tbody></table>`;
+      // 3 案件
+      const caseHtml = !list.length ? '<div class="small muted">沒有資料</div>'
+        : `<table class="list"><thead><tr><th>案件</th><th>主要講師</th><th>上架</th><th>實際編輯</th><th>改動</th><th>存檔</th><th>原樣</th></tr></thead><tbody>
+          ${list.map((r) => `<tr class="click" data-case="${esc(r.id)}"><td><b>${esc(r.id)}</b> ${esc(r.title)}${r.copyOf ? `<div class="small muted">複製自 ${esc(r.copyOf)}</div>` : ''}</td><td>${esc(short(r.main))}</td><td class="small">${esc(fmtDT(r.at))}</td>
+            <td>${mins(r.sec)} 分鐘</td><td>${r.orig > 0 ? count(r) + ' 處' : '-'}</td><td>${r.saves || 0} 次</td><td class="small">${ORIG[r.orig] || ''}</td></tr>
+            ${F.caseOpen === r.id ? `<tr><td colspan="7" id="ed_case"><span class="spin"></span></td></tr>` : ''}`).join('')}</tbody></table>`;
+
+      box.innerHTML = `<div class="card pad" style="display:flex;flex-direction:column;gap:14px">
+        <div class="small muted">講師從匯入到上架改了哪些地方、實際編輯多久（兩次動作間隔超過 5 分鐘不算）。只有管理員看得到。案件第一次存檔時記下匯入原樣，上架時比對；這個功能上線前就上架的案件沒有原樣。</div>
+        <div class="row" style="gap:8px">
+          <span class="small muted">上架期間</span><input type="date" id="ed_from" value="${esc(F.from)}" class="ed-in"><span class="small muted">到</span><input type="date" id="ed_to" value="${esc(F.to)}" class="ed-in">
+          <select id="ed_who" class="ed-in"><option value="">全部講師</option>${teachers.map((w) => `<option value="${esc(w)}" ${F.who === w ? 'selected' : ''}>${esc(short(w))}</option>`).join('')}</select>
+          <select id="ed_grp" class="ed-in"><option value="">全部組別</option>${groups.map((g) => `<option value="${esc(g.id)}" ${F.grp === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select>
+          <span class="spacer"></span><button class="btn sm" id="ed_csv1">匯出改動明細 CSV</button><button class="btn sm" id="ed_csv2">匯出案件 CSV</button>
+        </div>
+        <div class="small muted">${list.length} 個案件，其中 ${withOrig.length} 個有匯入原樣可以比對</div>
+        <h2>改動統計</h2>
+        <div class="row" style="gap:6px">${KINDS.map(([k, n]) => `<button class="btn sm ${F.kind === k ? 'brand' : 'ghost'}" data-kind="${k}">${n}</button>`).join('')}<span class="small muted">底色＝八成以上的案件都有，可以考慮匯入時自動做；點一列看是哪些案件</span></div>
+        <div>${statHtml}</div>
+        <h2>講師狀況</h2><div class="scroll-x">${teachHtml}</div>
+        <h2>案件</h2><div class="scroll-x">${caseHtml}</div></div>`;
+
+      const set = (k, v) => { F[k] = v; F.open = ''; F.caseOpen = ''; draw(); };
+      $('#ed_from').onchange = (e) => set('from', e.target.value);
+      $('#ed_to').onchange = (e) => set('to', e.target.value);
+      $('#ed_who').onchange = (e) => set('who', e.target.value);
+      $('#ed_grp').onchange = (e) => set('grp', e.target.value);
+      $$('[data-kind]', box).forEach((el) => el.addEventListener('click', () => set('kind', el.dataset.kind)));
+      $$('[data-open]', box).forEach((el) => el.addEventListener('click', (e) => { if (e.target.closest('a')) return; F.open = F.open === el.dataset.open ? '' : el.dataset.open; draw(); }));
+      $$('[data-who]', box).forEach((el) => el.addEventListener('click', () => set('who', el.dataset.who)));
+      $$('[data-case]', box).forEach((el) => el.addEventListener('click', () => { F.caseOpen = F.caseOpen === el.dataset.case ? '' : el.dataset.case; draw(); }));
+      if (F.caseOpen) caseDetail(F.caseOpen);
+      $('#ed_csv1').onclick = () => downloadCsv('改動明細.csv', [['案件', '標題', '主要講師', '上架時間', '區塊', '動作', '項目', '值', '數量']]
+        .concat(list.flatMap((r) => r.ch.map((c) => [r.id, r.title, short(r.main), fmtDT(r.at), c.a, c.k, c.l, c.v, c.n]))));
+      $('#ed_csv2').onclick = () => downloadCsv('改動紀錄_案件.csv', [['案件', '標題', '主要講師', '上架時間', '上架講師', '實際編輯（分）', '改動處數', '存檔次數', '原樣', '複製自', '各講師實際編輯（分）']]
+        .concat(list.map((r) => [r.id, r.title, short(r.main), fmtDT(r.at), short(r.by), mins(r.sec), r.orig > 0 ? count(r) : '', r.saves || 0, ORIG[r.orig] || '', r.copyOf || '',
+          Object.entries(r.ed || {}).map(([w, x]) => short(w) + ' ' + mins(x)).join('、')])));
+    };
+
+    // 一個案件的改動摘要（點了才讀 editLogs，1 次讀取）
+    const caseDetail = async (id) => {
+      const el = $('#ed_case');
+      let log;
+      try { log = (await api('e_get', { caseId: id })).log; } catch (e) { if (el) el.innerHTML = `<span class="small muted">${esc(e.message)}</span>`; return; }
+      if (!$('#ed_case')) return;
+      const by = new Map();
+      (log.changes || []).forEach((c) => { if (!by.has(c.a)) by.set(c.a, []); by.get(c.a).push(c); });
+      const times = [['匯入', log.importAt], ['第一次編輯', log.firstEditAt], ['上架', log.approvedAt]].filter((x) => x[1]).map(([n, v]) => `${n} ${fmtDT(v)}`).join('　');
+      const eds = Object.entries(log.editSec || {}).map(([w, x]) => `${short(w)} ${mins(x)} 分鐘`).join('、');
+      $('#ed_case').innerHTML = `<div class="small" style="display:flex;flex-direction:column;gap:6px">
+        <div class="muted">${esc(times)}${eds ? '　實際編輯：' + esc(eds) : ''}${log.origRev ? '　（原樣是第 ' + log.origRev + ' 次存檔後的內容，之前的改動沒有算到）' : ''}</div>
+        ${!log.hasOrig ? '<div class="muted">沒有匯入原樣，無法比對改動</div>' : [...by.entries()].map(([a, cs]) => `<div><b>${esc(a)}</b>　${cs.map((c) => esc(c.k + (c.l ? ' ' + c.l : '') + (c.n > 1 ? ' ' + c.n : '') + (c.v ? '（' + c.v + '）' : ''))).join('、')}</div>`).join('')}
+        <div><a href="#/case/${esc(id)}" target="_blank">打開案件</a></div></div>`;
+    };
+    draw();
   }
 
   async function setResetTab(box) {

@@ -32,6 +32,10 @@
   let drcRoom = 'buyer';
   let lbScale = 1;
   let dirty = false, saving = false, saveTimer = null, saveErr = '';
+  // 改動紀錄（2026-12-10）：orig＝打開時的內容（還沒存過匯入原樣才有，第一次存檔送出）；
+  // sec＝這次還沒送出的實際編輯秒數；last＝上一次動作的時間（兩次動作間隔超過 5 分鐘當作離開，不算）
+  let ED = null;
+  const ED_GAP = 5 * 60000;
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
   function esc(s) {
@@ -235,6 +239,7 @@
       tx: Object.assign({ state: '', missed: [] }, d.tx),
       updatedAt: d.updatedAt, updatedBy: d.updatedBy, approvedBy: d.approvedBy, groups: d.groups || [], topics: d.topics || [], tags: d.tags || [] };
     C = d.case;
+    ED = { orig: d.hasOrig || d.status === 'approved' ? null : clone(d.case), editSec: d.editSec || {}, editFirst: d.editFirst || 0, sec: 0, last: Date.now() };
     C.meta = Object.assign({ usage: 'practice', twOnly: true, mask: { id: true, account: true } }, C.meta || {});
     delete C.meta.timeLimit;       // 作答時間改在組卷發佈時依整場設定（舊案件的欄位存檔時拿掉）
     C.meta.mask = Object.assign({ id: true, account: true }, C.meta.mask);
@@ -698,6 +703,11 @@
   // ───────── 儲存：改了就排程，停 1.2 秒後送出；同時只送一次 ─────────
   function saveCase() {
     if (!canMod()) return;
+    if (ED) {                          // 實際編輯時間：和上一次動作間隔 5 分鐘內才算
+      const t = Date.now();
+      if (t - ED.last <= ED_GAP) ED.sec += (t - ED.last) / 1000;
+      ED.last = t;
+    }
     const now = histSnap();
     if (now !== HIST.last) {
       HIST.undo.push(HIST.last);
@@ -717,9 +727,12 @@
     renderBar();
     const caseId = CUR.caseId;
     try {
-      const r = await X.api('c_save', { caseId, rev: CUR.rev, title: CUR.title, case: MAIN });
+      const add = ED ? Math.round(ED.sec) : 0;
+      const r = await X.api('c_save', { caseId, rev: CUR.rev, status: CUR.status, title: CUR.title, case: MAIN,
+        editSec: ED ? ED.editSec : {}, addSec: add, editFirst: ED ? ED.editFirst : 0, orig: ED ? ED.orig : null });
       if (!CUR || CUR.caseId !== caseId) return true;
       CUR.rev = r.rev; CUR.updatedAt = Date.now(); CUR.pctFixed = false;
+      if (ED) { ED.sec = Math.max(0, ED.sec - add); ED.editSec = r.editSec || ED.editSec; ED.editFirst = r.editFirst || ED.editFirst; if (r.hasOrig) ED.orig = null; }
       if (r.demoted) X.toast('案件內容不符合上架條件，已移到未上架', 5000);
       CUR.status = r.status; CUR.tx.state = r.txState || '';
       if (!$('#cqSettings').contains(document.activeElement)) renderSettings();

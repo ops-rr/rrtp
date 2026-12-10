@@ -113,7 +113,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-09a';
+const VERSION = 'V2-2026-12-10a';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -2213,6 +2213,18 @@ Object.assign(ACTIONS, M7);
 // ═════════════════════════════════════════════════════════════
 const IMG_CHUNK = 900000;          // 圖片每段字元數（Firestore 單一文件上限 1MB）
 const CASE_PRIVATE = ['rid', 'accounts'];
+/** 存檔前整理案件內容：Return ID、帳號只存在 private；英文另存在 tx 欄位（排程寫），不放 body */
+function caseClean(x) {
+  const c = JSON.parse(JSON.stringify(x || {}));
+  const meta = c.meta || (c.meta = {});
+  CASE_PRIVATE.forEach((k) => delete meta[k]);
+  (c.prev || []).forEach((p) => delete p.rid);
+  if (c.i18n) delete c.i18n.tx;
+  return c;
+}
+// 案件清單（meta/v3CaseIndex）上次寫入的內容與時間（2026-12-10）：只記這次打開網頁之後寫的，重新整理就重來
+const IDX_LAST = {};
+const IDX_EVERY = 10 * 60000;
 const caseReqOut = (r) => ({ requestId: r.id, returnId: r.returnId || '', prevIds: r.prevIds || [], note: r.note || '', status: r.status || 'queued',
   cutoffAt: r.cutoffAt || null, noCutoff: !!r.noCutoff,
   reason: r.reason || '', caseId: r.caseId || '', requestedBy: r.requestedBy || '', requestedAt: r.requestedAt || 0, updatedAt: r.updatedAt || 0 });
@@ -2402,38 +2414,63 @@ const CASES = {
         mt: Object.fromEntries(Object.entries(mt).filter(([k]) => tch.has(k))), edit: txEditMap(d), un: txUnOf(body, d) },
       notes: d.importNotes || [], requestId: d.requestId || '', createdAt: d.createdAt || 0, updatedAt: d.updatedAt || 0, updatedBy: d.updatedBy || '',
       approvedBy: d.approvedBy || '', copyOf: d.copyOf || '', case: body, private: priv || {}, canEdit: m.role === 'tw', canDelete: !!m.can.case,
+      // 改動紀錄（2026-12-10）：有沒有存過匯入原樣、每位講師的實際編輯秒數、第一次編輯時間（存檔時要帶回來）
+      hasOrig: !!d.origAt, editSec: d.editSec || {}, editFirst: d.editFirst || 0,
       groups: await loadGroups(), topics: (await S.list('topics')).map(topicOut).filter((x) => x.usage.includes('case')), tags: (await S.list('tags')).map(tagOut) };
   },
 
-  /** 儲存（TW 講師）：rev 不同代表別人改過，不覆蓋；已上架的案件要先下架才能改 */
+  /** 儲存（TW 講師）：rev 不同代表別人改過，不覆蓋；已上架的案件要先下架才能改
+   *  2026-12-10 省讀寫：
+   *  - 存檔不再先讀案件（每次省 1 次讀取）。rev 只能 +1、已上架不能被存檔改回未上架，改由 firestore.rules 檢查，
+   *    被擋下來（permission-denied）就是別人剛改過或已經上架。
+   *  - 案件清單（meta/v3CaseIndex）只在清單上看得到的欄位變了、或距離上次寫入超過 10 分鐘才更新（每次省 1 次寫入）。
+   *  改動紀錄（2026-12-10，只有管理員看得到）：
+   *  - 第一次存檔時，把打開時的內容（＝匯入原樣，複製的案件＝複製當下）存到 editOrig/{caseId}，之後上架時比對。
+   *  - 講師實際編輯的秒數（cases.js 算，兩次動作間隔超過 5 分鐘不算）跟著存檔寫進案件的 editSec，不另外寫。 */
   c_save: async (b) => {
     const m = await needTW();
     const path = 'v3cases/' + b.caseId;
-    const cur = await S.get(path) || fail('找不到案件 / Case not found');
     // 2026-11-23 Chris：已上架的案件不能直接改，要先「下架修改」（避免改到一半被拿去組卷）
-    if (cur.status === 'approved') fail('已上架的案件不能直接修改，請先按「下架修改」 / Unlist the case before editing');
-    if ((cur.rev || 0) !== (b.rev || 0)) fail(`${cur.updatedBy || '別的講師'} 剛修改過這個案件，請重新整理後再改 / Someone else just saved this case. Reload first.`);
-    const c = JSON.parse(JSON.stringify(b.case || {}));
-    const meta = c.meta || (c.meta = {});
-    CASE_PRIVATE.forEach((k) => delete meta[k]);      // Return ID、帳號只存在 private
-    (c.prev || []).forEach((p) => delete p.rid);
-    if (c.i18n) delete c.i18n.tx;                      // 英文另存在 tx 欄位（排程寫），不放 body
+    if (b.status === 'approved') fail('已上架的案件不能直接修改，請先按「下架修改」 / Unlist the case before editing');
+    const c = caseClean(b.case);
+    const meta = c.meta;
     const title = String(b.title || '').trim().slice(0, 120);
     const chk = caseCheck(c, title);
-    const status = cur.status === 'approved' && chk.errors.length ? 'pending' : (cur.status || 'pending');
-    const t = now(), rev = (cur.rev || 0) + 1, body = JSON.stringify(c);
+    const status = 'pending';                          // 已上架的不能存檔，所以存檔後一定是未上架
+    const t = now(), rev = (b.rev || 0) + 1, body = JSON.stringify(c);
     if (body.length > 950000) fail('案件內容太大，無法儲存（請刪掉部分訊息或欄位） / Case is too large');
     const st = caseStats(c), txState = txNext(meta, status);       // 核准後又修改：TW＋BPO 的案件重新排翻譯
-    await S.batch([
-      { op: 'update', path, data: { body, title, status, rev, txState, updatedAt: t, updatedBy: m.email } },
-      { op: 'update', path: 'meta/v3CaseIndex', data: { ['items.' + b.caseId + '.title']: title, ['items.' + b.caseId + '.status']: status, ['items.' + b.caseId + '.tx']: txState,
-        ['items.' + b.caseId + '.usage']: meta.usage || 'practice', ['items.' + b.caseId + '.twOnly']: meta.twOnly !== false,
-        ['items.' + b.caseId + '.questions']: st.questions, ['items.' + b.caseId + '.points']: st.points,
-        ['items.' + b.caseId + '.groups']: meta.groups || [], ['items.' + b.caseId + '.topics']: meta.topics || [], ['items.' + b.caseId + '.tags']: meta.tags || [],
-        ['items.' + b.caseId + '.sops']: caseSopFlows(c),
-        ['items.' + b.caseId + '.updatedAt']: t, ['items.' + b.caseId + '.updatedBy']: m.email } },
-    ]);
-    return { rev, status, txState, check: chk, demoted: status !== (cur.status || 'pending') };
+    const data = { body, title, status, rev, txState, updatedAt: t, updatedBy: m.email };
+    // 改動紀錄：實際編輯秒數（每位講師分開記）、第一次編輯時間
+    const editSec = Object.assign({}, b.editSec);
+    if (Number(b.addSec) > 0) { editSec[m.email] = Math.round((Number(editSec[m.email]) || 0) + Number(b.addSec)); data.editSec = editSec; }
+    if (!b.editFirst) data.editFirst = t;
+    // 改動紀錄：匯入原樣。先單獨寫，失敗（例如規則還沒發布）不影響存檔，下次存檔再試
+    if (b.orig) {
+      try {
+        await S.set('editOrig/' + b.caseId, { body: JSON.stringify(caseClean(b.orig)), rev: b.rev || 0, at: t, by: m.email });
+        data.origAt = t;
+      } catch (e) { console.warn('editOrig', e); }
+    }
+    const ops = [{ op: 'update', path, data }];
+    // 案件清單：只有清單上看得到的欄位變了、或超過 10 分鐘才寫（清單的「最後修改」時間最多慢 10 分鐘）
+    const row = { title, status, tx: txState, usage: meta.usage || 'practice', twOnly: meta.twOnly !== false, questions: st.questions, points: st.points,
+      groups: meta.groups || [], topics: meta.topics || [], tags: meta.tags || [], sops: caseSopFlows(c), updatedBy: m.email };
+    const sig = JSON.stringify(row), last = IDX_LAST[b.caseId];
+    const idx = !last || last.sig !== sig || t - last.at > IDX_EVERY;
+    if (idx) {
+      const up = {};
+      Object.keys(row).forEach((k) => { up['items.' + b.caseId + '.' + k] = row[k]; });
+      up['items.' + b.caseId + '.updatedAt'] = t;
+      ops.push({ op: 'update', path: 'meta/v3CaseIndex', data: up });
+    }
+    try { await S.batch(ops); }
+    catch (e) {
+      if (/permission-denied/.test(String(e && e.code))) fail('這個案件剛被別的講師修改，或已經上架，請重新整理後再改 / Someone else just saved or listed this case. Reload first.');
+      throw e;
+    }
+    if (idx) IDX_LAST[b.caseId] = { sig, at: t };
+    return { rev, status, txState, check: chk, demoted: false, editSec, editFirst: data.editFirst || b.editFirst, hasOrig: !!(data.origAt || !b.orig) };
   },
 
   c_approve: async (b) => {
@@ -2449,6 +2486,9 @@ const CASES = {
       { op: 'update', path: 'meta/v3CaseIndex', data: { ['items.' + b.caseId + '.status']: 'approved', ['items.' + b.caseId + '.approvedBy']: m.email,
         ['items.' + b.caseId + '.tx']: txState, ['items.' + b.caseId + '.txUn']: txUn, ['items.' + b.caseId + '.updatedAt']: t } },
     ]);
+    delete IDX_LAST[b.caseId];
+    // 改動紀錄（2026-12-10）：和匯入原樣比對，存到 editLogs（只有管理員讀得到）。失敗不影響上架
+    try { await editLogSave(b.caseId, cur, body, m.email, t); } catch (e) { console.warn('editLog', e); }
     return { status: 'approved', txState, txUn };
   },
   /**
@@ -2483,6 +2523,7 @@ const CASES = {
       { op: 'update', path: 'meta/v3CaseIndex', data: { ['items.' + b.caseId + '.status']: 'pending', ['items.' + b.caseId + '.approvedBy']: '', ['items.' + b.caseId + '.tx']: tx,
         ['items.' + b.caseId + '.updatedAt']: t } },
     ]);
+    delete IDX_LAST[b.caseId];
     return { status: 'pending', txState: tx };
   },
 
@@ -2577,6 +2618,8 @@ const CASES = {
     ops.push({ op: 'del', path: 'v3cases/' + id + '/private/raw' }, { op: 'del', path: 'v3cases/' + id },
       { op: 'update', path: 'meta/v3CaseIndex', data: { ['items.' + id]: S.deleteField() } });
     await S.batch(ops);
+    // 改動紀錄（2026-12-10）：匯入原樣跟著刪；已上架過的改動摘要（editLogs）保留給統計用
+    await S.del('editOrig/' + id).catch(() => {});
     return { caseId: id };
   },
 
@@ -2708,6 +2751,169 @@ const CASES = {
   },
 };
 Object.assign(ACTIONS, CASES);
+
+// ═════════════════════════════════════════════════════════════
+// 改動紀錄（2026-12-10，Chris）：講師從匯入到上架改了哪些地方、實際編輯多久。只有管理員看得到，用來找能在匯入時自動做的調整
+//   editOrig/{caseId}   匯入原樣（第一次存檔時存；複製的案件＝複製當下）。講師讀寫，上架時比對用
+//   editLogs/{caseId}   上架時的改動摘要（每次上架覆蓋；案件刪了也保留）。只有管理員讀
+//   meta/editIndex      統計用的清單（items.Cxxx），一次讀完。只有管理員讀
+// 每一筆改動：{ a: 區塊, k: 動作, l: 項目, v: 改成什麼／從哪裡開始, n: 數量 }
+// ═════════════════════════════════════════════════════════════
+const ED_FROM = { buyer: '買家', seller: '賣家', system: '系統', shopee: '蝦皮', agent: '專員' };
+const ED_MOD = { note: '情境說明', image: '補充資訊', mc: '選擇題', short: '簡答題', sop: 'SOP 路徑' };
+const ED_SHORT = 40;          // 改值超過這個長度就不記內容，只記「（文字）」
+
+/** 照片影片的數量：任何 type 是 image／video／file 的物件都算一個 */
+function edMedia(x) {
+  if (Array.isArray(x)) return x.reduce((s, y) => s + edMedia(y), 0);
+  if (!x || typeof x !== 'object') return 0;
+  const self = ['image', 'video', 'file'].includes(x.type) ? 1 : 0;
+  return self + Object.values(x).reduce((s, y) => s + edMedia(y), 0);
+}
+/** 比對文字用：拿掉照片影片（照片另外算） */
+const edText = (x) => JSON.stringify(x === undefined ? null : x, (k, v) => (k === 'media' ? undefined : v));
+/** 表格列比對用：隱藏 QC 判決另外算，不算成「改內容」 */
+const edRowText = (x) => JSON.stringify(x === undefined ? null : x, (k, v) => (k === 'media' || k === 'hidden' ? undefined : v));
+
+/** 欄位（General Info 等）：用「欄位名稱＋第幾個同名欄位」對起來 */
+function edFields(area, of, cf, add) {
+  const keyed = (list) => {
+    const seen = {}, out = new Map();
+    (list || []).forEach((fd) => { const k = fd.k || ''; seen[k] = (seen[k] || 0) + 1; out.set(k + '#' + seen[k], fd); });
+    return out;
+  };
+  const om = keyed(of), cm = keyed(cf);
+  om.forEach((x, key) => { if (!cm.has(key)) add(area, '刪除欄位', x.k, 1); });
+  cm.forEach((y, key) => {
+    const x = om.get(key);
+    if (!x) { add(area, '新增欄位', y.k, 1); return; }
+    if (!!x.hidden !== !!y.hidden) add(area, y.hidden ? '隱藏' : '取消隱藏', y.k, 1);
+    if (edText([x.v, x.lines, x.tags]) !== edText([y.v, y.lines, y.tags])) {
+      const plain = typeof x.v === 'string' && typeof y.v === 'string' && x.v.length <= ED_SHORT && y.v.length <= ED_SHORT && !CASE_FREE_TEXT.has(y.k);
+      add(area, '改值', y.k, 1, plain ? `${x.v || '（空白）'} → ${y.v || '（空白）'}` : '（文字）');
+    }
+    add(area, '刪照片影片', y.k, edMedia(x) - edMedia(y));
+    if (edText(x.tagColors || []) !== edText(y.tagColors || [])) add(area, '換 tag 顏色', y.k, 1);
+  });
+}
+
+/** 表格、卡片、Timeline：一列一列比（同樣內容的列算對得上） */
+function edRows(area, label, orows, crows, add) {
+  orows = orows || []; crows = crows || [];
+  const left = new Map();
+  orows.forEach((r) => { const s = edRowText(r); left.set(s, (left.get(s) || 0) + 1); });
+  let changed = 0;
+  crows.forEach((r) => { const s = edRowText(r); if (left.get(s)) left.set(s, left.get(s) - 1); else changed++; });
+  add(area, '刪列', label, orows.length - crows.length);
+  add(area, '改內容', label, Math.min(changed, crows.length));
+  add(area, '刪照片影片', label, edMedia(orows) - edMedia(crows));
+}
+
+/** 訊息類（Operation History、Chat History、DRC）：用時間＋發話者對起來；連續刪到最後算「之後全刪」 */
+function edMsgs(area, ol, cl, sigOf, textOf, nameOf, editKind, add) {
+  ol = ol || []; cl = cl || [];
+  const pool = new Map();
+  cl.forEach((m, i) => { const s = sigOf(m); if (!pool.has(s)) pool.set(s, []); pool.get(s).push(i); });
+  const gone = [], pairs = [];
+  ol.forEach((m, i) => { const q = pool.get(sigOf(m)); if (q && q.length) pairs.push([m, cl[q.shift()]]); else gone.push(i); });
+  // 從最後一則往回連續被刪掉的＝講師用「之後全刪」設定判斷時點
+  let tail = 0;
+  while (tail < gone.length && gone[gone.length - 1 - tail] === ol.length - 1 - tail) tail++;
+  if (tail) add(area, '之後全刪', '', tail, nameOf(ol[ol.length - tail]));
+  const mid = gone.slice(0, gone.length - tail);
+  if (mid.length) add(area, '刪除', '', mid.length, [...new Set(mid.map((i) => nameOf(ol[i])))].slice(0, 3).join('、'));
+  add(area, '刪照片影片', '', gone.reduce((s, i) => s + edMedia(ol[i]), 0) + pairs.reduce((s, [x, y]) => s + Math.max(0, edMedia(x) - edMedia(y)), 0));
+  const edited = pairs.filter(([x, y]) => textOf(x) !== textOf(y));
+  add(area, editKind, '', edited.length, [...new Set(edited.map(([, y]) => nameOf(y)))].slice(0, 3).join('、'));
+  const hid = pairs.filter(([x, y]) => !x.hidden && y.hidden), shown = pairs.filter(([x, y]) => x.hidden && !y.hidden);
+  add(area, '隱藏', '', hid.length, [...new Set(hid.map(([, y]) => nameOf(y)))].slice(0, 3).join('、'));
+  add(area, '取消隱藏', '', shown.length, [...new Set(shown.map(([, y]) => nameOf(y)))].slice(0, 3).join('、'));
+}
+
+/** 一次申退（本次或前幾次）的 DMS 畫面 */
+function edPart(pre, o, c, add) {
+  const ob = new Map();
+  (o.blocks || []).forEach((b) => ob.set(b.id || b.title, b));
+  (c.blocks || []).forEach((b) => {
+    const x = ob.get(b.id || b.title) || {}, area = pre + (b.title || b.id || '區塊');
+    edFields(area, x.fields, b.fields, add);
+    if (x.timeline || b.timeline) edRows(area, 'Timeline', x.timeline, b.timeline, add);
+    (b.tables || []).forEach((tb, i) => {
+      const xt = (x.tables || [])[i] || {};
+      edRows(area, tb.title || '表格', xt.rows, tb.rows, add);
+      const qcHid = (rows) => (rows || []).reduce((s, r) => s + r.filter((cell) => cell && cell.qc && cell.qc.hidden).length, 0);
+      add(area, '隱藏', 'QC 判決', qcHid(tb.rows) - qcHid(xt.rows));
+    });
+    (b.cards || []).forEach((cd, i) => edRows(area, cd.title || '卡片', ((x.cards || [])[i] || {}).rows, cd.rows, add));
+  });
+  const opName = (n) => (n ? n.action || '' : '');
+  edMsgs(pre + 'Operation History', o.ops, c.ops, (n) => n.time + '|' + n.action, (n) => edText(n.kv), opName, '改內容', add);
+  const msgSig = (m) => [m.from, m.time, m.type, m.src || m.url || ''].join('|');
+  const who = (m) => (m ? ED_FROM[m.from] || m.from || '' : '');
+  edMsgs(pre + 'Chat History', o.chat, c.chat, msgSig, (m) => m.text || '', who, '改文字', add);
+  const od = o.drc || {}, cd = c.drc || {};
+  edMsgs(pre + 'DRC 買家', od.buyer, cd.buyer, msgSig, (m) => m.text || '', who, '改文字', add);
+  edMsgs(pre + 'DRC 賣家', od.seller, cd.seller, msgSig, (m) => m.text || '', who, '改文字', add);
+}
+
+/** 匯入原樣 o 和上架版本 c 的差異：一筆一種改動 */
+function caseDiff(o, c) {
+  const out = [];
+  const add = (a, k, l, n, v) => { if (n > 0) out.push({ a, k, l: String(l || ''), v: String(v || ''), n }); };
+  edPart('', o, c, add);
+  (c.prev || []).forEach((p, i) => edPart(`前幾次申退 ${i + 1}・`, (o.prev || [])[i] || {}, p, add));
+  // 題目（匯入時只有一個空白的情境說明）
+  const cm = c.modules || [], om = o.modules || [];
+  const cnt = (list, f) => list.filter(f).length;
+  Object.keys(ED_MOD).filter((tp) => tp !== 'note').forEach((tp) => add('題目', '新增', ED_MOD[tp], cnt(cm, (x) => x.type === tp) - cnt(om, (x) => x.type === tp)));
+  add('題目', '填寫', '情境說明', cnt(cm, (x) => x.type === 'note' && String(x.text || '').trim()) - cnt(om, (x) => x.type === 'note' && String(x.text || '').trim()));
+  add('題目', '套用範本', '題目範本', cnt(cm, (x) => x.qTpl));
+  add('題目', '上傳', '補充資訊圖片', cm.reduce((s, x) => s + (x.type === 'image' ? (x.images || []).length : 0), 0));
+  // 設定（不算改動，統計時看大家都選什麼）
+  const meta = c.meta || {}, mask = meta.mask || {};
+  add('設定', '選擇', '用途', 1, meta.usage === 'exam' ? '考試' : '練習');
+  add('設定', '選擇', '使用對象', 1, meta.twOnly !== false ? '只限 TW' : 'TW＋BPO');
+  add('設定', '選擇', '遮蔽編號', 1, mask.id !== false ? '遮蔽' : '不遮蔽');
+  add('設定', '選擇', '遮蔽帳號', 1, mask.account !== false ? '遮蔽' : '不遮蔽');
+  return out;
+}
+// 統計清單裡一筆改動寫成一行字（Firestore 不能存陣列裡的陣列）：區塊|動作|項目|值|數量
+const edKey = (x) => [x.a, x.k, x.l, x.v].map((s) => String(s).replace(/\|/g, '／')).join('|') + '|' + x.n;
+
+/** 上架時：讀匯入原樣（1 次讀取），寫改動摘要＋統計清單（2 次寫入） */
+async function editLogSave(id, cur, body, email, t) {
+  const o = await S.get('editOrig/' + id).catch(() => null);
+  let orig = null;
+  try { orig = o ? JSON.parse(o.body || '{}') : null; } catch (_) { orig = null; }
+  const changes = orig ? caseDiff(orig, body) : [];
+  const meta = body.meta || {};
+  const editSec = cur.editSec || {};
+  const saves = Math.max(0, (cur.rev || 0) - (o ? o.rev || 0 : 0));
+  const log = { caseId: id, title: cur.title || '', approvedBy: email, approvedAt: t, importAt: cur.createdAt || 0, firstEditAt: cur.editFirst || 0,
+    editSec, saves, hasOrig: !!orig, origRev: o ? o.rev || 0 : 0, copyOf: cur.copyOf || '', groups: meta.groups || [], topics: meta.topics || [], changes };
+  // 原樣不是從匯入開始（這個功能上線前就改過）：origRev > 0，統計時標「部分」
+  const row = { title: cur.title || '', at: t, by: email, ed: editSec, saves, orig: !orig ? 0 : log.origRev ? 1 : 2, copyOf: cur.copyOf || '',
+    groups: meta.groups || [], k: changes.map(edKey) };
+  await S.batch([
+    { op: 'set', path: 'editLogs/' + id, data: log },
+    { op: 'set', path: 'meta/editIndex', merge: true, data: { items: { [id]: row } } },
+  ]);
+}
+
+const EDITS = {
+  /** 改動紀錄清單（管理員）：1 次讀取 */
+  e_index: async () => {
+    await needAdmin();
+    const d = await S.get('meta/editIndex');
+    return { items: (d && d.items) || {} };
+  },
+  /** 一個案件的改動摘要（管理員）：1 次讀取 */
+  e_get: async (b) => {
+    await needAdmin();
+    return { log: await S.get('editLogs/' + String(b.caseId || '')) || fail('這個案件還沒有改動紀錄 / No edit log') };
+  },
+};
+Object.assign(ACTIONS, EDITS);
 
 // ═════════════════════════════════════════════════════════════
 // V3：DMS 考題測驗 — v3sessions/{X001}

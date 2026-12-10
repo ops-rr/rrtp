@@ -456,3 +456,13 @@ table.list.xc-t td { vertical-align: top; }
 .xc-std { white-space: pre-wrap; color: var(--ink); max-height: 160px; overflow: auto; }
 .xc-t td.xc-cid, .xc-t td.xc-case { background: #fff; border-right: 1px solid var(--line); }
 .xc-t td.xc-no { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* 管理 → 改動紀錄（2026-12-10）：ed- 前綴，避免和其他頁撞名 */
+.ed-in { height: 34px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 10px; background: #fff; }
+.ed-area { font-weight: 500; margin: 14px 0 2px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.ed-area:first-child { margin-top: 0; }
+.ed-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 7px 8px; border-bottom: 1px solid var(--line); font-size: 14px; cursor: pointer; }
+.ed-row:hover { background: #FBFAF8; }
+.ed-row.hi { background: var(--warn-bg); }
+.ed-sub { grid-column: 1 / 3; font-size: 13px; color: var(--muted); }
+.ed-cases { grid-column: 1 / 3; font-size: 13px; line-height: 1.8; padding: 4px 0 2px 12px; cursor: default; }
