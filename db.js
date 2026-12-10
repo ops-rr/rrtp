@@ -113,7 +113,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-10a';
+const VERSION = 'V2-2026-12-10b';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -2444,11 +2444,13 @@ const CASES = {
     // 改動紀錄：實際編輯秒數（每位講師分開記）、第一次編輯時間
     const editSec = Object.assign({}, b.editSec);
     if (Number(b.addSec) > 0) { editSec[m.email] = Math.round((Number(editSec[m.email]) || 0) + Number(b.addSec)); data.editSec = editSec; }
-    if (!b.editFirst) data.editFirst = t;
-    // 改動紀錄：匯入原樣。先單獨寫，失敗（例如規則還沒發布）不影響存檔，下次存檔再試
+    // 2026-12-10b：第一次記錄時也記下當時的版本號（editRev0），存檔次數＝上架時版本號－起點，不會把這個功能上線前的存檔算進去
+    if (!b.editFirst) { data.editFirst = t; data.editRev0 = b.rev || 0; }
+    // 改動紀錄：原樣（kind：import 匯入／copy 複製／relist 下架後／partial 這個功能上線前就改過）。
+    // 先單獨寫，失敗（例如規則還沒發布）不影響存檔，下次存檔再試
     if (b.orig) {
       try {
-        await S.set('editOrig/' + b.caseId, { body: JSON.stringify(caseClean(b.orig)), rev: b.rev || 0, at: t, by: m.email });
+        await S.set('editOrig/' + b.caseId, { body: JSON.stringify(caseClean(b.orig)), rev: b.rev || 0, kind: b.origKind || 'import', at: t, by: m.email });
         data.origAt = t;
       } catch (e) { console.warn('editOrig', e); }
     }
@@ -2481,15 +2483,18 @@ const CASES = {
     const body = JSON.parse(cur.body || '{}'), chk = caseCheck(body, cur.title);
     if (chk.errors.length) fail('還不能上架：' + chk.errors.join('；'));
     const t = now(), txState = txOnList(body, cur), txUn = txUnOf(body, cur);
+    // 改動紀錄（2026-12-10b）：最後一個動作到按上架之間的實際編輯秒數，跟上架一起寫
+    const addSec = Math.round(Number(b.addSec) || 0), editSec = Object.assign({}, cur.editSec);
+    if (addSec > 0) editSec[m.email] = (Number(editSec[m.email]) || 0) + addSec;
     await S.batch([
-      { op: 'update', path, data: { status: 'approved', approvedBy: m.email, approvedAt: t, updatedAt: t, txState } },
+      { op: 'update', path, data: Object.assign({ status: 'approved', approvedBy: m.email, approvedAt: t, updatedAt: t, txState }, addSec > 0 ? { editSec } : {}) },
       { op: 'update', path: 'meta/v3CaseIndex', data: { ['items.' + b.caseId + '.status']: 'approved', ['items.' + b.caseId + '.approvedBy']: m.email,
         ['items.' + b.caseId + '.tx']: txState, ['items.' + b.caseId + '.txUn']: txUn, ['items.' + b.caseId + '.updatedAt']: t } },
     ]);
     delete IDX_LAST[b.caseId];
     // 改動紀錄（2026-12-10）：和匯入原樣比對，存到 editLogs（只有管理員讀得到）。失敗不影響上架
-    try { await editLogSave(b.caseId, cur, body, m.email, t); } catch (e) { console.warn('editLog', e); }
-    return { status: 'approved', txState, txUn };
+    try { await editLogSave(b.caseId, Object.assign({}, cur, { editSec }), body, m.email, t); } catch (e) { console.warn('editLog', e); }
+    return { status: 'approved', txState, txUn, editSec };
   },
   /**
    * SOP 調整檢查：「改用新版」（2026-11-27）。講師端用新版重走過標準路線、確認路線相同才會呼叫；
@@ -2888,11 +2893,14 @@ async function editLogSave(id, cur, body, email, t) {
   const changes = orig ? caseDiff(orig, body) : [];
   const meta = body.meta || {};
   const editSec = cur.editSec || {};
-  const saves = Math.max(0, (cur.rev || 0) - (o ? o.rev || 0 : 0));
+  // 存檔次數的起點（2026-12-10b）：有原樣＝存原樣時的版本號；沒有原樣＝第一次記錄編輯時的版本號；都沒有＝不知道（null，畫面顯示 -）
+  const base = o ? o.rev || 0 : cur.editRev0 != null ? cur.editRev0 : null;
+  const saves = base == null ? null : Math.max(0, (cur.rev || 0) - base);
+  // 原樣的種類：import 匯入／copy 複製／relist 下架後／partial 這個功能上線前就改過；12-10a 存的原樣沒有 kind，用版本號判斷
+  const kind = !orig ? '' : o.kind || (o.rev ? 'partial' : cur.copyOf ? 'copy' : 'import');
   const log = { caseId: id, title: cur.title || '', approvedBy: email, approvedAt: t, importAt: cur.createdAt || 0, firstEditAt: cur.editFirst || 0,
-    editSec, saves, hasOrig: !!orig, origRev: o ? o.rev || 0 : 0, copyOf: cur.copyOf || '', groups: meta.groups || [], topics: meta.topics || [], changes };
-  // 原樣不是從匯入開始（這個功能上線前就改過）：origRev > 0，統計時標「部分」
-  const row = { title: cur.title || '', at: t, by: email, ed: editSec, saves, orig: !orig ? 0 : log.origRev ? 1 : 2, copyOf: cur.copyOf || '',
+    editSec, saves, hasOrig: !!orig, origKind: kind, origRev: o ? o.rev || 0 : 0, copyOf: cur.copyOf || '', groups: meta.groups || [], topics: meta.topics || [], changes };
+  const row = { title: cur.title || '', at: t, by: email, ed: editSec, saves, ok: kind || 'none', copyOf: cur.copyOf || '',
     groups: meta.groups || [], k: changes.map(edKey) };
   await S.batch([
     { op: 'set', path: 'editLogs/' + id, data: log },

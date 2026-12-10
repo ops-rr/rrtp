@@ -3518,20 +3518,26 @@
     const secOf = (it) => Object.values(it.ed || {}).reduce((x, y) => x + (Number(y) || 0), 0);
     const short = (e) => String(e || '').replace(/@.*/, '');
     const mins = (sec) => Math.round(sec / 60);
-    const ORIG = { 0: '沒有原樣', 1: '部分', 2: '有' };
-    const rows = Object.entries(items).map(([id, it]) => Object.assign({ id, main: mainOf(it), sec: secOf(it), ch: (it.k || []).map(parse) }, it))
-      .sort((x, y) => (y.at || 0) - (x.at || 0));
+    // 原樣的種類（2026-12-10b）：預設只看「匯入」（從匯入開始記，最準）
+    const ORIG = { import: '匯入', copy: '複製', relist: '下架後', partial: '部分', none: '沒有原樣' };
+    // 12-10a 的舊資料沒有 ok：用 orig 判斷；沒有原樣的存檔次數是整個歷史，不準 → 不顯示
+    const kindOf = (it) => it.ok || (it.orig === 2 ? (it.copyOf ? 'copy' : 'import') : it.orig === 1 ? 'partial' : 'none');
+    const rows = Object.entries(items).map(([id, it]) => {
+      const ok = kindOf(it);
+      return Object.assign({}, it, { id, ok, main: mainOf(it), sec: secOf(it), ch: (it.k || []).map(parse), saves: !it.ok && ok === 'none' ? null : it.saves });
+    }).sort((x, y) => (y.at || 0) - (x.at || 0));
     const teachers = [...new Set(rows.map((r) => r.main).filter(Boolean))].sort();
-    const F = { from: '', to: '', who: '', grp: '', kind: '', open: '', caseOpen: '' };
+    const F = { from: '', to: '', who: '', grp: '', kind: '', open: '', caseOpen: '', oks: ['import'] };
     const day = (v, end) => (v ? new Date(v + (end ? 'T23:59:59' : 'T00:00:00')).getTime() : 0);
 
-    const pick = () => rows.filter((r) => (!F.from || r.at >= day(F.from)) && (!F.to || r.at <= day(F.to, true))
+    const pick = () => rows.filter((r) => F.oks.includes(r.ok) && (!F.from || r.at >= day(F.from)) && (!F.to || r.at <= day(F.to, true))
       && (!F.who || r.main === F.who) && (!F.grp || (r.groups || []).includes(F.grp)));
+    const savesTxt = (r) => (r.saves == null ? '-' : r.saves + ' 次');
     const changeOk = (c) => c.a !== '設定' || F.kind === 'set' ? (!F.kind || KIND[c.k] === F.kind) : false;
     const count = (r) => r.ch.filter((c) => c.a !== '設定').reduce((x, c) => x + c.n, 0);
 
     const draw = () => {
-      const list = pick(), withOrig = list.filter((r) => r.orig > 0);
+      const list = pick(), withOrig = list.filter((r) => r.ok !== 'none');
       // 1 改動統計：區塊 → 動作＋項目 → 幾個案件、改成什麼
       const agg = new Map();
       withOrig.forEach((r) => r.ch.filter(changeOk).forEach((c) => {
@@ -3547,7 +3553,7 @@
       areas.sort((x, y) => areaRank(x.a) - areaRank(y.a));
       areas.forEach((x) => x.list.sort((p, q) => q.cases.length - p.cases.length));
       const pct = (n) => (withOrig.length ? Math.round((n / withOrig.length) * 100) : 0);
-      const statHtml = !withOrig.length ? `<div class="small muted">這段期間沒有可以比對的案件（要在這個功能上線後第一次存檔的案件，上架後才有）。</div>`
+      const statHtml = !withOrig.length ? `<div class="small muted">篩選範圍內沒有可以比對的案件（要在這個功能上線後第一次存檔的案件，上架後才有）。</div>`
         : areas.map((x) => `<div class="ed-area">${esc(x.a)}</div>` + x.list.map((g) => {
           const key = g.a + '|' + g.k + '|' + g.l, on = F.open === key;
           const vals = [...g.vals.entries()].sort((p, q) => q[1] - p[1]).slice(0, 4).map(([v, n]) => `${esc(v)} ${n} 案`).join('　');
@@ -3562,24 +3568,26 @@
       const avg = (rs, f) => (rs.length ? rs.reduce((x, r) => x + f(r), 0) / rs.length : 0);
       const teachHtml = !tRows.length ? '<div class="small muted">沒有資料</div>'
         : `<table class="list"><thead><tr><th>講師</th><th>案件</th><th>平均實際編輯</th><th>平均改動</th><th>平均存檔</th></tr></thead><tbody>
-          ${tRows.map((x) => { const o = x.rs.filter((r) => r.orig > 0); return `<tr class="click" data-who="${esc(x.w)}"><td>${esc(short(x.w))}</td><td>${x.rs.length}</td><td>${mins(avg(x.rs, (r) => r.sec))} 分鐘</td>
-            <td>${o.length ? Math.round(avg(o, count)) + ' 處' : '-'}</td><td>${Math.round(avg(x.rs, (r) => r.saves || 0))} 次</td></tr>`; }).join('')}</tbody></table>`;
+          ${tRows.map((x) => { const o = x.rs.filter((r) => r.ok !== 'none'), sv = x.rs.filter((r) => r.saves != null); return `<tr class="click" data-who="${esc(x.w)}"><td>${esc(short(x.w))}</td><td>${x.rs.length}</td><td>${mins(avg(x.rs, (r) => r.sec))} 分鐘</td>
+            <td>${o.length ? Math.round(avg(o, count)) + ' 處' : '-'}</td><td>${sv.length ? Math.round(avg(sv, (r) => r.saves)) + ' 次' : '-'}</td></tr>`; }).join('')}</tbody></table>`;
       // 3 案件
       const caseHtml = !list.length ? '<div class="small muted">沒有資料</div>'
         : `<table class="list"><thead><tr><th>案件</th><th>主要講師</th><th>上架</th><th>實際編輯</th><th>改動</th><th>存檔</th><th>原樣</th></tr></thead><tbody>
           ${list.map((r) => `<tr class="click" data-case="${esc(r.id)}"><td><b>${esc(r.id)}</b> ${esc(r.title)}${r.copyOf ? `<div class="small muted">複製自 ${esc(r.copyOf)}</div>` : ''}</td><td>${esc(short(r.main))}</td><td class="small">${esc(fmtDT(r.at))}</td>
-            <td>${mins(r.sec)} 分鐘</td><td>${r.orig > 0 ? count(r) + ' 處' : '-'}</td><td>${r.saves || 0} 次</td><td class="small">${ORIG[r.orig] || ''}</td></tr>
+            <td>${mins(r.sec)} 分鐘</td><td>${r.ok !== 'none' ? count(r) + ' 處' : '-'}</td><td>${savesTxt(r)}</td><td class="small">${ORIG[r.ok] || ''}</td></tr>
             ${F.caseOpen === r.id ? `<tr><td colspan="7" id="ed_case"><span class="spin"></span></td></tr>` : ''}`).join('')}</tbody></table>`;
 
       box.innerHTML = `<div class="card pad" style="display:flex;flex-direction:column;gap:14px">
-        <div class="small muted">講師從匯入到上架改了哪些地方、實際編輯多久（兩次動作間隔超過 5 分鐘不算）。只有管理員看得到。案件第一次存檔時記下匯入原樣，上架時比對；這個功能上線前就上架的案件沒有原樣。</div>
+        <div class="small muted">講師從匯入到上架改了哪些地方、實際編輯多久（兩次動作間隔超過 5 分鐘不算；同一位講師同時開兩個分頁編輯同一案件，時間會重複算）。只有管理員看得到。
+          原樣：匯入＝從匯入開始記（最準）；複製＝從複製當下開始記；下架後＝上架後又下架修改，記的是上架後改了什麼；部分＝這個功能上線前就改過一部分，只當參考；沒有原樣＝只有時間，沒有改動。</div>
         <div class="row" style="gap:8px">
           <span class="small muted">上架期間</span><input type="date" id="ed_from" value="${esc(F.from)}" class="ed-in"><span class="small muted">到</span><input type="date" id="ed_to" value="${esc(F.to)}" class="ed-in">
           <select id="ed_who" class="ed-in"><option value="">全部講師</option>${teachers.map((w) => `<option value="${esc(w)}" ${F.who === w ? 'selected' : ''}>${esc(short(w))}</option>`).join('')}</select>
           <select id="ed_grp" class="ed-in"><option value="">全部組別</option>${groups.map((g) => `<option value="${esc(g.id)}" ${F.grp === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select>
           <span class="spacer"></span><button class="btn sm" id="ed_csv1">匯出改動明細 CSV</button><button class="btn sm" id="ed_csv2">匯出案件 CSV</button>
         </div>
-        <div class="small muted">${list.length} 個案件，其中 ${withOrig.length} 個有匯入原樣可以比對</div>
+        <div class="row" style="gap:6px"><span class="small muted">原樣</span>${Object.entries(ORIG).map(([k, n]) => `<button class="btn sm ${F.oks.includes(k) ? 'brand' : 'ghost'}" data-ok="${k}">${n}</button>`).join('')}
+          <span class="small muted">${list.length} 個案件，其中 ${withOrig.length} 個可以比對；百分比只用篩選範圍內可以比對的案件算</span></div>
         <h2>改動統計</h2>
         <div class="row" style="gap:6px">${KINDS.map(([k, n]) => `<button class="btn sm ${F.kind === k ? 'brand' : 'ghost'}" data-kind="${k}">${n}</button>`).join('')}<span class="small muted">底色＝八成以上的案件都有，可以考慮匯入時自動做；點一列看是哪些案件</span></div>
         <div>${statHtml}</div>
@@ -3592,14 +3600,18 @@
       $('#ed_who').onchange = (e) => set('who', e.target.value);
       $('#ed_grp').onchange = (e) => set('grp', e.target.value);
       $$('[data-kind]', box).forEach((el) => el.addEventListener('click', () => set('kind', el.dataset.kind)));
+      $$('[data-ok]', box).forEach((el) => el.addEventListener('click', () => {
+        const k = el.dataset.ok;
+        set('oks', F.oks.includes(k) ? F.oks.filter((x) => x !== k) : F.oks.concat(k));
+      }));
       $$('[data-open]', box).forEach((el) => el.addEventListener('click', (e) => { if (e.target.closest('a')) return; F.open = F.open === el.dataset.open ? '' : el.dataset.open; draw(); }));
       $$('[data-who]', box).forEach((el) => el.addEventListener('click', () => set('who', el.dataset.who)));
       $$('[data-case]', box).forEach((el) => el.addEventListener('click', () => { F.caseOpen = F.caseOpen === el.dataset.case ? '' : el.dataset.case; draw(); }));
       if (F.caseOpen) caseDetail(F.caseOpen);
-      $('#ed_csv1').onclick = () => downloadCsv('改動明細.csv', [['案件', '標題', '主要講師', '上架時間', '區塊', '動作', '項目', '值', '數量']]
-        .concat(list.flatMap((r) => r.ch.map((c) => [r.id, r.title, short(r.main), fmtDT(r.at), c.a, c.k, c.l, c.v, c.n]))));
+      $('#ed_csv1').onclick = () => downloadCsv('改動明細.csv', [['案件', '標題', '主要講師', '上架時間', '原樣', '區塊', '動作', '項目', '值', '數量']]
+        .concat(list.flatMap((r) => r.ch.map((c) => [r.id, r.title, short(r.main), fmtDT(r.at), ORIG[r.ok] || '', c.a, c.k, c.l, c.v, c.n]))));
       $('#ed_csv2').onclick = () => downloadCsv('改動紀錄_案件.csv', [['案件', '標題', '主要講師', '上架時間', '上架講師', '實際編輯（分）', '改動處數', '存檔次數', '原樣', '複製自', '各講師實際編輯（分）']]
-        .concat(list.map((r) => [r.id, r.title, short(r.main), fmtDT(r.at), short(r.by), mins(r.sec), r.orig > 0 ? count(r) : '', r.saves || 0, ORIG[r.orig] || '', r.copyOf || '',
+        .concat(list.map((r) => [r.id, r.title, short(r.main), fmtDT(r.at), short(r.by), mins(r.sec), r.ok !== 'none' ? count(r) : '', r.saves == null ? '' : r.saves, ORIG[r.ok] || '', r.copyOf || '',
           Object.entries(r.ed || {}).map(([w, x]) => short(w) + ' ' + mins(x)).join('、')])));
     };
 
@@ -3614,7 +3626,7 @@
       const times = [['匯入', log.importAt], ['第一次編輯', log.firstEditAt], ['上架', log.approvedAt]].filter((x) => x[1]).map(([n, v]) => `${n} ${fmtDT(v)}`).join('　');
       const eds = Object.entries(log.editSec || {}).map(([w, x]) => `${short(w)} ${mins(x)} 分鐘`).join('、');
       $('#ed_case').innerHTML = `<div class="small" style="display:flex;flex-direction:column;gap:6px">
-        <div class="muted">${esc(times)}${eds ? '　實際編輯：' + esc(eds) : ''}${log.origRev ? '　（原樣是第 ' + log.origRev + ' 次存檔後的內容，之前的改動沒有算到）' : ''}</div>
+        <div class="muted">${esc(times)}${eds ? '　實際編輯：' + esc(eds) : ''}${log.origKind ? '　原樣：' + esc(ORIG[log.origKind] || log.origKind) + (log.origKind === 'partial' ? '（第 ' + log.origRev + ' 次存檔後的內容，之前的改動沒有算到）' : '') : ''}</div>
         ${!log.hasOrig ? '<div class="muted">沒有匯入原樣，無法比對改動</div>' : [...by.entries()].map(([a, cs]) => `<div><b>${esc(a)}</b>　${cs.map((c) => esc(c.k + (c.l ? ' ' + c.l : '') + (c.n > 1 ? ' ' + c.n : '') + (c.v ? '（' + c.v + '）' : ''))).join('、')}</div>`).join('')}
         <div><a href="#/case/${esc(id)}" target="_blank">打開案件</a></div></div>`;
     };

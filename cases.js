@@ -32,7 +32,8 @@
   let drcRoom = 'buyer';
   let lbScale = 1;
   let dirty = false, saving = false, saveTimer = null, saveErr = '';
-  // 改動紀錄（2026-12-10）：orig＝打開時的內容（還沒存過匯入原樣才有，第一次存檔送出）；
+  // 改動紀錄（2026-12-10）：orig＝打開時的內容（還沒存過原樣才有，第一次存檔送出）；kind＝原樣的種類
+  // （import 匯入／copy 複製／relist 下架後／partial 這個功能上線前就改過）；has＝資料庫裡已經有原樣；
   // sec＝這次還沒送出的實際編輯秒數；last＝上一次動作的時間（兩次動作間隔超過 5 分鐘當作離開，不算）
   let ED = null;
   const ED_GAP = 5 * 60000;
@@ -239,7 +240,9 @@
       tx: Object.assign({ state: '', missed: [] }, d.tx),
       updatedAt: d.updatedAt, updatedBy: d.updatedBy, approvedBy: d.approvedBy, groups: d.groups || [], topics: d.topics || [], tags: d.tags || [] };
     C = d.case;
-    ED = { orig: d.hasOrig || d.status === 'approved' ? null : clone(d.case), editSec: d.editSec || {}, editFirst: d.editFirst || 0, sec: 0, last: Date.now() };
+    // 2026-12-10b：已上架的案件先不留原樣，按「下架修改」時再把上架版本當原樣（kind＝relist）
+    ED = { orig: d.hasOrig || d.status === 'approved' ? null : clone(d.case), kind: !d.rev ? (d.copyOf ? 'copy' : 'import') : 'partial',
+      has: !!d.hasOrig, editSec: d.editSec || {}, editFirst: d.editFirst || 0, sec: 0, last: Date.now() };
     C.meta = Object.assign({ usage: 'practice', twOnly: true, mask: { id: true, account: true } }, C.meta || {});
     delete C.meta.timeLimit;       // 作答時間改在組卷發佈時依整場設定（舊案件的欄位存檔時拿掉）
     C.meta.mask = Object.assign({ id: true, account: true }, C.meta.mask);
@@ -729,10 +732,10 @@
     try {
       const add = ED ? Math.round(ED.sec) : 0;
       const r = await X.api('c_save', { caseId, rev: CUR.rev, status: CUR.status, title: CUR.title, case: MAIN,
-        editSec: ED ? ED.editSec : {}, addSec: add, editFirst: ED ? ED.editFirst : 0, orig: ED ? ED.orig : null });
+        editSec: ED ? ED.editSec : {}, addSec: add, editFirst: ED ? ED.editFirst : 0, orig: ED ? ED.orig : null, origKind: ED ? ED.kind : '' });
       if (!CUR || CUR.caseId !== caseId) return true;
       CUR.rev = r.rev; CUR.updatedAt = Date.now(); CUR.pctFixed = false;
-      if (ED) { ED.sec = Math.max(0, ED.sec - add); ED.editSec = r.editSec || ED.editSec; ED.editFirst = r.editFirst || ED.editFirst; if (r.hasOrig) ED.orig = null; }
+      if (ED) { ED.sec = Math.max(0, ED.sec - add); ED.editSec = r.editSec || ED.editSec; ED.editFirst = r.editFirst || ED.editFirst; if (r.hasOrig) { ED.orig = null; ED.has = true; } }
       if (r.demoted) X.toast('案件內容不符合上架條件，已移到未上架', 5000);
       CUR.status = r.status; CUR.tx.state = r.txState || '';
       if (!$('#cqSettings').contains(document.activeElement)) renderSettings();
@@ -754,7 +757,10 @@
     // 明細在案件頁上方的「可能洩漏結果」按鈕裡，這裡只提醒處數
     if (leaks.length && !(await X.confirmBox(`專員看得到、可能洩漏結果的內容共 ${leaks.length} 處，若沒問題請點選上架`, '上架到題庫'))) return;
     try {
-      const r = await X.api('c_approve', { caseId: CUR.caseId, rev: CUR.rev });
+      // 2026-12-10b：最後一個動作到按上架之間的時間也算（跟上架一起寫，不多寫）
+      const add = ED ? Math.round(ED.sec + (Date.now() - ED.last <= ED_GAP ? (Date.now() - ED.last) / 1000 : 0)) : 0;
+      const r = await X.api('c_approve', { caseId: CUR.caseId, rev: CUR.rev, addSec: add });
+      if (ED) { ED.sec = 0; ED.last = Date.now(); if (r.editSec) ED.editSec = r.editSec; }
       CUR.status = r.status; CUR.tx.state = r.txState || '';
       mode = 'edit';
       X.toast(r.txState === 'queued' ? '已上架，有新的中文要翻成英文（排程翻好後 BPO 專員才能用）' : '已上架', 5000); renderAll();
@@ -762,7 +768,12 @@
   }
   async function unapprove() {
     if (!(await X.confirmBox('下架修改？案件會從可用題庫拿掉、回到「未上架 DMS 考題」，改完再上架。已發佈的測驗不受影響。', '下架修改'))) return;
-    try { const r = await X.api('c_unapprove', { caseId: CUR.caseId }); CUR.status = r.status; CUR.tx.state = r.txState || ''; mode = 'edit'; renderAll(); } catch (e) { X.toast(e.message, 6000); }
+    try {
+      const r = await X.api('c_unapprove', { caseId: CUR.caseId }); CUR.status = r.status; CUR.tx.state = r.txState || ''; mode = 'edit';
+      // 改動紀錄（2026-12-10b）：還沒有原樣的案件，把上架版本當原樣，之後記「上架後又改了什麼」
+      if (ED && !ED.has) { ED.orig = clone(MAIN); ED.kind = 'relist'; }
+      renderAll();
+    } catch (e) { X.toast(e.message, 6000); }
   }
   async function copy() {
     if (dirty || saving) { if (!(await saveNow())) return X.toast('請先處理儲存失敗的問題', 5000); }
