@@ -113,7 +113,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-07a';
+const VERSION = 'V2-2026-12-09a';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -2598,7 +2598,7 @@ const CASES = {
   /** SOP 清單（排程 rrqp_sop.py 從 DMS SOP Tool 同步的上線版） */
   c_sopList: async () => {
     await needTeacher();
-    const idx = await S.get('meta/v3SopIndex');
+    const idx = sopIdxKeep(await S.get('meta/v3SopIndex'));
     const items = Object.entries((idx && idx.items) || {}).filter(([, x]) => x.live !== false)
       .map(([tb, x]) => ({ taskbot: tb, name: x.name || '', flowId: x.flowId || '', version: x.version || '', nodes: x.nodes || 0, fetchedAt: x.fetchedAt || '' }))
       .sort((a, b) => (parseInt(a.taskbot.replace(/\D/g, ''), 10) || 0) - (parseInt(b.taskbot.replace(/\D/g, ''), 10) || 0));
@@ -2607,7 +2607,7 @@ const CASES = {
   /** SOP 路徑圖（2026-11-30）：所有登入的人（講師、TL、專員）都能看上線中的 SOP。清單同 c_sopList，加上名稱給目錄用 */
   m_sopIndex: async () => {
     await needSop();
-    const idx = await S.get('meta/v3SopIndex');
+    const idx = sopIdxKeep(await S.get('meta/v3SopIndex'));
     const items = Object.entries((idx && idx.items) || {}).filter(([, x]) => x.live !== false)
       .map(([tb, x]) => ({ taskbot: tb, name: x.name || '', flowId: x.flowId || '', version: x.version || '', nodes: x.nodes || 0, fetchedAt: x.fetchedAt || '' }));
     return { items, updatedAt: (idx && idx.updatedAt) || '' };
@@ -2616,9 +2616,7 @@ const CASES = {
     await needSop();
     const tb = String(b.taskbot || '');
     if (!/^SOP\d+$/.test(tb)) fail('SOP 代號不正確 / Invalid SOP id');
-    const d = await S.get('sopFlows/' + tb) || fail('找不到 SOP / SOP not found: ' + tb);
-    let sop;
-    try { sop = JSON.parse(d.json || '{}'); } catch (_) { fail('SOP 資料損壞 / SOP data is corrupted: ' + tb); }
+    const sop = await sopFlowGet(tb) || fail('找不到 SOP / SOP not found: ' + tb);   // 版本沒變就用瀏覽器存的（2026-12-09）
     return { sop };
   },
   // ── SOP 路徑圖 第 2 步（2026-11-30）：講義、教學場景、講義備註 ──
@@ -2697,9 +2695,7 @@ const CASES = {
     await needTeacher();
     const tb = String(b.taskbot || '');
     if (!/^SOP\d+$/.test(tb)) fail('SOP 代號不正確 / Invalid SOP id');
-    const d = await S.get('sopFlows/' + tb) || fail('找不到 SOP / SOP not found: ' + tb);
-    let sop;
-    try { sop = JSON.parse(d.json || '{}'); } catch (_) { fail('SOP 資料損壞 / SOP data is corrupted: ' + tb); }
+    const sop = await sopFlowGet(tb) || fail('找不到 SOP / SOP not found: ' + tb);   // 版本沒變就用瀏覽器存的（2026-12-09）
     return { sop };
   },
   c_imgGet: async (b) => {
@@ -3049,15 +3045,66 @@ function sopAgentNode(n) {
   delete o.judge;
   return o;
 }
+
+// ───────── SOP 瀏覽器快取（2026-12-09）─────────
+// 每支 SOP 的完整節點（sopFlows/{tb}）存在瀏覽器的 IndexedDB；meta/v3SopIndex 的 fetchedAt／flowId／txv 沒變就不重讀。
+// pipeline 同步過的 SOP 版本會變，下次打開就自動重新下載。登出時清掉。IndexedDB 不能用（無痕視窗等）就照舊每次讀。
+const SOP_DB = 'rrtp-sop', SOP_STORE = 'flows';
+let sopIdxMemo = null, sopIdxAt = 0;
+const sopMem = {};                       // 這次打開頁面已經讀過的：taskbot → { ver, sop }
+function sopIdxKeep(idx) { sopIdxMemo = idx; sopIdxAt = Date.now(); return idx; }
+async function sopIdxGet() {
+  if (sopIdxMemo && Date.now() - sopIdxAt < 10 * 60000) return sopIdxMemo;      // 10 分鐘內用同一份清單
+  return sopIdxKeep(await S.get('meta/v3SopIndex'));
+}
+const sopVer = (x) => x ? [x.fetchedAt || '', x.flowId || '', x.txv || ''].join('|') : '';
+function sopIdb() {
+  return new Promise((ok) => {
+    try {
+      const rq = indexedDB.open(SOP_DB, 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore(SOP_STORE);
+      rq.onsuccess = () => ok(rq.result);
+      rq.onerror = () => ok(null);
+    } catch (_) { ok(null); }
+  });
+}
+async function sopIdbGet(tb) {
+  const db = await sopIdb();
+  if (!db) return null;
+  return new Promise((ok) => {
+    try { const rq = db.transaction(SOP_STORE).objectStore(SOP_STORE).get(tb); rq.onsuccess = () => ok(rq.result || null); rq.onerror = () => ok(null); } catch (_) { ok(null); }
+  });
+}
+async function sopIdbPut(tb, v) {
+  const db = await sopIdb();
+  if (!db) return;
+  try { db.transaction(SOP_STORE, 'readwrite').objectStore(SOP_STORE).put(v, tb); } catch (_) { /* 存不下就算了，下次再讀 */ }
+}
+function sopIdbClear() { try { indexedDB.deleteDatabase(SOP_DB); } catch (_) { /* 略過 */ } }
+/** 一支 SOP 的完整節點；item＝清單裡這支 SOP 的資料（沒給就查清單）。不在清單上 → 照舊直接讀 */
+async function sopFlowGet(tb, item) {
+  if (item === undefined) item = (((await sopIdxGet()) || {}).items || {})[tb] || null;
+  const ver = sopVer(item);
+  if (ver && sopMem[tb] && sopMem[tb].ver === ver) return sopMem[tb].sop;
+  if (ver) {
+    const c = await sopIdbGet(tb);
+    if (c && c.ver === ver && c.json) { try { const sop = JSON.parse(c.json); sopMem[tb] = { ver, sop }; return sop; } catch (_) { /* 壞了就重讀 */ } }
+  }
+  const d = await S.get('sopFlows/' + tb);
+  if (!d) return null;
+  let sop;
+  try { sop = JSON.parse(d.json || '{}'); } catch (_) { fail('SOP 資料損壞 / SOP data is corrupted: ' + tb); }
+  if (ver) { sopMem[tb] = { ver, sop }; sopIdbPut(tb, { ver, json: d.json }); }
+  return sop;
+}
 async function sopPack(list) {
-  const idx = ((await S.get('meta/v3SopIndex')) || {}).items || {};
+  const idx = (sopIdxKeep(await S.get('meta/v3SopIndex')) || {}).items || {};   // 發佈測驗：清單一定重讀，SOP 本身版本一樣就用瀏覽器存的
   const flows = {};
   const load = async (tb) => {
     if (tb in flows) return flows[tb];
     let f = null;
     if (idx[tb] && idx[tb].live !== false) {            // 不在上線清單的 SOP＝終點（和講師畫面一樣）
-      const d = await S.get('sopFlows/' + tb).catch(() => null);
-      if (d) { try { f = JSON.parse(d.json || '{}'); } catch (_) { fail('SOP 資料損壞 / SOP data is corrupted: ' + tb); } }
+      f = await sopFlowGet(tb, idx[tb]).catch((e) => { if (/損壞/.test(e.message)) throw e; return null; });
     }
     flows[tb] = f && f.nodes ? f : null;
     return flows[tb];
@@ -3625,7 +3672,7 @@ async function api(action, payload = {}) {
         throw new Error('請使用公司帳號登入 / Please sign in with your company account（' + email + '）');
       }
     },
-    signOut: () => { ME = null; currentEmail = null; return S.auth.signOut(); },
+    signOut: () => { ME = null; currentEmail = null; sopIdbClear(); return S.auth.signOut(); },
     // 非公司帳號登入：當作沒登入（signIn 會顯示原因）
     onAuth: (cb) => S.auth.onAuth((u) => {
       if (u && !isCompanyEmail(u.email)) { blockedEmail = u.email; S.auth.signOut(); u = null; }
