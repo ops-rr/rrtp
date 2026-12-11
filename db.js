@@ -113,7 +113,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-10c';
+const VERSION = 'V2-2026-12-11a';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -2415,7 +2415,7 @@ const CASES = {
       notes: d.importNotes || [], requestId: d.requestId || '', createdAt: d.createdAt || 0, updatedAt: d.updatedAt || 0, updatedBy: d.updatedBy || '',
       approvedBy: d.approvedBy || '', copyOf: d.copyOf || '', case: body, private: priv || {}, canEdit: m.role === 'tw', canDelete: !!m.can.case,
       // 改動紀錄（2026-12-10）：有沒有存過匯入原樣、每位講師的實際編輯秒數、第一次編輯時間（存檔時要帶回來）
-      hasOrig: !!d.origAt, editSec: d.editSec || {}, editFirst: d.editFirst || 0,
+      hasOrig: !!d.origAt, editSec: d.editSec || {}, editFirst: d.editFirst || 0, txSec: d.txSec || {},
       groups: await loadGroups(), topics: (await S.list('topics')).map(topicOut).filter((x) => x.usage.includes('case')), tags: (await S.list('tags')).map(tagOut) };
   },
 
@@ -2562,11 +2562,15 @@ const CASES = {
     const doc = Object.assign({}, cur, { txEdit: JSON.stringify(ed) }), un = txUnOf(body, doc);
     // 取消人工修改、但那句沒有機器翻譯（人工修改的句子排程不送翻譯）：已上架的案件重新排翻譯
     const txState = cur.status === 'approved' && cur.txState !== 'queued' && txOnList(body, doc) === 'queued' ? 'queued' : (cur.txState || '');
+    // 改動紀錄（2026-12-10d）：講師檢查英文的實際秒數（每位講師分開記），跟著這次存檔寫，不多寫
+    const data = { txEdit: doc.txEdit, txState }, txSec = Object.assign({}, cur.txSec);
+    const addSec = Math.round(Number(b.addSec) || 0);
+    if (addSec > 0) { txSec[m.email] = (Number(txSec[m.email]) || 0) + addSec; data.txSec = txSec; }
     await S.batch([
-      { op: 'update', path, data: { txEdit: doc.txEdit, txState } },
+      { op: 'update', path, data },
       { op: 'update', path: 'meta/v3CaseIndex', data: { ['items.' + b.caseId + '.txUn']: un, ['items.' + b.caseId + '.tx']: txState } },
     ]);
-    return { edit: ed, un, en: txEnOf(doc), txState };
+    return { edit: ed, un, en: txEnOf(doc), txState, txSec };
   },
 
   /**
@@ -2872,8 +2876,10 @@ function caseDiff(o, c) {
   const cnt = (list, f) => list.filter(f).length;
   Object.keys(ED_MOD).filter((tp) => tp !== 'note').forEach((tp) => add('題目', '新增', ED_MOD[tp], cnt(cm, (x) => x.type === tp) - cnt(om, (x) => x.type === tp)));
   add('題目', '填寫', '情境說明', cnt(cm, (x) => x.type === 'note' && String(x.text || '').trim()) - cnt(om, (x) => x.type === 'note' && String(x.text || '').trim()));
-  add('題目', '套用範本', '題目範本', cnt(cm, (x) => x.qTpl));
-  add('題目', '上傳', '補充資訊圖片', cm.reduce((s, x) => s + (x.type === 'image' ? (x.images || []).length : 0), 0));
+  // 2026-12-11：範本、圖片也要和原樣比，只算這次增加的（原本算整個案件，會把上線前就做好的也算進去）
+  add('題目', '套用範本', '題目範本', cnt(cm, (x) => x.qTpl) - cnt(om, (x) => x.qTpl));
+  const imgs = (list) => list.reduce((s, x) => s + (x.type === 'image' ? (x.images || []).length : 0), 0);
+  add('題目', '上傳', '補充資訊圖片', imgs(cm) - imgs(om));
   // 設定（不算改動，統計時看大家都選什麼）
   const meta = c.meta || {}, mask = meta.mask || {};
   add('設定', '選擇', '用途', 1, meta.usage === 'exam' ? '考試' : '練習');
@@ -2914,6 +2920,22 @@ const EDITS = {
     await needAdmin();
     const d = await S.get('meta/editIndex');
     return { items: (d && d.items) || {} };
+  },
+  /**
+   * 英文檢查（2026-12-10d）：講師關閉「英文對照」視窗、而且這次有改過時呼叫，寫 1 次（meta/editIndex 的 items.Cxxx.tx，不讀）。
+   * 英文是上架後排程才翻，所以不在上架時的改動摘要裡。句數由網頁端算（和視窗上的狀態一樣）：
+   * ok＝確認沿用機器翻譯、man＝人工修改、un＝還沒確認、none＝沒有英文；sec＝每位講師檢查英文的實際秒數（含這次還沒送出的）
+   */
+  e_txLog: async (b) => {
+    const m = await needTW();
+    const id = String(b.caseId || '');
+    if (!id) fail('沒有案件 / No case');
+    const n = (k) => Math.max(0, Math.round(Number((b.count || {})[k]) || 0));
+    const sec = {};
+    Object.entries(b.txSec || {}).forEach(([w, x]) => { if (Number(x) > 0) sec[w] = Math.round(Number(x)); });
+    const tx = { ok: n('ok'), man: n('man'), un: n('un'), none: n('none'), sec, at: now(), by: m.email };
+    await S.set('meta/editIndex', { items: { [id]: { title: String(b.title || '').slice(0, 120), tx } } }, true);
+    return { ok: true };
   },
   /** 一個案件的改動摘要（管理員）：1 次讀取 */
   e_get: async (b) => {
