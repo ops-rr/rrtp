@@ -1271,20 +1271,40 @@
   async function viewSessions() {
     const params = new URLSearchParams(location.hash.split('?')[1] || '');
     const main = shell('sessions', `<div class="row"><h1>${esc(t('sessions'))}</h1><span class="spacer"></span>
-        ${refreshBtn('refresh')}<button class="btn brand" id="newBtn">+ ${esc(t('newSession2'))}</button></div>
+        ${refreshBtn('refresh')}${window.RRQP_EXAM ? '<button class="btn" id="roBtn">常用名單</button><button class="btn" id="catBtn">批次設定類別</button>' : ''}<button class="btn brand" id="newBtn">+ ${esc(t('newSession2'))}</button></div>
+      <div id="roBox" style="display:contents"></div><div id="catBox" style="display:contents"></div><div id="catBar" class="row" style="gap:6px"></div>
       <div id="createBox" style="display:contents"></div><div id="doneBox" style="display:contents"></div>
       <div class="card scroll-x" id="listBox"><div class="empty-state"><span class="spin"></span> ${esc(t('loading'))}</div></div>`);
     let showArch = params.get('archived') === '1';
-    async function loadList() {
+    // 類別篩選（2026-12-14）：只有 DMS 考題測驗有類別；選了類別時變化題測驗不顯示。none＝未分類
+    let catF = params.get('cat') || '', cats = [], allRows = [];
+    const catName = (id) => (cats.find((c) => c.id === id) || {}).name || id;
+    function drawCatBar() {
+      const bar = $('#catBar'); if (!bar || !window.RRQP_EXAM) return;
+      const xs = allRows.filter((r) => r.kind === 'x'), none = xs.filter((r) => !r.s.cat).length;
+      const used = cats.filter((c) => xs.some((r) => r.s.cat === c.id));
+      bar.innerHTML = `<span class="small muted">類別</span><button class="btn sm ${catF ? 'ghost' : 'brand'}" data-cf="">全部</button>
+        ${used.map((c) => `<button class="btn sm ${catF === c.id ? 'brand' : 'ghost'}" data-cf="${esc(c.id)}">${esc(c.name)}</button>`).join('')}
+        ${none ? `<button class="btn sm ${catF === 'none' ? 'brand' : 'ghost'}" data-cf="none">未分類 ${none}</button>` : ''}`;
+      $$('[data-cf]', bar).forEach((b) => b.addEventListener('click', () => { catF = b.dataset.cf; drawCatBar(); loadList(true); }));
+    }
+    async function loadList(keep) {
       try {
-        const { rows, archivedCount } = await allSessions(showArch);
+        if (!keep) {
+          const [r, meta] = await Promise.all([allSessions(showArch), window.RRQP_EXAM ? api('x_meta') : { cats: [] }]);
+          allRows = r.rows; allRows.archivedCount = r.archivedCount; cats = meta.cats;
+          drawCatBar();
+        }
+        const archivedCount = allRows.archivedCount;
+        const rows = allRows.filter((r) => !catF || (r.kind === 'x' && (catF === 'none' ? !r.s.cat : r.s.cat === catF)));
         const box = $('#listBox'); if (!box) return;
         const tog = archToggle(archivedCount, showArch, () => { showArch = !showArch; loadList(); });
         if (!rows.length) { box.innerHTML = `<div class="empty-state">${esc(t('noSessions'))}</div>${tog.html}`; tog.bind(box); return; }
         box.innerHTML = `<table class="list"><thead><tr><th>${esc(t('colSession'))}</th><th>${esc(t('colKind'))}</th><th>${esc(t('colWindow'))}</th><th class="hide-sm">${esc(t('colMinutes'))}</th><th>${esc(t('colSubmitted'))}</th><th>${esc(t('colStatus'))}</th><th></th></tr></thead><tbody>${
           rows.map((r) => {
             const s = r.s, pct = s.assigned ? Math.round((s.submitted / s.assigned) * 100) : 0;
-            return `<tr class="click" data-href="${esc(r.href)}"><td><b>${esc(r.id)}</b> ${esc(r.title)}<div class="small soft">${r.sub}</div></td><td class="small">${esc(r.type)}</td>
+            const ct = r.kind !== 'x' ? '' : r.s.cat ? `<span class="chip">${esc(catName(r.s.cat))}</span> ` : '<span class="chip warn">未分類</span> ';
+            return `<tr class="click" data-href="${esc(r.href)}"><td><b>${esc(r.id)}</b> ${esc(r.title)}<div class="small soft">${ct}${r.sub}</div></td><td class="small">${esc(r.type)}</td>
               <td class="small">${esc(fmtDT(s.startAt))}<br>– ${esc(fmtDT(s.endAt))}</td><td class="hide-sm small">${esc(t('minUnit', { n: s.minutes }))}</td>
               <td><div class="bar ok"><i style="width:${pct}%"></i></div><div class="small muted">${esc(t('submittedN', { a: s.submitted, b: s.assigned }))}</div></td>
               <td>${rowChips(r)}</td><td style="text-align:right"><button class="btn sm">${esc(t('open'))}</button></td></tr>`;
@@ -1312,8 +1332,36 @@
         loadList();
       }, copyId);
     }
-    $('#refresh').onclick = loadList;
+    $('#refresh').onclick = () => loadList();
     $('#newBtn').onclick = () => openCreate();
+    if ($('#roBtn')) $('#roBtn').onclick = () => { const b = $('#roBox'); if (b.innerHTML) b.innerHTML = ''; else window.RRQP_EXAM.rosters(b, caseCtx()); };
+    // 依名稱批次設定類別（2026-12-14）：補舊測驗用；預設只改未分類的
+    if ($('#catBtn')) $('#catBtn').onclick = () => {
+      const box = $('#catBox');
+      if (box.innerHTML) { box.innerHTML = ''; return; }
+      box.innerHTML = `<div class="card pad" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px"><div class="row"><h2>依名稱批次設定類別</h2><span class="small muted">只有 DMS 考題測驗；名稱包含關鍵字的測驗一次設成同一個類別</span></div>
+        <div class="row" style="gap:8px">名稱包含 <input type="text" id="cbKw" placeholder="例如：晨練" class="ed-in" style="min-width:180px">
+          設成 <select id="cbCat" class="ed-in"><option value="">選擇類別</option>${cats.filter((c) => c.active).map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select>
+          <label class="row" style="gap:4px"><input type="checkbox" id="cbOnly" checked> 只改未分類的</label></div>
+        <div class="small" id="cbList"></div>
+        <div class="row"><button class="btn brand" id="cbGo" type="button">套用</button><button class="btn" id="cbNo" type="button">取消</button></div></div>`;
+      const pick = () => {
+        const kw = $('#cbKw').value.trim().toLowerCase(), only = $('#cbOnly').checked;
+        return kw ? allRows.filter((r) => r.kind === 'x' && String(r.title).toLowerCase().includes(kw) && (!only || !r.s.cat)) : [];
+      };
+      const show = () => { const l = pick(); $('#cbList').innerHTML = l.length ? `符合 ${l.length} 場：${l.map((r) => `<b>${esc(r.id)}</b> ${esc(r.title)}${r.s.cat ? `（目前：${esc(catName(r.s.cat))}）` : ''}`).join('、')}` : '<span class="muted">沒有符合的測驗</span>'; };
+      $('#cbKw').oninput = show; $('#cbOnly').onchange = show; show();
+      $('#cbNo').onclick = () => { box.innerHTML = ''; };
+      $('#cbGo').onclick = async () => {
+        const l = pick(), cat = $('#cbCat').value;
+        if (!cat) return toast('請選擇類別');
+        if (!l.length) return toast('沒有符合的測驗');
+        if (!(await confirmBox(`把 ${l.length} 場測驗設成「${catName(cat)}」？`, '套用'))) return;
+        $('#cbGo').disabled = true;
+        try { const r = await api('x_setMeta', { sessionIds: l.map((x) => x.id), cat }); toast(`已設定 ${r.updated} 場`); box.innerHTML = ''; loadList(); }
+        catch (e) { toast(e.message, 6000); $('#cbGo').disabled = false; }
+      };
+    };
     loadList();
     // 舊連結：?new=1 → 變化題；?tab=cases&new=1 → DMS 考題
     if (params.get('new')) openCreate(params.get('tab') === 'cases' ? 'x' : 'q');
@@ -1862,19 +1910,23 @@
 
   async function viewResults() {
     const params = new URLSearchParams(location.hash.split('?')[1] || '');
-    const tab = params.get('tab') === 'agent' ? 'agent' : 'session';
+    // 2026-12-14：多一個「長期追蹤」（DMS 考題，依類別、組別、日期看多場）
+    const tab = ['agent', 'track'].includes(params.get('tab')) ? params.get('tab') : 'session';
     const main = shell('results', `<div class="row"><h1>${esc(t('results'))}</h1><span class="spacer"></span>${refreshBtn()}</div>${me.isTL ? `<div class="small muted" style="margin:-4px 0 10px">${esc(t('tlListNote'))}</div>` : ''}
-      <div class="tabs"><a class="tab ${tab === 'session' ? 'on' : ''}" href="#/results">${esc(t('bySession'))}</a><a class="tab ${tab === 'agent' ? 'on' : ''}" href="#/results?tab=agent">${esc(t('byAgent'))}</a></div>
+      <div class="tabs"><a class="tab ${tab === 'session' ? 'on' : ''}" href="#/results">${esc(t('bySession'))}</a><a class="tab ${tab === 'agent' ? 'on' : ''}" href="#/results?tab=agent">${esc(t('byAgent'))}</a>${window.RRQP_EXAM ? `<a class="tab ${tab === 'track' ? 'on' : ''}" href="#/results?tab=track">長期追蹤</a>` : ''}</div>
       <div class="card scroll-x" id="rl"><div class="empty-state"><span class="spin"></span></div></div>`);
     let d, x;
-    try { [d, x] = await Promise.all([api('t_resultsIndex'), window.RRQP_EXAM ? api('x_resultsIndex') : { sessions: [], rows: [] }]); } catch (e) { showError(e, $('#rl')); return; }
+    try { [d, x] = await Promise.all([tab === 'track' ? { sessions: [], agents: [], rows: [] } : api('t_resultsIndex'), window.RRQP_EXAM ? api('x_resultsIndex') : { sessions: [], rows: [] }]); } catch (e) { showError(e, $('#rl')); return; }
+    if (window.RRQP_EXAM) window.RRQP_EXAM.setReasons(x.reasons);
+    const xCat = (id) => ((x.cats || []).find((c) => c.id === id) || {}).name || id;
+    if (tab === 'track') return trackView($('#rl'), x);
     if (tab === 'session') {
       const X3 = window.RRQP_EXAM, dash = '<span class="soft">-</span>';
       const cnt = (n, sub) => (n ? `<span class="cnt o" title="${n}">${n}</span>` : sub ? '<span class="dotok">✓</span>' : dash);
       const rows = d.sessions.map((s) => ({ s, href: '#/results/' + s.sessionId, type: t('typeVariant'), start: s.startAt,
           avg: s.avg === null ? t('none') : `${r2(s.avg)} ${lang === 'zh' ? '分' : 'pts'}`, coach: cnt(s.coaching, s.submitted), flag: dash, title: L(s.title),
           sub: s.parentSession ? esc(t('makeupOf', { id: s.parentSession })) + '・' : '' }))
-        .concat(x.sessions.map((s) => ({ s, href: '#/xresults/' + s.sessionId, type: `${t('typeCases')}・${X3.modeTxt(s)}`, start: s.startAt, title: s.title, sub: '',
+        .concat(x.sessions.map((s) => ({ s, href: '#/xresults/' + s.sessionId, type: `${t('typeCases')}・${X3.modeTxt(s)}`, start: s.startAt, title: s.title, sub: s.cat ? esc(xCat(s.cat)) + '・' : '未分類・',
           avg: s.mode === 'practice' ? `${lang === 'zh' ? '答對率' : 'Correct'} ${X3.rateTxt(s.mcRate)}` : X3.pctTxt(s.avg),
           coach: s.mode === 'practice' ? dash : cnt(s.coaching, s.submitted), flag: cnt(s.flagged, s.submitted) })))
         .sort((a, b) => (b.start || 0) - (a.start || 0));
@@ -1907,6 +1959,73 @@
       $$('[data-email]', $('#rl')).forEach((r) => r.addEventListener('click', () => { location.hash = '#/agent/' + encodeURIComponent(r.dataset.email); }));
       $('#aCsv').onclick = () => downloadCsv(`agents_results_${new Date().toISOString().slice(0, 10)}.csv`, agentCsv(d.rows, x.rows));
     }
+  }
+
+  /**
+   * 歷史成績・長期追蹤（2026-12-14 Chris）：DMS 考題測驗依類別、組別、日期範圍看多場——每場的應考／交卷／缺考／免考、每位專員每場的成績。
+   * 只算已結束的測驗；考試看百分比分數、練習看答對率。缺考＝結束後沒交卷也沒標註；免考＝講師標註原因（請假、排休、離職…），不算進應考。
+   * 資料來自 x_resultsIndex（公布成績、練習結束後的摘要），不另外讀。
+   */
+  function trackView(box, x) {
+    const E = window.RRQP_EXAM, today = new Date();
+    const ended = x.sessions.filter((s) => s.state !== 'open' && s.state !== 'scheduled');
+    const used = (x.cats || []).filter((c) => ended.some((s) => s.cat === c.id));
+    const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const F = { cat: used.length ? used[0].id : '', grp: '', from: ymd(new Date(today.getFullYear(), today.getMonth() - 2, 1)), to: '', sort: '', desc: false };
+    const day = (v, end) => (v ? new Date(v + (end ? 'T23:59:59' : 'T00:00:00')).getTime() : 0);
+    const cell = (s, r) => (s.mode === 'practice' ? (r.mcRate === null ? null : Math.round(r.mcRate * 100)) : r.pct === null ? null : Math.round(r.pct * 10) / 10);
+    const draw = () => {
+      const ss = ended.filter((s) => (F.cat === 'none' ? !s.cat : !F.cat || s.cat === F.cat) && (!F.grp || (s.groups || []).includes(F.grp))
+        && (!F.from || s.startAt >= day(F.from)) && (!F.to || s.startAt <= day(F.to, true))).sort((a, b) => a.startAt - b.startAt);
+      const ids = new Set(ss.map((s) => s.sessionId)), byS = {};
+      x.rows.filter((r) => ids.has(r.sessionId)).forEach((r) => { (byS[r.sessionId] = byS[r.sessionId] || {})[r.email] = r; });
+      const emails = [...new Set(x.rows.filter((r) => ids.has(r.sessionId)).map((r) => r.email))];
+      // 每位專員：每場的格子＋平均、應考、交卷、到考率、缺考
+      const people = emails.map((email) => {
+        const cells = ss.map((s) => { const r = (byS[s.sessionId] || {})[email]; return { s, r, v: r && r.status === 'submitted' ? cell(s, r) : null }; });
+        const asg = cells.filter((c) => c.r), exc = asg.filter((c) => c.r.status !== 'submitted' && c.r.absence), sub = asg.filter((c) => c.r.status === 'submitted');
+        const vals = sub.map((c) => c.v).filter((v) => v !== null), due = asg.length - exc.length;
+        return { email, cells, avg: vals.length ? Math.round((vals.reduce((n, v) => n + v, 0) / vals.length) * 10) / 10 : null,
+          due, sub: sub.length, rate: due ? Math.round((sub.length / due) * 100) : null, miss: asg.filter((c) => c.r.status !== 'submitted' && !c.r.absence).length };
+      });
+      const key = { avg: (p) => p.avg ?? -1, rate: (p) => p.rate ?? -1, miss: (p) => p.miss };
+      people.sort((a, b) => (F.sort ? (key[F.sort](a) - key[F.sort](b)) * (F.desc ? -1 : 1) : 0) || a.email.localeCompare(b.email));
+      const avgOf = (s) => (s.mode === 'practice' ? (s.mcRate === null ? '-' : Math.round(s.mcRate * 100) + '%') : s.avg === null ? '-' : Math.round(s.avg * 10) / 10);
+      const short = (e) => String(e).replace(/@.*/, '');
+      const md = (ms) => { const d = new Date(ms); return `${d.getMonth() + 1}/${d.getDate()}`; };
+      const th = (k, n) => `<th class="click" data-sort="${k}" style="white-space:nowrap">${n}${F.sort === k ? (F.desc ? ' ↓' : ' ↑') : ''}</th>`;
+      const cellHtml = (c) => {
+        if (!c.r) return '<td class="soft" title="沒有指派">·</td>';
+        if (c.r.status === 'submitted') return `<td title="${esc(c.s.title)}"${c.s.mode !== 'practice' && c.v !== null && c.v < x.coachLine ? ' style="color:var(--err)"' : ''}>${c.v === null ? '-' : c.v + (c.s.mode === 'practice' ? '%' : '')}${c.s.mode !== 'practice' && !c.s.released ? '<span class="soft">*</span>' : ''}</td>`;
+        if (c.r.absence) return `<td><span class="chip" title="${esc(c.r.absence.note || '')}">${esc(E.absTxt(c.r.absence))}</span></td>`;
+        return '<td><span class="chip warn">缺考</span></td>';
+      };
+      box.innerHTML = `<div style="padding:12px 14px;display:flex;flex-direction:column;gap:12px">
+        <div class="row" style="gap:6px"><span class="small muted">類別</span>${used.map((c) => `<button class="btn sm ${F.cat === c.id ? 'brand' : 'ghost'}" data-tc="${esc(c.id)}">${esc(c.name)}</button>`).join('')}
+          ${ended.some((s) => !s.cat) ? `<button class="btn sm ${F.cat === 'none' ? 'brand' : 'ghost'}" data-tc="none">未分類</button>` : ''}<button class="btn sm ${F.cat ? 'ghost' : 'brand'}" data-tc="">全部</button></div>
+        <div class="row" style="gap:8px"><select id="tkG" class="ed-in"><option value="">全部組別</option>${(x.groups || []).map((g) => `<option value="${esc(g.id)}" ${F.grp === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select>
+          <span class="small muted">開放時間</span><input type="date" id="tkF" class="ed-in" value="${esc(F.from)}"><span class="small muted">到</span><input type="date" id="tkT" class="ed-in" value="${esc(F.to)}">
+          <span class="spacer"></span><button class="btn" id="tkCsv" ${ss.length ? '' : 'disabled'}>匯出 CSV</button></div>
+        <div class="small muted">只算已結束的 DMS 考題測驗；考試是分數（* 尚未公布），練習是答對率。應考＝指派－免考，到考率＝交卷÷應考；免考是講師在單場頁「作答進度」標註的原因。</div>
+        ${!ss.length ? '<div class="empty-state">這個範圍沒有已結束的測驗</div>' : `
+        <h2>每一場</h2><div class="scroll-x"><table class="list"><thead><tr><th>開放時間</th><th>測驗</th><th>應考</th><th>交卷</th><th>缺考</th><th>免考</th><th>平均</th></tr></thead><tbody>
+          ${ss.map((s) => `<tr class="click" data-xr="${esc(s.sessionId)}"><td class="small">${esc(fmtDT(s.startAt))}</td><td><b>${esc(s.sessionId)}</b> ${esc(s.title)}<div class="small soft">${esc(E.modeTxt(s))}</div></td>
+            <td>${s.assigned - (s.excused || 0)}</td><td>${s.submitted}</td><td>${s.missed ? `<b style="color:var(--err)">${s.missed}</b>` : 0}</td><td>${s.excused || 0}</td><td><b>${avgOf(s)}</b></td></tr>`).join('')}</tbody></table></div>
+        <h2>每位專員</h2><div class="scroll-x"><table class="list"><thead><tr><th>專員</th>${ss.map((s) => `<th class="small" title="${esc(s.sessionId + ' ' + s.title)}" style="white-space:nowrap">${md(s.startAt)}<div class="soft">${esc(s.sessionId)}</div></th>`).join('')}
+          ${th('avg', '平均')}${th('rate', '到考率')}${th('miss', '缺考')}</tr></thead><tbody>
+          ${people.map((p) => `<tr><td><a href="#/agent/${encodeURIComponent(p.email)}">${esc(short(p.email))}</a></td>${p.cells.map(cellHtml).join('')}
+            <td><b>${p.avg === null ? '-' : p.avg}</b></td><td>${p.rate === null ? '-' : p.rate + '%'}</td><td>${p.miss ? `<b style="color:var(--err)">${p.miss}</b>` : 0}</td></tr>`).join('')}</tbody></table></div>`}</div>`;
+      $$('[data-tc]', box).forEach((b) => b.addEventListener('click', () => { F.cat = b.dataset.tc; draw(); }));
+      $('#tkG').onchange = (e) => { F.grp = e.target.value; draw(); };
+      $('#tkF').onchange = (e) => { F.from = e.target.value; draw(); };
+      $('#tkT').onchange = (e) => { F.to = e.target.value; draw(); };
+      $$('[data-sort]', box).forEach((h) => h.addEventListener('click', () => { if (F.sort === h.dataset.sort) F.desc = !F.desc; else { F.sort = h.dataset.sort; F.desc = h.dataset.sort === 'miss'; } draw(); }));
+      $$('[data-xr]', box).forEach((r) => r.addEventListener('click', () => { location.hash = '#/xresults/' + r.dataset.xr; }));
+      $('#tkCsv').onclick = () => downloadCsv(`長期追蹤_${new Date().toISOString().slice(0, 10)}.csv`, [['專員'].concat(ss.map((s) => `${s.sessionId} ${md(s.startAt)}`), ['平均', '應考', '交卷', '到考率', '缺考'])]
+        .concat(people.map((p) => [p.email].concat(p.cells.map((c) => (!c.r ? '' : c.r.status === 'submitted' ? (c.v === null ? '' : c.v) : c.r.absence ? E.absTxt(c.r.absence) : '缺考')),
+          [p.avg === null ? '' : p.avg, p.due, p.sub, p.rate === null ? '' : p.rate + '%', p.miss]))));
+    };
+    draw();
   }
 
   // 專員維度匯出：一列＝某位專員的某一場（變化題＋DMS 考題，依專員、時間排序）
@@ -3439,7 +3558,15 @@
   }
 
   /** 組別（管理員）：整個系統共用的分類；停用的組別不能再選，已經用在案件上的保留 */
-  async function setGroupsTab(box) {
+  // 2026-12-14：組別頁下面多兩份清單——測驗類別（發佈 DMS 考題測驗必填）、缺考原因（單場頁標註沒交卷的人）
+  async function setGroupsTab(outer) {
+    outer.innerHTML = '<div id="grpBox"></div><div id="catList" style="margin-top:16px"></div><div id="absList" style="margin-top:16px"></div>';
+    const box = $('#grpBox', outer);
+    if (window.RRQP_EXAM) {
+      const xm = await api('x_meta');
+      listEditor($('#catList', outer), { key: 'quizCats', title: '測驗類別', hint: '發佈 DMS 考題測驗時必選一個，歷史成績的長期追蹤依類別看。停用的類別不能再選，已經用在測驗上的保留。', items: xm.cats, add: '新增類別' });
+      listEditor($('#absList', outer), { key: 'absReasons', title: '缺考原因', hint: '測驗結束後，講師在單場頁的「作答進度」幫沒交卷的人標註；有標註的算免考，不算缺考。「離職」標了會問要不要從常用名單移除，「其他」要填備註。', items: xm.reasons, add: '新增原因' });
+    }
     const meta = await api('t_topics');
     let items = meta.groups.map((x) => Object.assign({}, x)), dirty = false;
     const draw = () => {
@@ -3463,6 +3590,37 @@
         $('#g_save').disabled = true;
         try { const r = await api('ad_saveGroups', { items }); items = r.groups.map((x) => Object.assign({}, x)); dirty = false; leaveGuard = null; topicsCache = null; libMeta = null; toast(t('grpSaved')); draw(); }
         catch (e) { toast(e.message, 5000); $('#g_save').disabled = false; }
+      };
+    };
+    draw();
+  }
+
+  /** 名稱＋啟用的清單編輯器（測驗類別、缺考原因；和組別同樣的樣子） */
+  function listEditor(box, cfg) {
+    let items = cfg.items.map((x) => Object.assign({}, x)), dirty = false;
+    const k = cfg.key;
+    const draw = () => {
+      box.innerHTML = `<div class="card pad" style="display:flex;flex-direction:column;gap:12px;max-width:640px"><h2>${esc(cfg.title)}</h2>
+        <div class="small muted">${esc(cfg.hint)}</div>
+        <table class="list"><thead><tr><th>名稱</th><th style="text-align:center">啟用</th><th></th></tr></thead><tbody>
+        ${items.map((x, i) => `<tr><td><input type="text" data-ln="${i}" value="${esc(x.name)}" maxlength="30" style="width:100%;height:34px;border:1px solid var(--line2);border-radius:8px;padding:0 10px"></td>
+          <td style="text-align:center"><input type="checkbox" data-la="${i}" ${x.active ? 'checked' : ''}></td>
+          <td style="text-align:right;white-space:nowrap"><button class="btn sm ghost" data-lu="${i}" ${i ? '' : 'disabled'}>↑</button><button class="btn sm ghost" data-ld="${i}" ${i < items.length - 1 ? '' : 'disabled'}>↓</button>
+            ${x.id ? '' : `<button class="btn sm ghost danger" data-lx="${i}">${esc(t('del'))}</button>`}</td></tr>`).join('')}</tbody></table>
+        <div class="row"><button class="btn" data-ladd type="button">＋ ${esc(cfg.add)}</button><span class="spacer"></span><button class="btn brand" data-lsave ${dirty ? '' : 'disabled'}>${esc(t('save'))}</button></div></div>`;
+      const sv = $('[data-lsave]', box);
+      const touch = () => { dirty = true; sv.disabled = false; leaveGuard = () => !dirty || window.confirm(t('unsavedLeave')); };
+      $$('[data-ln]', box).forEach((el) => el.addEventListener('input', () => { items[+el.dataset.ln].name = el.value; touch(); }));
+      $$('[data-la]', box).forEach((el) => el.addEventListener('change', () => { items[+el.dataset.la].active = el.checked; touch(); }));
+      const move = (i, d) => { const x = items.splice(i, 1)[0]; items.splice(i + d, 0, x); dirty = true; draw(); };
+      $$('[data-lu]', box).forEach((el) => el.addEventListener('click', () => move(+el.dataset.lu, -1)));
+      $$('[data-ld]', box).forEach((el) => el.addEventListener('click', () => move(+el.dataset.ld, 1)));
+      $$('[data-lx]', box).forEach((el) => el.addEventListener('click', () => { items.splice(+el.dataset.lx, 1); dirty = true; draw(); }));
+      $('[data-ladd]', box).onclick = () => { items.push({ id: '', name: '', active: true }); dirty = true; draw(); const ins = $$('[data-ln]', box); ins[ins.length - 1].focus(); };
+      sv.onclick = async () => {
+        sv.disabled = true;
+        try { const r = await api('ad_saveList', { key: k, items }); items = r.items.map((x) => Object.assign({}, x)); dirty = false; leaveGuard = null; toast('已儲存' + cfg.title); draw(); }
+        catch (e) { toast(e.message, 5000); sv.disabled = false; }
       };
     };
     draw();
@@ -3528,7 +3686,9 @@
       const ok = kindOf(it);
       return Object.assign({}, it, { id, ok, main: mainOf(it), sec: secOf(it), ch: (it.k || []).map(parse), saves: !it.ok && ok === 'none' ? null : it.saves });
     }).sort((x, y) => (y.at || 0) - (x.at || 0));
-    const teachers = [...new Set(rows.map((r) => r.main).filter(Boolean))].sort();
+    // 英文檢查（2026-12-10d）：上架後排程翻譯，講師關閉英文對照時寫進 tx（ok 確認、man 人工修改、un 未確認、none 沒有英文、sec 每位講師秒數）
+    const txSecOf = (r) => Object.values((r.tx && r.tx.sec) || {}).reduce((x, y) => x + (Number(y) || 0), 0);
+    const teachers = [...new Set(rows.map((r) => r.main).concat(rows.flatMap((r) => Object.keys((r.tx && r.tx.sec) || {}))).filter(Boolean))].sort();
     const F = { from: '', to: '', who: '', grp: '', kind: '', open: '', caseOpen: '' };
     const day = (v, end) => (v ? new Date(v + (end ? 'T23:59:59' : 'T00:00:00')).getTime() : 0);
 
@@ -3570,19 +3730,28 @@
       };
       const statHtml = statOf(full, 'F|', '目前沒有從匯入或複製開始記錄、而且已經上架的案件（這個功能上線後才開始存檔的案件，上架後才會有）。');
       const relistHtml = statOf(relist, 'R|', '目前沒有上架後又下架修改的案件。');
+      // 英文翻譯：只算講師寫的字（題目、選項、情境說明）
+      const txs = list.filter((r) => r.tx), sum = (k) => txs.reduce((x, r) => x + (Number(r.tx[k]) || 0), 0);
+      const txOk = sum('ok'), txMan = sum('man');
+      const txHtml = !txs.length ? '<div class="small muted">目前沒有講師檢查過英文的案件。</div>'
+        : `<div class="small">${txs.length} 個案件：確認沿用機器翻譯 ${txOk} 句、人工修改 ${txMan} 句${txOk + txMan ? `（佔 ${Math.round((txMan / (txOk + txMan)) * 100)}%）` : ''}、還沒確認 ${sum('un')} 句、沒有英文 ${sum('none')} 句；平均檢查 ${mins(txs.reduce((x, r) => x + txSecOf(r), 0) / txs.length)} 分鐘</div>
+          <div class="ed-cases" style="padding-left:0">${txs.slice().sort((x, y) => (y.tx.man || 0) - (x.tx.man || 0)).map((r) => `<a href="#/case/${esc(r.id)}" target="_blank">${esc(r.id)}</a> ${esc(r.title || '')}　人工修改 ${r.tx.man || 0}／確認 ${r.tx.ok || 0}／未確認 ${r.tx.un || 0}　檢查 ${mins(txSecOf(r))} 分鐘`).join('<br>')}</div>`;
       // 2 講師狀況（主要講師＝實際編輯最久的人）
-      const tRows = teachers.map((w) => { const rs = list.filter((r) => r.main === w); return { w, rs }; }).filter((x) => x.rs.length);
+      const tRows = teachers.map((w) => { const rs = list.filter((r) => r.main === w && r.at), tr = list.filter((r) => r.tx && Number((r.tx.sec || {})[w]) > 0); return { w, rs, tr }; })
+        .filter((x) => x.rs.length || x.tr.length);
       const avg = (rs, f) => (rs.length ? rs.reduce((x, r) => x + f(r), 0) / rs.length : 0);
       const teachHtml = !tRows.length ? '<div class="small muted">沒有資料</div>'
-        : `<table class="list"><thead><tr><th>講師</th><th>案件</th><th>平均實際編輯</th><th>平均改動</th><th>平均存檔</th></tr></thead><tbody>
+        : `<table class="list"><thead><tr><th>講師</th><th>案件</th><th>平均實際編輯</th><th>平均改動</th><th>平均存檔</th><th>平均英文檢查</th></tr></thead><tbody>
           ${tRows.map((x) => { const o = x.rs.filter((r) => FULL.includes(r.ok)), sv = x.rs.filter((r) => r.saves != null); return `<tr class="click" data-who="${esc(x.w)}"><td>${esc(short(x.w))}</td><td>${x.rs.length}</td><td>${mins(avg(x.rs, (r) => r.sec))} 分鐘</td>
-            <td>${o.length ? Math.round(avg(o, count)) + ' 處' : '-'}</td><td>${sv.length ? Math.round(avg(sv, (r) => r.saves)) + ' 次' : '-'}</td></tr>`; }).join('')}</tbody></table>`;
+            <td>${o.length ? Math.round(avg(o, count)) + ' 處' : '-'}</td><td>${sv.length ? Math.round(avg(sv, (r) => r.saves)) + ' 次' : '-'}</td>
+            <td>${x.tr.length ? mins(avg(x.tr, (r) => Number(r.tx.sec[x.w]) || 0)) + ' 分鐘（' + x.tr.length + ' 案）' : '-'}</td></tr>`; }).join('')}</tbody></table>`;
       // 3 案件
       const caseHtml = !list.length ? '<div class="small muted">沒有資料</div>'
-        : `<table class="list"><thead><tr><th>案件</th><th>主要講師</th><th>上架</th><th>實際編輯</th><th>改動</th><th>存檔</th><th>原樣</th></tr></thead><tbody>
-          ${list.map((r) => `<tr class="click" data-case="${esc(r.id)}"><td><b>${esc(r.id)}</b> ${esc(r.title)}${r.copyOf ? `<div class="small muted">複製自 ${esc(r.copyOf)}</div>` : ''}</td><td>${esc(short(r.main))}</td><td class="small">${esc(fmtDT(r.at))}</td>
-            <td>${mins(r.sec)} 分鐘</td><td>${r.ok !== 'none' ? count(r) + ' 處' : '-'}</td><td>${savesTxt(r)}</td><td class="small">${ORIG[r.ok] || ''}</td></tr>
-            ${F.caseOpen === r.id ? `<tr><td colspan="7" id="ed_case"><span class="spin"></span></td></tr>` : ''}`).join('')}</tbody></table>`;
+        : `<table class="list"><thead><tr><th>案件</th><th>主要講師</th><th>上架</th><th>實際編輯</th><th>改動</th><th>存檔</th><th>原樣</th><th>英文檢查</th></tr></thead><tbody>
+          ${list.map((r) => `<tr class="click" data-case="${esc(r.id)}"><td><b>${esc(r.id)}</b> ${esc(r.title)}${r.copyOf ? `<div class="small muted">複製自 ${esc(r.copyOf)}</div>` : ''}</td><td>${esc(short(r.main)) || '-'}</td><td class="small">${r.at ? esc(fmtDT(r.at)) : '-'}</td>
+            <td>${r.at ? mins(r.sec) + ' 分鐘' : '-'}</td><td>${r.ok !== 'none' ? count(r) + ' 處' : '-'}</td><td>${savesTxt(r)}</td><td class="small">${r.at ? ORIG[r.ok] || '' : '-'}</td>
+            <td class="small">${r.tx ? `${mins(txSecOf(r))} 分鐘<div class="muted">改 ${r.tx.man || 0}／確認 ${r.tx.ok || 0}</div>` : '-'}</td></tr>
+            ${F.caseOpen === r.id ? `<tr><td colspan="8" id="ed_case"><span class="spin"></span></td></tr>` : ''}`).join('')}</tbody></table>`;
 
       box.innerHTML = `<div class="card pad" style="display:flex;flex-direction:column;gap:14px">
         <div class="small muted">講師從匯入到上架改了哪些地方、實際編輯多久（兩次動作間隔超過 5 分鐘不算；同一位講師同時開兩個分頁編輯同一案件，時間會重複算）。只有管理員看得到。
@@ -3598,6 +3767,8 @@
         <div>${statHtml}</div>
         <div class="row" style="gap:8px"><h2>上架後又改了什麼</h2><span class="small muted">只算上架後又下架修改的 ${relist.length} 個案件，和上面分開算</span></div>
         <div>${relistHtml}</div>
+        <div class="row" style="gap:8px"><h2>英文翻譯</h2><span class="small muted">講師上架後檢查排程翻譯的英文；只有講師寫的字（題目、選項、情境說明），DMS 內容用 DMS 的翻譯，不在這裡</span></div>
+        <div>${txHtml}</div>
         <div class="row" style="gap:8px"><h2>講師狀況</h2><span class="small muted">全部 ${list.length} 個案件；平均改動只算匯入、複製的案件</span></div><div class="scroll-x">${teachHtml}</div>
         <div class="row" style="gap:8px"><h2>案件</h2><span class="small muted">全部 ${list.length} 個案件</span></div><div class="scroll-x">${caseHtml}</div></div>`;
 
@@ -3613,9 +3784,12 @@
       if (F.caseOpen) caseDetail(F.caseOpen);
       $('#ed_csv1').onclick = () => downloadCsv('改動明細.csv', [['案件', '標題', '主要講師', '上架時間', '原樣', '區塊', '動作', '項目', '值', '數量']]
         .concat(list.flatMap((r) => r.ch.map((c) => [r.id, r.title, short(r.main), fmtDT(r.at), ORIG[r.ok] || '', c.a, c.k, c.l, c.v, c.n]))));
-      $('#ed_csv2').onclick = () => downloadCsv('改動紀錄_案件.csv', [['案件', '標題', '主要講師', '上架時間', '上架講師', '實際編輯（分）', '改動處數', '存檔次數', '原樣', '複製自', '各講師實際編輯（分）']]
-        .concat(list.map((r) => [r.id, r.title, short(r.main), fmtDT(r.at), short(r.by), mins(r.sec), r.ok !== 'none' ? count(r) : '', r.saves == null ? '' : r.saves, ORIG[r.ok] || '', r.copyOf || '',
-          Object.entries(r.ed || {}).map(([w, x]) => short(w) + ' ' + mins(x)).join('、')])));
+      $('#ed_csv2').onclick = () => downloadCsv('改動紀錄_案件.csv', [['案件', '標題', '主要講師', '上架時間', '上架講師', '實際編輯（分）', '改動處數', '存檔次數', '原樣', '複製自', '各講師實際編輯（分）',
+        '英文檢查（分）', '英文確認句數', '英文人工修改句數', '英文未確認句數', '各講師英文檢查（分）']]
+        .concat(list.map((r) => [r.id, r.title, short(r.main), r.at ? fmtDT(r.at) : '', short(r.by), r.at ? mins(r.sec) : '', r.ok !== 'none' ? count(r) : '', r.saves == null ? '' : r.saves, r.at ? ORIG[r.ok] || '' : '', r.copyOf || '',
+          Object.entries(r.ed || {}).map(([w, x]) => short(w) + ' ' + mins(x)).join('、'),
+          r.tx ? mins(txSecOf(r)) : '', r.tx ? r.tx.ok || 0 : '', r.tx ? r.tx.man || 0 : '', r.tx ? r.tx.un || 0 : '',
+          r.tx ? Object.entries(r.tx.sec || {}).map(([w, x]) => short(w) + ' ' + mins(x)).join('、') : ''])));
     };
 
     // 一個案件的改動摘要（點了才讀 editLogs，1 次讀取）

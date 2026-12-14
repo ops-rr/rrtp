@@ -113,7 +113,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-11a';
+const VERSION = 'V2-2026-12-14a';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -244,6 +244,15 @@ const tagOut = (t) => ({ tagId: t.id, topicId: t.topicId, name: t.name || { zh: 
 
 // ───────── 組別（settings/groups；還沒設定時用預設值） ─────────
 const GROUPS_DEFAULT = [{ id: 'c2c', name: 'C2C' }, { id: 'newbie', name: '新人訓練' }, { id: 'mall', name: 'Mall' }, { id: 'cb', name: 'CB' }, { id: 'review', name: 'Review' }];
+// ───────── 測驗類別、缺考原因（2026-12-14 Chris，settings/quizCats、settings/absReasons；還沒設定時用預設值，管理員在「管理 → 組別」維護） ─────────
+const QUIZ_CATS_DEFAULT = [{ id: 'newbie', name: '新人訓練' }, { id: 'morning', name: '晨練' }, { id: 'monthly', name: '月考' }, { id: 'makeup', name: '補考' }, { id: 'bpo', name: 'BPO 考核' }];
+// 缺考原因：quit＝離職（標了會問要不要從常用名單移除）、other＝其他（要填備註）
+const ABS_DEFAULT = [{ id: 'leave', name: '請假' }, { id: 'off', name: '排休' }, { id: 'quit', name: '離職' }, { id: 'other', name: '其他' }];
+const LISTS = { quizCats: { path: 'settings/quizCats', def: QUIZ_CATS_DEFAULT, label: '測驗類別' }, absReasons: { path: 'settings/absReasons', def: ABS_DEFAULT, label: '缺考原因' } };
+async function loadList(k) {
+  const d = await S.get(LISTS[k].path).catch(() => null);
+  return ((d && d.items) || LISTS[k].def).map((x) => ({ id: x.id, name: x.name, active: x.active !== false }));
+}
 async function loadGroups() {
   const d = await S.get('settings/groups').catch(() => null);
   return ((d && d.items) || GROUPS_DEFAULT).map((x) => ({ id: x.id, name: x.name, active: x.active !== false }));
@@ -1311,6 +1320,27 @@ const ACTIONS = {
     if (!items.some((x) => x.active)) fail('至少要有一個啟用中的組別 / Keep at least one active group');
     await S.set('settings/groups', { items, updatedAt: now(), updatedBy: m.email });
     return { groups: items };
+  },
+  /** 測驗類別、缺考原因（2026-12-14，只有管理員能改）：停用的不能再選，已經用在測驗上的保留 */
+  ad_saveList: async (b) => {
+    const m = await needAdmin();
+    const L = LISTS[b.key] || fail('沒有這份清單 / Unknown list');
+    const seen = new Set(), names = new Set();
+    const given = new Set((b.items || []).map((x) => String(x.id || '').trim()).filter(Boolean));
+    const items = (b.items || []).map((x) => {
+      const name = String(x.name || '').trim().slice(0, 30);
+      if (!name) fail(`${L.label}名稱不能空白 / Name is required`);
+      if (names.has(name)) fail(`${L.label}名稱重複 / Duplicate name: ` + name);
+      names.add(name);
+      let id = String(x.id || '').trim() || slug(name, 20) || 'x';
+      if (!x.id) { const base = id; let n = 2; while (seen.has(id) || given.has(id)) id = base + '-' + (n++); }
+      if (seen.has(id)) fail(`${L.label}代碼重複 / Duplicate id: ` + id);
+      seen.add(id);
+      return { id, name, active: x.active !== false };
+    });
+    if (!items.some((x) => x.active)) fail(`至少要有一個啟用中的${L.label} / Keep at least one active item`);
+    await S.set(L.path, { items, updatedAt: now(), updatedBy: m.email });
+    return { items };
   },
   ad_getPerms: async () => { await needAdmin(); const d = await S.get('settings/permissions'); return { perms: permsOf(d), keys: PERM_KEYS, twOnly: PERM_TW_ONLY, pages: pagesOf(d), pageKeys: PAGE_KEYS, pageRoles: PAGE_ROLES, updatedAt: (d && d.updatedAt) || null, updatedBy: (d && d.updatedBy) || '' }; },
   ad_savePerms: async (b) => {
@@ -3090,11 +3120,31 @@ const xKeyMods = (mods) => (mods || []).filter((m) => m.type === 'mc' || m.type 
     standard: m.standard || '', explain: m.explain || '', points: Number(m.points) || 0, bindTo: m.bindTo || '', sop: '' }));
 const xIndexRow = (s) => ({ title: s.title, mode: s.mode, review: s.review || '', startAt: s.startAt, endAt: s.endAt, minutes: s.minutes, caseCount: (s.caseIds || []).length,
   questionCount: s.questionCount || 0, points: s.points || 0, assigned: (s.assignees || []).length, ended: !!s.ended, released: !!s.released, answersOpen: !!s.answersOpen,
-  createdBy: s.createdBy || '', createdAt: s.createdAt || 0 });
+  createdBy: s.createdBy || '', createdAt: s.createdAt || 0, cat: s.cat || '', groups: s.groups || [] });
+/** 類別（必填，要是清單裡啟用中的）、組別（選填，要是清單裡有的）（2026-12-14） */
+async function xMetaCheck(cat, groups) {
+  const [cats, gs] = await Promise.all([loadList('quizCats'), loadGroups()]);
+  const c = String(cat || '');
+  if (!c) fail('請選擇測驗類別 / Category is required');
+  if (!cats.some((x) => x.id === c && x.active)) fail('測驗類別不存在或已停用 / Unknown category');
+  const g = [...new Set((Array.isArray(groups) ? groups : []).map(String))];
+  g.forEach((id) => { if (!gs.some((x) => x.id === id)) fail('組別不存在 / Unknown group: ' + id); });
+  return { cat: c, groups: g };
+}
+// 缺考標註（2026-12-14）：{ email: { r: 原因代碼, note, by, at } }；交卷的人不顯示標註
+const absOf = (s, email) => ((s.absence || {})[email]) || null;
+// 結果摘要（2026-12-14）：考試公布成績後、練習結束後才存；這些欄位變了摘要就重算（缺考標註、加人、延長、退回重考…）
+function xSummaryFp(s) {
+  const str = JSON.stringify([(s.assignees || []).join(','), +s.endAt || 0, !!s.ended, !!s.released, s.minutes, (s.retakeLog || []).length, s.absence || {}]);
+  let h = 5381;
+  for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+  return String(h >>> 0) + ':' + str.length;
+}
+const xSummaryOk = (s, t) => (s.mode === 'practice' ? sessionState(s, t) === 'closed' : !!s.released);
 function xSessionOut(id, s, t) {
   return { sessionId: id, title: s.title || id, mode: s.mode || 'exam', review: s.review || '', startAt: s.startAt, endAt: s.endAt, minutes: s.minutes,
     state: sessionState(s, t), caseCount: s.caseCount || (s.caseIds || []).length, questionCount: s.questionCount || 0, points: s.points || 0,
-    answersOpen: !!s.answersOpen, released: !!s.released, createdBy: s.createdBy || '' };
+    answersOpen: !!s.answersOpen, released: !!s.released, createdBy: s.createdBy || '', cat: s.cat || '', groups: s.groups || [] };
 }
 async function xSessionDoc(id) {
   const sid = String(id || '').trim().toUpperCase();
@@ -3418,6 +3468,8 @@ const EXAM = {
     if (!title) fail('請填寫測驗名稱 / Title is required');
     const mode = b.mode === 'practice' ? 'practice' : 'exam';
     const review = mode === 'practice' ? (b.review === 'unified' ? 'unified' : 'instant') : '';
+    // 2026-12-14：類別必填、組別多選（長期追蹤、分析用）
+    const { cat, groups } = await xMetaCheck(b.cat, b.groups);
     const startAt = Number(b.startAt), endAt = Number(b.endAt), minutes = Number(b.minutes);
     if (!(startAt > 0 && endAt > startAt)) fail('結束時間需晚於開始時間 / End must be after start');
     if (endAt < now()) fail('結束時間已過 / End time is in the past');
@@ -3483,7 +3535,7 @@ const EXAM = {
       await S.set(`v3sessions/${sid}/images/${id}`, { mime: im.mime || '', n: im.n || 0 });
     }
     const sess = { title, mode, review, startAt: S.ts(startAt), endAt: S.ts(endAt), minutes, graceMin: Number((settings.autoSubmitGraceMin || {}).value) || GRACE_MIN,
-      assignees, caseIds: ids, caseCount: ids.length, questionCount: qn, points: r2(pts), ended: false, released: false, answersOpen: false, createdBy: m.email, createdAt: t };
+      assignees, caseIds: ids, caseCount: ids.length, questionCount: qn, points: r2(pts), ended: false, released: false, answersOpen: false, createdBy: m.email, createdAt: t, cat, groups };
     const ops = [
       ...sopP.docs.map((x) => ({ op: 'set', path: `v3sessions/${sid}/sops/${x.tb}`, data: x.data })),
       { op: 'set', path: `v3sessions/${sid}/paper/public`, data: { cases: pub } },
@@ -3507,6 +3559,88 @@ const EXAM = {
     return { sessions: ids.map((id, i) => Object.assign(xSessionOut(id, items[id], t), { assigned: items[id].assigned || 0, started: atts[i].length, submitted: atts[i].filter((a) => a.submittedAt).length })) };
   },
 
+  /** 發佈、測驗管理、單場用的清單（2026-12-14）：測驗類別、缺考原因、組別、常用名單（4 次讀取） */
+  x_meta: async () => {
+    await needReader();
+    const [cats, reasons, groups, ro] = await Promise.all([loadList('quizCats'), loadList('absReasons'), loadGroups(), S.get('meta/rosters').catch(() => null)]);
+    return { cats, reasons, groups, rosters: (ro && ro.items) || [] };
+  },
+  /** 改類別、組別（2026-12-14）：發佈後也能改，不影響考卷。sessionIds 可以多個（依名稱批次補類別）；groups 沒給就不動 */
+  x_setMeta: async (b) => {
+    const m = await needTeacher();
+    const ids = [...new Set((Array.isArray(b.sessionIds) ? b.sessionIds : []).map((x) => String(x || '').trim().toUpperCase()).filter(Boolean))];
+    if (!ids.length) fail('沒有選測驗 / No quiz selected');
+    if (ids.length > 200) fail('一次最多 200 場 / Too many quizzes');
+    const setGroups = Array.isArray(b.groups);
+    const { cat, groups } = await xMetaCheck(b.cat, setGroups ? b.groups : []);
+    const data = setGroups ? { cat, groups } : { cat }, idx = {};
+    ids.forEach((id) => { idx['items.' + id + '.cat'] = cat; if (setGroups) idx['items.' + id + '.groups'] = groups; });
+    await S.batch(ids.map((id) => ({ op: 'update', path: 'v3sessions/' + id, data: Object.assign({ metaBy: m.email, metaAt: now() }, data) }))
+      .concat({ op: 'update', path: 'meta/v3SessionIndex', data: idx }));
+    return { updated: ids.length };
+  },
+  /**
+   * 缺考標註（2026-12-14 Chris）：測驗結束後，講師幫沒交卷的人標原因（請假、排休、離職…），統計時算免考、不算缺考。
+   * reason 空白＝取消標註；other（其他）要填備註。專員之後被退回重考並交卷，標註就不顯示（交卷的人不看標註）
+   */
+  x_setAbsence: async (b) => {
+    const m = await needTeacher();
+    const [sid, s] = await xSessionDoc(b.sessionId), t = now();
+    const email = String(b.email || '').trim().toLowerCase(), r = String(b.reason || '');
+    if (!(s.assignees || []).includes(email)) fail('這位專員不在名單裡 / Not assigned');
+    if (sessionState(s, t) === 'open' || sessionState(s, t) === 'scheduled') fail('測驗結束後才能標註缺考原因 / Mark absences after the quiz ends');
+    const a = await S.get(`v3sessions/${sid}/attempts/${email}`).catch(() => null);
+    if (a && a.submittedAt) fail('這位專員已經交卷 / Already submitted');
+    const abs = Object.assign({}, s.absence);
+    if (!r) delete abs[email];
+    else {
+      const reasons = await loadList('absReasons');
+      if (!reasons.some((x) => x.id === r && x.active)) fail('缺考原因不存在或已停用 / Unknown reason');
+      const note = String(b.note || '').trim().slice(0, 200);
+      if (r === 'other' && !note) fail('選「其他」要填備註 / Note is required');
+      abs[email] = { r, note, by: m.email, at: t };
+    }
+    await S.update('v3sessions/' + sid, { absence: abs });
+    return { absence: abs[email] || null };
+  },
+  /** 常用名單（2026-12-14）：meta/rosters 的 items＝[{ id, name, emails, updatedAt, updatedBy }]；講師都能改 */
+  r_save: async (b) => {
+    const m = await needTeacher();
+    const name = String(b.name || '').trim().slice(0, 40);
+    if (!name) fail('請填名單名稱 / Name is required');
+    const parts = [...new Set(String(Array.isArray(b.emails) ? b.emails.join(' ') : b.emails || '').split(/[\s,;，、]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
+    const bad = parts.filter((e) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
+    if (bad.length) fail('這些 email 格式不對 / Invalid emails: ' + bad.slice(0, 5).join(', '));
+    if (!parts.length) fail('名單裡沒有 email / No emails');
+    if (parts.length > 1000) fail('一份名單最多 1000 人 / Too many emails');
+    const d = (await S.get('meta/rosters').catch(() => null)) || {}, items = (d.items || []).slice();
+    if (items.some((x) => x.name === name && x.id !== b.id)) fail('名單名稱重複 / Duplicate name: ' + name);
+    const row = { id: String(b.id || '') || 'R' + now().toString(36), name, emails: parts.sort(), updatedAt: now(), updatedBy: m.email };
+    const i = items.findIndex((x) => x.id === row.id);
+    if (i >= 0) items[i] = row; else items.push(row);
+    await S.set('meta/rosters', { items });
+    return { rosters: items };
+  },
+  r_delete: async (b) => {
+    await needTeacher();
+    const d = (await S.get('meta/rosters').catch(() => null)) || {}, items = (d.items || []).filter((x) => x.id !== b.id);
+    await S.set('meta/rosters', { items });
+    return { rosters: items };
+  },
+  /** 從常用名單移除一位專員（標註離職時問講師）：ids 沒給＝所有包含他的名單 */
+  r_removeEmail: async (b) => {
+    const m = await needTeacher();
+    const email = String(b.email || '').trim().toLowerCase(), only = Array.isArray(b.ids) ? b.ids : null;
+    const d = (await S.get('meta/rosters').catch(() => null)) || {}, names = [];
+    const items = (d.items || []).map((x) => {
+      if ((only && !only.includes(x.id)) || !(x.emails || []).includes(email)) return x;
+      names.push(x.name);
+      return Object.assign({}, x, { emails: x.emails.filter((e) => e !== email), updatedAt: now(), updatedBy: m.email });
+    });
+    if (names.length) await S.set('meta/rosters', { items });
+    return { rosters: items, removed: names };
+  },
+
   /** 講師看單場：名單、作答（含足跡）、解答、專員版案件（算照片影片總數用）、給分 */
   x_get: async (b) => {
     await needReader();
@@ -3517,7 +3651,7 @@ const EXAM = {
     sopRows.forEach((x) => { try { sops[x.id] = JSON.parse(x.json || '{}'); } catch (_) { /* 略過 */ } });
     const roster = (s.assignees || []).map((email) => {
       const a = atts.find((x) => x.id === email), g = grades.find((x) => x.id === email);
-      return Object.assign({ email, retakes: retakesOf(s, email) }, attemptOut(s, a, t), { extraMin: (a && Number(a.extraMin)) || 0, answers: (a && a.answers) || {}, track: xTrackOut(a && a.track), scores: (g && g.scores) || {}, ai: (g && g.ai) || {},
+      return Object.assign({ email, retakes: retakesOf(s, email), absence: absOf(s, email) }, attemptOut(s, a, t), { extraMin: (a && Number(a.extraMin)) || 0, answers: (a && a.answers) || {}, track: xTrackOut(a && a.track), scores: (g && g.scores) || {}, ai: (g && g.ai) || {},
         result: a && a.submittedAt ? xScore(key || {}, a, g) : null });
     });
     return { serverNow: t, session: Object.assign(xSessionOut(sid, s, t), { assignees: s.assignees || [], caseIds: s.caseIds || [] }), roster, key: key || { cases: [] }, paper: pub || { cases: [] }, sops };
@@ -3678,6 +3812,7 @@ const EXAM = {
     atts.forEach((a) => ops.push({ op: 'del', path: `v3sessions/${sid}/attempts/${a.id}` }, { op: 'del', path: `v3results/${sid}_${a.id}` }));
     grades.forEach((g) => ops.push({ op: 'del', path: `v3sessions/${sid}/grades/${g.id}` }));
     imgs.forEach((im) => { for (let i = 0; i < (im.n || 0); i++) ops.push({ op: 'del', path: `v3sessions/${sid}/images/${im.id}/chunks/${i}` }); ops.push({ op: 'del', path: `v3sessions/${sid}/images/${im.id}` }); });
+    ops.push({ op: 'del', path: `v3sessions/${sid}/summary/main` });     // 結果摘要（2026-12-14）
     ops.push({ op: 'del', path: `v3sessions/${sid}/paper/public` }, { op: 'del', path: `v3sessions/${sid}/paper/key` }, { op: 'del', path: 'v3sessions/' + sid },
       { op: 'update', path: 'meta/v3SessionIndex', data: { ['items.' + sid]: S.deleteField() } });
     await S.batch(ops);
@@ -3808,7 +3943,7 @@ async function xResultsOf(sid, s) {
   const det = {};
   const rows = (s.assignees || []).map((email) => {
     const a = atts.find((x) => x.id === email), st = attemptOut(s, a, t);
-    if (st.status !== 'submitted') return { email, status: st.status === 'not_started' && sessionState(s, t) !== 'open' ? 'expired' : st.status, score: null, total: null, pct: null, mcRate: null, wrong: [], flags: [], secs: 0, leaves: 0, leaveSecs: 0, extraMin: (a && Number(a.extraMin)) || 0 };
+    if (st.status !== 'submitted') return { email, absence: sessionState(s, t) === 'open' ? null : absOf(s, email), status: st.status === 'not_started' && sessionState(s, t) !== 'open' ? 'expired' : st.status, score: null, total: null, pct: null, mcRate: null, wrong: [], flags: [], secs: 0, leaves: 0, leaveSecs: 0, extraMin: (a && Number(a.extraMin)) || 0 };
     const r = xScore(key || {}, a, grades.find((x) => x.id === email)), track = xTrackOut(a.track) || {};
     det[email] = r.detail;
     const wrong = [];
@@ -3839,7 +3974,9 @@ async function xResultsOf(sid, s) {
   const rates = done.map((x) => x.mcRate).filter((v) => v !== null);
   rows.forEach((r) => { r.retakes = retakesOf(s, r.email); });      // 退回重考紀錄（誰、何時、原因）
   return { session: xSessionOut(sid, s, t), coachLine: line, rows, questions,
-    stats: { assigned: rows.length, submitted: done.length, auto: done.filter((x) => x.autoSubmitted).length, coaching: done.filter((x) => x.coaching).length,
+    // 2026-12-14：excused＝有標註原因（免考）、missed＝結束後沒交卷也沒標註（缺考）；應考＝發出－免考
+    stats: { assigned: rows.length, submitted: done.length, excused: rows.filter((x) => x.absence).length,
+      missed: sessionState(s, t) === 'open' ? 0 : rows.filter((x) => x.status !== 'submitted' && !x.absence).length, auto: done.filter((x) => x.autoSubmitted).length, coaching: done.filter((x) => x.coaching).length,
       avg: pcts.length ? r2(pcts.reduce((n, v) => n + v, 0) / pcts.length) : null, median: mid === null ? null : r2(mid),
       max: pcts.length ? pcts[pcts.length - 1] : null, min: pcts.length ? pcts[0] : null, flagged: done.filter((x) => x.flags.length).length,
       mcRate: rates.length ? r2(rates.reduce((n, v) => n + v, 0) / rates.length) : null } };
@@ -3848,15 +3985,30 @@ async function xResultsOf(sid, s) {
 const EXAM_RESULTS = {
   /** 歷史成績・閱卷發佈：已開始的 DMS 考題測驗摘要＋所有作答列（依專員、匯出用） */
   x_resultsIndex: async () => {
-    await needReader();
+    const m = await needReader();
     const items = ((await S.get('meta/v3SessionIndex')) || {}).items || {}, t = now();
     const ids = Object.keys(items).filter((id) => sessionState(items[id], t) !== 'scheduled').sort();
-    const list = await Promise.all(ids.map(async (id) => { const s = await S.get('v3sessions/' + id); return s ? xResultsOf(id, s) : null; }));
+    // 2026-12-14 省讀取：考試公布成績、練習結束後，把結果存成摘要（v3sessions/X/summary/main），之後只讀摘要；
+    //   摘要的 fp 和測驗現在的不一樣（缺考標註、加人、延長、退回重考…）就重算。TL 沒有寫入權限，現算但不存
+    const list = await Promise.all(ids.map(async (id) => {
+      const s = await S.get('v3sessions/' + id);
+      if (!s) return null;
+      const ok = xSummaryOk(s, t), fp = ok ? xSummaryFp(s) : '';
+      if (ok) {
+        const sum = await S.get(`v3sessions/${id}/summary/main`).catch(() => null);
+        if (sum && sum.fp === fp) return { session: xSessionOut(id, s, t), stats: sum.stats, rows: sum.rows };
+      }
+      const r = await xResultsOf(id, s);
+      // JSON 來回一次：拿掉 undefined（Firestore 不收）
+      if (ok && m.isTeacher) await S.set(`v3sessions/${id}/summary/main`, JSON.parse(JSON.stringify({ fp, at: t, stats: r.stats, rows: r.rows }))).catch((e) => console.warn('summary', id, e));
+      return r;
+    }));
     const ok = list.filter(Boolean);
-    return { coachLine: await coachLine(), sessions: ok.map((r) => Object.assign({}, r.session, r.stats)).reverse(),
+    return { coachLine: await coachLine(), cats: await loadList('quizCats'), reasons: await loadList('absReasons'), groups: await loadGroups(),
+      sessions: ok.map((r) => Object.assign({}, r.session, r.stats)).reverse(),
       rows: ok.flatMap((r) => r.rows.map((x) => Object.assign({ sessionId: r.session.sessionId, title: r.session.title, mode: r.session.mode, startAt: r.session.startAt }, x))) };
   },
-  x_results: async (b) => { await needReader(); const [sid, s] = await xSessionDoc(b.sessionId); return xResultsOf(sid, s); },
+  x_results: async (b) => { await needReader(); const [sid, s] = await xSessionDoc(b.sessionId); return Object.assign(await xResultsOf(sid, s), { reasons: await loadList('absReasons') }); },
   x_agentHistory: async (b) => {
     await needReader();
     const email = String(b.email || '').trim().toLowerCase();
