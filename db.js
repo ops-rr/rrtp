@@ -84,10 +84,16 @@ function memoryStore() {
     else if (o.op === 'del') delete data[o.path];
   };
   let user = null; const subs = [];
+  // 讀取次數（和 Firestore 一樣算：get 1 次、list 每份文件 1 次、沒有文件也算 1 次），測試看省了多少用
+  const reads = { n: 0, by: {} };
+  const count = (coll, k) => { reads.n += k; reads.by[coll] = (reads.by[coll] || 0) + k; };
   return {
-    async get(path) { return clone(data[path] || null); },
+    reads,
+    async get(path) { count(path.replace(/\/[^/]+$/, ''), 1); return clone(data[path] || null); },
     async list(coll) {
       const pre = coll + '/';
+      const n = Object.keys(data).filter((p) => p.startsWith(pre) && !p.slice(pre.length).includes('/')).length;
+      count(coll, Math.max(1, n));
       return Object.keys(data).filter((p) => p.startsWith(pre) && !p.slice(pre.length).includes('/')).map((p) => Object.assign({ id: p.slice(pre.length) }, clone(data[p])));
     },
     async set(path, d, merge) { apply({ op: 'set', path, data: d, merge }); save(); },
@@ -113,7 +119,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-14c';
+const VERSION = 'V2-2026-12-14d';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -3369,6 +3375,22 @@ async function sopIdbPut(tb, v) {
   try { db.transaction(SOP_STORE, 'readwrite').objectStore(SOP_STORE).put(v, tb); } catch (_) { /* 存不下就算了，下次再讀 */ }
 }
 function sopIdbClear() { try { indexedDB.deleteDatabase(SOP_DB); } catch (_) { /* 略過 */ } }
+// 測驗裡的 SOP（2026-12-14d 省讀取）：v3sessions/{sid}/sops 是發佈時做的專員版（一支 SOP 一份、一份一次讀取），只有 x_create 寫、刪除測驗才刪，
+// 所以同一場測驗讀過一次就存在瀏覽器（同 SOP 快取的 IndexedDB，鍵 x:X030:sops，版本＝測驗的 createdAt）。記憶體存 JSON 字串，每次解開給新的一份。
+// 讀不到（沒權限）照舊丟錯、不存。登出時一起清掉。
+const xSopMem = {};
+async function xSessionSops(sid, s) {
+  const k = 'x:' + sid + ':sops', ver = String((s && s.createdAt) || '');
+  if (ver && xSopMem[k] && xSopMem[k].ver === ver) return JSON.parse(xSopMem[k].json);
+  if (ver) {
+    const c = await sopIdbGet(k);
+    if (c && c.ver === ver && c.json) { try { const v = JSON.parse(c.json); xSopMem[k] = { ver, json: c.json }; return v; } catch (_) { /* 壞了就重讀 */ } }
+  }
+  const v = {};
+  (await S.list(`v3sessions/${sid}/sops`)).forEach((r) => { try { v[r.id] = JSON.parse(r.json || '{}'); } catch (_) { /* 壞掉的略過，畫面會顯示找不到節點 */ } });
+  if (ver) { const json = JSON.stringify(v); xSopMem[k] = { ver, json }; sopIdbPut(k, { ver, json }); }
+  return v;
+}
 /** 一支 SOP 的完整節點；item＝清單裡這支 SOP 的資料（沒給就查清單）。不在清單上 → 照舊直接讀 */
 async function sopFlowGet(tb, item) {
   if (item === undefined) item = (((await sopIdxGet()) || {}).items || {})[tb] || null;
@@ -3647,10 +3669,8 @@ const EXAM = {
   x_get: async (b) => {
     await needReader();
     const [sid, s] = await xSessionDoc(b.sessionId), t = now();
-    const [atts, key, pub, grades, sopRows] = await Promise.all([S.list(`v3sessions/${sid}/attempts`), S.get(`v3sessions/${sid}/paper/key`), S.get(`v3sessions/${sid}/paper/public`), S.list(`v3sessions/${sid}/grades`),
-      S.list(`v3sessions/${sid}/sops`).catch(() => [])]);
-    const sops = {};
-    sopRows.forEach((x) => { try { sops[x.id] = JSON.parse(x.json || '{}'); } catch (_) { /* 略過 */ } });
+    const [atts, key, pub, grades, sops] = await Promise.all([S.list(`v3sessions/${sid}/attempts`), S.get(`v3sessions/${sid}/paper/key`), S.get(`v3sessions/${sid}/paper/public`), S.list(`v3sessions/${sid}/grades`),
+      xSessionSops(sid, s).catch(() => ({}))]);   // SOP 用瀏覽器存的（2026-12-14d）
     const roster = (s.assignees || []).map((email) => {
       const a = atts.find((x) => x.id === email), g = grades.find((x) => x.id === email);
       return Object.assign({ email, retakes: retakesOf(s, email), absence: absOf(s, email) }, attemptOut(s, a, t), { extraMin: (a && Number(a.extraMin)) || 0, answers: (a && a.answers) || {}, track: xTrackOut(a && a.track), scores: (g && g.scores) || {}, ai: (g && g.ai) || {},
@@ -3902,10 +3922,7 @@ const EXAM = {
     const m = await whoAmI();
     const [sid, s] = await xSessionDoc(b.sessionId);
     if (!m.isTeacher) requireAssigned(s, m);
-    const rows = await S.list(`v3sessions/${sid}/sops`);
-    const sops = {};
-    rows.forEach((r) => { try { sops[r.id] = JSON.parse(r.json || '{}'); } catch (_) { /* 壞掉的略過，畫面會顯示找不到節點 */ } });
-    return { sops };
+    return { sops: await xSessionSops(sid, s) };   // 重新整理、再打開不重讀（2026-12-14d）
   },
 
   /** 補充資訊圖片（測驗裡的那份） */
@@ -4070,13 +4087,14 @@ async function api(action, payload = {}) {
         throw new Error('請使用公司帳號登入 / Please sign in with your company account（' + email + '）');
       }
     },
-    signOut: () => { ME = null; currentEmail = null; sopIdbClear(); return S.auth.signOut(); },
+    signOut: () => { ME = null; currentEmail = null; sopIdbClear(); Object.keys(xSopMem).forEach((k) => { delete xSopMem[k]; }); return S.auth.signOut(); },
     // 非公司帳號登入：當作沒登入（signIn 會顯示原因）
     onAuth: (cb) => S.auth.onAuth((u) => {
       if (u && !isCompanyEmail(u.email)) { blockedEmail = u.email; S.auth.signOut(); u = null; }
       ME = null; currentEmail = u ? u.email : null; cb(u);
     }),
     devPut: PREVIEW ? S.devPut : undefined,
+    devReads: PREVIEW ? () => S.reads : undefined,
     check: (q, rules, opt) => checkQuestion(q, rules, opt),
     caseAgentView,
     xFlags, sopGrade, qRight, xRight, mcKey, mcMulti, mcOk,                                                   // V3 DMS 考題：足跡的「需要留意」                                            // V3 DMS 考題：專員版案件
