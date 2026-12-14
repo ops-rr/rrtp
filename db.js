@@ -113,7 +113,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-14b';
+const VERSION = 'V2-2026-12-14c';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -245,13 +245,14 @@ const tagOut = (t) => ({ tagId: t.id, topicId: t.topicId, name: t.name || { zh: 
 // ───────── 組別（settings/groups；還沒設定時用預設值） ─────────
 const GROUPS_DEFAULT = [{ id: 'c2c', name: 'C2C' }, { id: 'newbie', name: '新人訓練' }, { id: 'mall', name: 'Mall' }, { id: 'cb', name: 'CB' }, { id: 'review', name: 'Review' }];
 // ───────── 測驗類別、缺考原因（2026-12-14 Chris，settings/quizCats、settings/absReasons；還沒設定時用預設值，管理員在「管理 → 組別」維護） ─────────
-const QUIZ_CATS_DEFAULT = [{ id: 'newbie', name: '新人訓練' }, { id: 'morning', name: '晨練' }, { id: 'monthly', name: '月考' }, { id: 'makeup', name: '補考' }, { id: 'bpo', name: 'BPO 考核' }];
+const QUIZ_CATS_DEFAULT = [{ id: 'newbie', name: '新人訓練' }, { id: 'morning', name: '晨練', qs: ['真實退貨原因判斷', '協議判斷'] }, { id: 'monthly', name: '月考' }, { id: 'makeup', name: '補考' }, { id: 'bpo', name: 'BPO 考核' }];
 // 缺考原因：quit＝離職（標了會問要不要從常用名單移除）、other＝其他（要填備註）
 const ABS_DEFAULT = [{ id: 'leave', name: '請假' }, { id: 'off', name: '排休' }, { id: 'quit', name: '離職' }, { id: 'other', name: '其他' }];
 const LISTS = { quizCats: { path: 'settings/quizCats', def: QUIZ_CATS_DEFAULT, label: '測驗類別' }, absReasons: { path: 'settings/absReasons', def: ABS_DEFAULT, label: '缺考原因' } };
 async function loadList(k) {
   const d = await S.get(LISTS[k].path).catch(() => null);
-  return ((d && d.items) || LISTS[k].def).map((x) => ({ id: x.id, name: x.name, active: x.active !== false }));
+  // qs：固定題目名稱（2026-12-14c，只有測驗類別用；例如晨練＝Q1 真實退貨原因判斷、Q2 協議判斷）
+  return ((d && d.items) || LISTS[k].def).map((x) => ({ id: x.id, name: x.name, active: x.active !== false, qs: Array.isArray(x.qs) ? x.qs : [] }));
 }
 async function loadGroups() {
   const d = await S.get('settings/groups').catch(() => null);
@@ -1336,7 +1337,8 @@ const ACTIONS = {
       if (!x.id) { const base = id; let n = 2; while (seen.has(id) || given.has(id)) id = base + '-' + (n++); }
       if (seen.has(id)) fail(`${L.label}代碼重複 / Duplicate id: ` + id);
       seen.add(id);
-      return { id, name, active: x.active !== false };
+      const qs = b.key === 'quizCats' ? (Array.isArray(x.qs) ? x.qs : []).map((q) => String(q || '').trim().slice(0, 30)).filter(Boolean).slice(0, 10) : [];
+      return Object.assign({ id, name, active: x.active !== false }, qs.length ? { qs } : {});
     });
     if (!items.some((x) => x.active)) fail(`至少要有一個啟用中的${L.label} / Keep at least one active item`);
     await S.set(L.path, { items, updatedAt: now(), updatedBy: m.email });
@@ -3138,7 +3140,7 @@ function xSummaryFp(s) {
   const str = JSON.stringify([(s.assignees || []).join(','), +s.endAt || 0, !!s.ended, !!s.released, s.minutes, (s.retakeLog || []).length, s.absence || {}]);
   let h = 5381;
   for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
-  return String(h >>> 0) + ':' + str.length;
+  return 'v2:' + String(h >>> 0) + ':' + str.length;     // v2（2026-12-14c）：摘要多了每題正確率，舊摘要重算一次
 }
 const xSummaryOk = (s, t) => (s.mode === 'practice' ? sessionState(s, t) === 'closed' : !!s.released);
 function xSessionOut(id, s, t) {
@@ -3956,7 +3958,13 @@ async function xResultsOf(sid, s) {
       else if (got < m.points - 1e-9) wrong.push({ label: `案件${i + 1} 第${qi + 1}題`, partial: got > 0 });
     }));
     const lv = track.lv || [], pct = r.total ? r2((r.score / r.total) * 100) : null;
-    return { email, status: 'submitted', score: practice ? null : r.score, total: practice ? null : r.total, pct: practice ? null : pct, pending: practice ? 0 : r.pending,
+    // 每題得分比例（2026-12-14c，依整份考卷的題目順序；長期追蹤的 Q1、Q2 用）：考試＝得分÷配分（待給分＝null）；練習＝答對 1、答錯 0、還沒判定 null
+    const qv = kc.flatMap((c, i) => c.mods.map((m) => {
+      if (practice) { const ok = qRight(m, (a.answers || {})[i], undefined); return ok === true ? 1 : ok === false ? 0 : null; }
+      const got = r.detail[i + ':' + m.id];
+      return got === null || got === undefined || !m.points ? null : r2(got / m.points);
+    }));
+    return { email, status: 'submitted', qv, score: practice ? null : r.score, total: practice ? null : r.total, pct: practice ? null : pct, pending: practice ? 0 : r.pending,
       raw: practice ? null : r.raw, rawTotal: practice ? null : r.rawTotal,
       coaching: !practice && pct !== null && pct < line, mcRate: rt.n ? r2(rt.ok / rt.n) : null, rightWait: rt.wait, wrong,
       flags: kc.flatMap((c, i) => xFlags(track, i, (a.answers || {})[i] || {}, c).map((f) => `案件${i + 1}：${f}`)),
@@ -3979,7 +3987,9 @@ async function xResultsOf(sid, s) {
       missed: sessionState(s, t) === 'open' ? 0 : rows.filter((x) => x.status !== 'submitted' && !x.absence).length, auto: done.filter((x) => x.autoSubmitted).length, coaching: done.filter((x) => x.coaching).length,
       avg: pcts.length ? r2(pcts.reduce((n, v) => n + v, 0) / pcts.length) : null, median: mid === null ? null : r2(mid),
       max: pcts.length ? pcts[pcts.length - 1] : null, min: pcts.length ? pcts[0] : null, flagged: done.filter((x) => x.flags.length).length,
-      mcRate: rates.length ? r2(rates.reduce((n, v) => n + v, 0) / rates.length) : null } };
+      mcRate: rates.length ? r2(rates.reduce((n, v) => n + v, 0) / rates.length) : null,
+      // 每題正確率（2026-12-14c，依題目順序）：交卷的人該題得分比例的平均
+      qrates: questions.map((q, k) => { const v = done.map((x) => x.qv[k]).filter((n) => n !== null && n !== undefined); return v.length ? r2(v.reduce((n, x) => n + x, 0) / v.length) : null; }) } };
 }
 
 const EXAM_RESULTS = {
