@@ -1962,43 +1962,107 @@
   }
 
   /**
-   * 歷史成績・長期追蹤（2026-12-14 Chris）：DMS 考題測驗依類別、組別、日期範圍看多場——每場的應考／交卷／缺考／免考、每位專員每場的成績。
+   * 歷史成績・長期追蹤（2026-12-14 Chris）：DMS 考題測驗依類別、組別、日期範圍看多場——給講師、TL 每天看。
    * 只算已結束的測驗；考試看百分比分數、練習看答對率。缺考＝結束後沒交卷也沒標註；免考＝講師標註原因（請假、排休、離職…），不算進應考。
+   * 2026-12-14b 改版：最新一場的指標卡（和前一場比）、交卷與缺考／到考率與平均兩張趨勢圖、每位專員的走勢小折線圖（最近 10 場）、
+   *   近 3 次平均（低於需輔導分數線紅字，預設由低到高排）、連續缺考、熱圖上色（100 綠、50–99 黃、低於 50 紅、免考藍）。
    * 資料來自 x_resultsIndex（公布成績、練習結束後的摘要），不另外讀。
    */
   function trackView(box, x) {
-    const E = window.RRQP_EXAM, today = new Date();
+    const E = window.RRQP_EXAM, today = new Date(), LINE = x.coachLine;
     const ended = x.sessions.filter((s) => s.state !== 'open' && s.state !== 'scheduled');
     const used = (x.cats || []).filter((c) => ended.some((s) => s.cat === c.id));
     const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const F = { cat: used.length ? used[0].id : '', grp: '', from: ymd(new Date(today.getFullYear(), today.getMonth() - 2, 1)), to: '', sort: '', desc: false };
+    const F = { cat: used.length ? used[0].id : '', grp: '', from: ymd(new Date(today.getFullYear(), today.getMonth() - 2, 1)), to: '', sort: 'r3', desc: false };
     const day = (v, end) => (v ? new Date(v + (end ? 'T23:59:59' : 'T00:00:00')).getTime() : 0);
-    const cell = (s, r) => (s.mode === 'practice' ? (r.mcRate === null ? null : Math.round(r.mcRate * 100)) : r.pct === null ? null : Math.round(r.pct * 10) / 10);
+    const r1 = (n) => Math.round(n * 10) / 10;
+    // 一格的分數：考試＝百分比分數、練習＝答對率（0–100）
+    const cell = (s, r) => (s.mode === 'practice' ? (r.mcRate === null ? null : Math.round(r.mcRate * 100)) : r.pct === null ? null : r1(r.pct));
+    const sesVal = (s) => (s.mode === 'practice' ? (s.mcRate === null ? null : Math.round(s.mcRate * 100)) : s.avg === null ? null : r1(s.avg));
+    const due = (s) => s.assigned - (s.excused || 0);
+    const rateOf = (s) => (due(s) ? Math.round((s.submitted / due(s)) * 100) : null);
+    const md = (ms) => { const d = new Date(ms); return `${d.getMonth() + 1}/${d.getDate()}`; };
+    const short = (e) => String(e).replace(/@.*/, '');
+    const heat = (v) => (v === null ? '' : v >= 100 ? 'tk-g' : v >= 50 ? 'tk-y' : 'tk-r');
+
+    // 小折線圖：values 裡 null（缺考、免考、沒指派）斷開，不連過去
+    function spark(vals, color) {
+      const W = 64, H = 18, n = vals.length;
+      if (!vals.some((v) => v !== null)) return '<span class="soft">-</span>';
+      const px = (i) => (n === 1 ? W / 2 : 2 + (i * (W - 4)) / (n - 1)), py = (v) => H - 2 - (Math.max(0, Math.min(100, v)) / 100) * (H - 4);
+      const segs = [];
+      let cur = [];
+      vals.forEach((v, i) => { if (v === null) { if (cur.length) segs.push(cur); cur = []; } else cur.push(`${px(i).toFixed(1)},${py(v).toFixed(1)}`); });
+      if (cur.length) segs.push(cur);
+      return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="vertical-align:middle">${segs.map((sg) => sg.length === 1
+        ? `<circle cx="${sg[0].split(',')[0]}" cy="${sg[0].split(',')[1]}" r="1.6" fill="${color}"/>` : `<polyline points="${sg.join(' ')}" fill="none" stroke="${color}" stroke-width="1.5"/>`).join('')}</svg>`;
+    }
+    // 趨勢圖：交卷＋缺考的堆疊長條；到考率、平均兩條線（0–100）
+    function barChart(ss) {
+      const W = 640, H = 110, n = ss.length, top = Math.max(1, ...ss.map((s) => s.submitted + (s.missed || 0)));
+      const bw = Math.max(4, Math.min(28, (W - 20) / n - 4)), step = (W - 20) / n;
+      return `<svg viewBox="0 0 ${W} ${H + 16}" width="100%" class="tk-chart">${ss.map((s, i) => {
+        const x0 = 10 + i * step + (step - bw) / 2, hs = (s.submitted / top) * H, hm = ((s.missed || 0) / top) * H;
+        return `<g><title>${esc(md(s.startAt))} ${esc(s.sessionId)}：交卷 ${s.submitted}、缺考 ${s.missed || 0}</title><rect x="${x0}" y="${H - hs}" width="${bw}" height="${hs}" fill="#85B7EB"/>
+          <rect x="${x0}" y="${H - hs - hm}" width="${bw}" height="${hm}" fill="#EF9F27"/></g>`;
+      }).join('')}<text x="10" y="${H + 13}" class="tk-ax">${md(ss[0].startAt)}</text><text x="${W - 10}" y="${H + 13}" class="tk-ax" text-anchor="end">${md(ss[n - 1].startAt)}</text></svg>`;
+    }
+    function lineChart(ss) {
+      const W = 640, H = 110, n = ss.length;
+      const px = (i) => (n === 1 ? W / 2 : 14 + (i * (W - 50)) / (n - 1)), py = (v) => 14 + (1 - v / 100) * (H - 20);
+      const line = (vals, color) => {
+        const pts = vals.map((v, i) => (v === null ? null : `${px(i).toFixed(1)},${py(v).toFixed(1)}`)).filter(Boolean);
+        return pts.length > 1 ? `<polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="2"/>` : pts.map((p) => `<circle cx="${p.split(',')[0]}" cy="${p.split(',')[1]}" r="3" fill="${color}"/>`).join('');
+      };
+      const grid = [50, 100].map((v) => `<line x1="10" x2="${W - 10}" y1="${py(v)}" y2="${py(v)}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="${W - 10}" y="${py(v) - 3}" class="tk-ax" text-anchor="end">${v}</text>`).join('');
+      return `<svg viewBox="0 0 ${W} ${H + 16}" width="100%" class="tk-chart">${grid}${line(ss.map(rateOf), '#378ADD')}${line(ss.map(sesVal), '#D85A30')}
+        <text x="10" y="${H + 13}" class="tk-ax">${md(ss[0].startAt)}</text><text x="${W - 10}" y="${H + 13}" class="tk-ax" text-anchor="end">${md(ss[n - 1].startAt)}</text></svg>`;
+    }
+
     const draw = () => {
       const ss = ended.filter((s) => (F.cat === 'none' ? !s.cat : !F.cat || s.cat === F.cat) && (!F.grp || (s.groups || []).includes(F.grp))
         && (!F.from || s.startAt >= day(F.from)) && (!F.to || s.startAt <= day(F.to, true))).sort((a, b) => a.startAt - b.startAt);
       const ids = new Set(ss.map((s) => s.sessionId)), byS = {};
       x.rows.filter((r) => ids.has(r.sessionId)).forEach((r) => { (byS[r.sessionId] = byS[r.sessionId] || {})[r.email] = r; });
       const emails = [...new Set(x.rows.filter((r) => ids.has(r.sessionId)).map((r) => r.email))];
-      // 每位專員：每場的格子＋平均、應考、交卷、到考率、缺考
+      // 每位專員：每場的格子＋近 3 次、平均、到考率、缺考、連續缺考
       const people = emails.map((email) => {
         const cells = ss.map((s) => { const r = (byS[s.sessionId] || {})[email]; return { s, r, v: r && r.status === 'submitted' ? cell(s, r) : null }; });
         const asg = cells.filter((c) => c.r), exc = asg.filter((c) => c.r.status !== 'submitted' && c.r.absence), sub = asg.filter((c) => c.r.status === 'submitted');
-        const vals = sub.map((c) => c.v).filter((v) => v !== null), due = asg.length - exc.length;
-        return { email, cells, avg: vals.length ? Math.round((vals.reduce((n, v) => n + v, 0) / vals.length) * 10) / 10 : null,
-          due, sub: sub.length, rate: due ? Math.round((sub.length / due) * 100) : null, miss: asg.filter((c) => c.r.status !== 'submitted' && !c.r.absence).length };
+        const missed = asg.filter((c) => c.r.status !== 'submitted' && !c.r.absence);
+        const vals = sub.map((c) => c.v).filter((v) => v !== null), last3 = vals.slice(-3), dueN = asg.length - exc.length;
+        // 連續缺考：從最新一場往回數；免考、沒指派的跳過（不算也不中斷）
+        let streak = 0;
+        for (let i = cells.length - 1; i >= 0; i--) {
+          const c = cells[i];
+          if (!c.r || (c.r.status !== 'submitted' && c.r.absence)) continue;
+          if (c.r.status === 'submitted') break;
+          streak++;
+        }
+        return { email, cells, r3: last3.length ? r1(last3.reduce((n, v) => n + v, 0) / last3.length) : null,
+          avg: vals.length ? r1(vals.reduce((n, v) => n + v, 0) / vals.length) : null, due: dueN, sub: sub.length,
+          rate: dueN ? Math.round((sub.length / dueN) * 100) : null, miss: missed.length, streak, line: cells.slice(-10).map((c) => c.v) };
       });
-      const key = { avg: (p) => p.avg ?? -1, rate: (p) => p.rate ?? -1, miss: (p) => p.miss };
-      people.sort((a, b) => (F.sort ? (key[F.sort](a) - key[F.sort](b)) * (F.desc ? -1 : 1) : 0) || a.email.localeCompare(b.email));
-      const avgOf = (s) => (s.mode === 'practice' ? (s.mcRate === null ? '-' : Math.round(s.mcRate * 100) + '%') : s.avg === null ? '-' : Math.round(s.avg * 10) / 10);
-      const short = (e) => String(e).replace(/@.*/, '');
-      const md = (ms) => { const d = new Date(ms); return `${d.getMonth() + 1}/${d.getDate()}`; };
+      const key = { r3: (p) => p.r3 ?? 999, avg: (p) => p.avg ?? 999, rate: (p) => p.rate ?? 999, miss: (p) => p.miss, streak: (p) => p.streak };
+      people.sort((a, b) => (key[F.sort](a) - key[F.sort](b)) * (F.desc ? -1 : 1) || a.email.localeCompare(b.email));
+      // 最新一場的指標，和前一場比
+      const last = ss[ss.length - 1], prev = ss[ss.length - 2];
+      const delta = (a, b, unit) => (a === null || b === null || b === undefined ? '' : a === b ? '<div class="kd soft">和前一場一樣</div>'
+        : `<div class="kd" style="color:${a - b > 0 ? 'var(--ok)' : 'var(--err)'}">比前一場 ${a - b > 0 ? '+' : ''}${r1(a - b)}${unit}</div>`);
+      const low = people.filter((p) => p.r3 !== null && p.r3 < LINE).length;
+      const kpi = !last ? '' : `<div class="tk-kpi">
+        <div class="tk-k"><div class="small soft">應考</div><div class="kv">${due(last)}</div></div>
+        <div class="tk-k"><div class="small soft">交卷</div><div class="kv">${last.submitted}</div></div>
+        <div class="tk-k"><div class="small soft">缺考</div><div class="kv" style="${last.missed ? 'color:var(--err)' : ''}">${last.missed || 0}</div>${prev ? `<div class="kd soft">前一場 ${prev.missed || 0}</div>` : ''}</div>
+        <div class="tk-k"><div class="small soft">到考率</div><div class="kv">${rateOf(last) === null ? '-' : rateOf(last) + '%'}</div>${prev ? delta(rateOf(last), rateOf(prev), '') : ''}</div>
+        <div class="tk-k"><div class="small soft">平均</div><div class="kv">${sesVal(last) === null ? '-' : sesVal(last)}</div>${prev ? delta(sesVal(last), sesVal(prev), '') : ''}</div>
+        <div class="tk-k"><div class="small soft">近 3 次低於 ${LINE}</div><div class="kv" style="${low ? 'color:var(--err)' : ''}">${low} 人</div></div></div>`;
       const th = (k, n) => `<th class="click" data-sort="${k}" style="white-space:nowrap">${n}${F.sort === k ? (F.desc ? ' ↓' : ' ↑') : ''}</th>`;
       const cellHtml = (c) => {
         if (!c.r) return '<td class="soft" title="沒有指派">·</td>';
-        if (c.r.status === 'submitted') return `<td title="${esc(c.s.title)}"${c.s.mode !== 'practice' && c.v !== null && c.v < x.coachLine ? ' style="color:var(--err)"' : ''}>${c.v === null ? '-' : c.v + (c.s.mode === 'practice' ? '%' : '')}${c.s.mode !== 'practice' && !c.s.released ? '<span class="soft">*</span>' : ''}</td>`;
-        if (c.r.absence) return `<td><span class="chip" title="${esc(c.r.absence.note || '')}">${esc(E.absTxt(c.r.absence))}</span></td>`;
-        return '<td><span class="chip warn">缺考</span></td>';
+        if (c.r.status === 'submitted') return `<td class="${heat(c.v)}" title="${esc(c.s.sessionId + ' ' + c.s.title)}">${c.v === null ? '-' : c.v}${c.s.mode !== 'practice' && !c.s.released ? '*' : ''}</td>`;
+        if (c.r.absence) return `<td class="tk-l" title="${esc(c.r.absence.note || '')}">${esc(E.absTxt(c.r.absence))}</td>`;
+        return '<td class="tk-m">缺考</td>';
       };
       box.innerHTML = `<div style="padding:12px 14px;display:flex;flex-direction:column;gap:12px">
         <div class="row" style="gap:6px"><span class="small muted">類別</span>${used.map((c) => `<button class="btn sm ${F.cat === c.id ? 'brand' : 'ghost'}" data-tc="${esc(c.id)}">${esc(c.name)}</button>`).join('')}
@@ -2006,24 +2070,34 @@
         <div class="row" style="gap:8px"><select id="tkG" class="ed-in"><option value="">全部組別</option>${(x.groups || []).map((g) => `<option value="${esc(g.id)}" ${F.grp === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select>
           <span class="small muted">開放時間</span><input type="date" id="tkF" class="ed-in" value="${esc(F.from)}"><span class="small muted">到</span><input type="date" id="tkT" class="ed-in" value="${esc(F.to)}">
           <span class="spacer"></span><button class="btn" id="tkCsv" ${ss.length ? '' : 'disabled'}>匯出 CSV</button></div>
-        <div class="small muted">只算已結束的 DMS 考題測驗；考試是分數（* 尚未公布），練習是答對率。應考＝指派－免考，到考率＝交卷÷應考；免考是講師在單場頁「作答進度」標註的原因。</div>
         ${!ss.length ? '<div class="empty-state">這個範圍沒有已結束的測驗</div>' : `
-        <h2>每一場</h2><div class="scroll-x"><table class="list"><thead><tr><th>開放時間</th><th>測驗</th><th>應考</th><th>交卷</th><th>缺考</th><th>免考</th><th>平均</th></tr></thead><tbody>
-          ${ss.map((s) => `<tr class="click" data-xr="${esc(s.sessionId)}"><td class="small">${esc(fmtDT(s.startAt))}</td><td><b>${esc(s.sessionId)}</b> ${esc(s.title)}<div class="small soft">${esc(E.modeTxt(s))}</div></td>
-            <td>${s.assigned - (s.excused || 0)}</td><td>${s.submitted}</td><td>${s.missed ? `<b style="color:var(--err)">${s.missed}</b>` : 0}</td><td>${s.excused || 0}</td><td><b>${avgOf(s)}</b></td></tr>`).join('')}</tbody></table></div>
-        <h2>每位專員</h2><div class="scroll-x"><table class="list"><thead><tr><th>專員</th>${ss.map((s) => `<th class="small" title="${esc(s.sessionId + ' ' + s.title)}" style="white-space:nowrap">${md(s.startAt)}<div class="soft">${esc(s.sessionId)}</div></th>`).join('')}
-          ${th('avg', '平均')}${th('rate', '到考率')}${th('miss', '缺考')}</tr></thead><tbody>
-          ${people.map((p) => `<tr><td><a href="#/agent/${encodeURIComponent(p.email)}">${esc(short(p.email))}</a></td>${p.cells.map(cellHtml).join('')}
-            <td><b>${p.avg === null ? '-' : p.avg}</b></td><td>${p.rate === null ? '-' : p.rate + '%'}</td><td>${p.miss ? `<b style="color:var(--err)">${p.miss}</b>` : 0}</td></tr>`).join('')}</tbody></table></div>`}</div>`;
+        <div class="small muted">最新一場：${esc(fmtDT(last.startAt))} <a href="#/xresults/${esc(last.sessionId)}">${esc(last.sessionId)} ${esc(last.title)}</a></div>
+        ${kpi}
+        <div class="tk-charts">
+          <div class="card pad"><b>交卷與缺考</b>${barChart(ss)}<div class="small soft"><span class="tk-dot" style="background:#85B7EB"></span>交卷　<span class="tk-dot" style="background:#EF9F27"></span>缺考（免考不算）</div></div>
+          <div class="card pad"><b>到考率與平均</b>${lineChart(ss)}<div class="small soft"><span class="tk-dot" style="background:#378ADD"></span>到考率　<span class="tk-dot" style="background:#D85A30"></span>平均（考試分數／練習答對率）</div></div>
+        </div>
+        <h2>每位專員</h2>
+        <div class="small muted">預設依近 3 次由低到高；點欄位排序。走勢是最近 10 場（缺考、免考斷開）。顏色：綠 100、黃 50–99、紅 低於 50、藍 免考；* 尚未公布。</div>
+        <div class="scroll-x" id="tkHeat"><table class="list tk-heat"><thead><tr><th style="text-align:left">專員</th><th>走勢</th>${th('r3', '近 3 次')}${th('avg', '平均')}${th('rate', '到考率')}${th('miss', '缺考')}${th('streak', '連續缺考')}
+          ${ss.map((s) => `<th class="small" title="${esc(s.sessionId + ' ' + s.title)}" style="white-space:nowrap">${md(s.startAt)}<div class="soft">${esc(s.sessionId)}</div></th>`).join('')}</tr></thead><tbody>
+          ${people.map((p) => `<tr><td style="text-align:left"><a href="#/agent/${encodeURIComponent(p.email)}">${esc(short(p.email))}</a></td>
+            <td>${spark(p.line, p.r3 !== null && p.r3 < LINE ? '#E24B4A' : '#639922')}</td>
+            <td>${p.r3 === null ? '-' : p.r3 < LINE ? `<b style="color:var(--err)">${p.r3}</b>` : p.r3}</td><td>${p.avg === null ? '-' : p.avg}</td><td>${p.rate === null ? '-' : p.rate + '%'}</td>
+            <td>${p.miss ? `<b style="color:var(--err)">${p.miss}</b>` : 0}</td><td>${p.streak ? `<b style="color:var(--err)">${p.streak}</b>` : 0}</td>${p.cells.map(cellHtml).join('')}</tr>`).join('')}</tbody></table></div>
+        <h2>每一場</h2><div class="scroll-x"><table class="list"><thead><tr><th>開放時間</th><th>測驗</th><th>應考</th><th>交卷</th><th>缺考</th><th>免考</th><th>到考率</th><th>平均</th></tr></thead><tbody>
+          ${ss.slice().reverse().map((s) => `<tr class="click" data-xr="${esc(s.sessionId)}"><td class="small">${esc(fmtDT(s.startAt))}</td><td><b>${esc(s.sessionId)}</b> ${esc(s.title)}<div class="small soft">${esc(E.modeTxt(s))}</div></td>
+            <td>${due(s)}</td><td>${s.submitted}</td><td>${s.missed ? `<b style="color:var(--err)">${s.missed}</b>` : 0}</td><td>${s.excused || 0}</td><td>${rateOf(s) === null ? '-' : rateOf(s) + '%'}</td><td><b>${sesVal(s) === null ? '-' : sesVal(s)}</b></td></tr>`).join('')}</tbody></table></div>`}</div>`;
       $$('[data-tc]', box).forEach((b) => b.addEventListener('click', () => { F.cat = b.dataset.tc; draw(); }));
       $('#tkG').onchange = (e) => { F.grp = e.target.value; draw(); };
       $('#tkF').onchange = (e) => { F.from = e.target.value; draw(); };
       $('#tkT').onchange = (e) => { F.to = e.target.value; draw(); };
-      $$('[data-sort]', box).forEach((h) => h.addEventListener('click', () => { if (F.sort === h.dataset.sort) F.desc = !F.desc; else { F.sort = h.dataset.sort; F.desc = h.dataset.sort === 'miss'; } draw(); }));
+      $$('[data-sort]', box).forEach((h) => h.addEventListener('click', () => { if (F.sort === h.dataset.sort) F.desc = !F.desc; else { F.sort = h.dataset.sort; F.desc = ['miss', 'streak'].includes(h.dataset.sort); } draw(); }));
       $$('[data-xr]', box).forEach((r) => r.addEventListener('click', () => { location.hash = '#/xresults/' + r.dataset.xr; }));
-      $('#tkCsv').onclick = () => downloadCsv(`長期追蹤_${new Date().toISOString().slice(0, 10)}.csv`, [['專員'].concat(ss.map((s) => `${s.sessionId} ${md(s.startAt)}`), ['平均', '應考', '交卷', '到考率', '缺考'])]
-        .concat(people.map((p) => [p.email].concat(p.cells.map((c) => (!c.r ? '' : c.r.status === 'submitted' ? (c.v === null ? '' : c.v) : c.r.absence ? E.absTxt(c.r.absence) : '缺考')),
-          [p.avg === null ? '' : p.avg, p.due, p.sub, p.rate === null ? '' : p.rate + '%', p.miss]))));
+      const hb = $('#tkHeat'); if (hb) hb.scrollLeft = hb.scrollWidth;     // 熱圖捲到最右邊（最新的幾場）
+      $('#tkCsv').onclick = () => downloadCsv(`長期追蹤_${new Date().toISOString().slice(0, 10)}.csv`, [['專員', '近 3 次', '平均', '應考', '交卷', '到考率', '缺考', '連續缺考'].concat(ss.map((s) => `${s.sessionId} ${md(s.startAt)}`))]
+        .concat(people.map((p) => [p.email, p.r3 === null ? '' : p.r3, p.avg === null ? '' : p.avg, p.due, p.sub, p.rate === null ? '' : p.rate + '%', p.miss, p.streak]
+          .concat(p.cells.map((c) => (!c.r ? '' : c.r.status === 'submitted' ? (c.v === null ? '' : c.v) : c.r.absence ? E.absTxt(c.r.absence) : '缺考'))))));
     };
     draw();
   }

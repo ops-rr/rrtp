@@ -386,13 +386,23 @@
         }
         session(id, ctx);
       };
+      // 2026-12-14b：「其他」在同一格展開備註欄（原本開在頁面最上方，看起來像沒反應）
       if (r === 'other') {
-        sel.value = prev;
-        return panel(`<b>缺考標註：${esc(email)}</b><div class="row">原因：其他　備註 <input type="text" id="xpAbs" maxlength="200" placeholder="例如：系統問題無法登入" style="flex:1;min-width:260px"></div>`, async () => {
-          const note = $('#xpAbs').value.trim();
-          if (!note) throw new Error('選「其他」要填備註');
-          await save(note);
-        });
+        const td = sel.parentElement;
+        td.innerHTML = `<div class="row" style="gap:6px;flex-wrap:nowrap">其他 <input type="text" maxlength="200" placeholder="備註，例如系統問題無法登入" style="height:30px;border:1px solid var(--line2);border-radius:6px;padding:0 8px;min-width:200px">
+          <button class="btn sm brand" type="button">儲存</button><button class="btn sm" type="button">取消</button></div>`;
+        const [inp, ok, no] = [$('input', td), $$('button', td)[0], $$('button', td)[1]];
+        inp.focus();
+        no.onclick = () => session(id, ctx);
+        const go = async () => {
+          const note = inp.value.trim();
+          if (!note) { X.toast('選「其他」要填備註'); inp.focus(); return; }
+          ok.disabled = true;
+          try { await save(note); } catch (e) { X.toast(e.message, 6000); ok.disabled = false; }
+        };
+        ok.onclick = go;
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); if (e.key === 'Escape') session(id, ctx); });
+        return;
       }
       sel.disabled = true;
       try { await save(''); } catch (e) { X.toast(e.message, 6000); sel.value = prev; sel.disabled = false; }

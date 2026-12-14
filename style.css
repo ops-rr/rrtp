@@ -466,3 +466,21 @@ table.list.xc-t td { vertical-align: top; }
 .ed-row.hi { background: var(--warn-bg); }
 .ed-sub { grid-column: 1 / 3; font-size: 13px; color: var(--muted); }
 .ed-cases { grid-column: 1 / 3; font-size: 13px; line-height: 1.8; padding: 4px 0 2px 12px; cursor: default; }
+
+/* 歷史成績 → 長期追蹤（2026-12-14b）：tk- 前綴 */
+.tk-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.tk-k { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.tk-k .kv { font-size: 24px; font-weight: 600; margin-top: 2px; }
+.tk-k .kd { font-size: 12px; margin-top: 2px; }
+.tk-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 10px; }
+.tk-charts .card { display: flex; flex-direction: column; gap: 6px; }
+.tk-chart { display: block; }
+.tk-ax { font-size: 11px; fill: var(--soft); }
+.tk-dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 3px 0 6px; vertical-align: -1px; }
+.tk-heat td { text-align: center; white-space: nowrap; }
+.tk-heat th { text-align: center; }
+.tk-g { background: #EAF3DE; color: #27500A; }
+.tk-y { background: #FAEEDA; color: #633806; }
+.tk-r { background: #FCEBEB; color: #791F1F; }
+.tk-l { background: #E6F1FB; color: #0C447C; font-size: 12px; }
+.tk-m { color: var(--err); font-weight: 600; font-size: 12px; }
