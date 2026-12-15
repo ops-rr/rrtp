@@ -280,8 +280,8 @@
     const absCell = (r) => {
       if (r.status === 'submitted' || !closed) return '';
       const a = r.absence, tip = a ? `${a.by} ${fmtDT(a.at)}${a.note ? '：' + a.note : ''}` : '';
-      if (ro) return a ? `<span class="chip" title="${esc(tip)}">${esc(rsName(a.r))}</span>` : '<span class="chip warn">缺考</span>';
-      return `<select data-abs="${esc(r.email)}" title="${esc(tip)}" style="height:30px;border:1px solid var(--line2);border-radius:6px"><option value="">缺考（未標註）</option>
+      if (ro) return a ? `<span class="chip" title="${esc(tip)}">${esc(rsName(a.r))}</span>` : `<span class="chip warn">${U('缺考', 'Absent')}</span>`;
+      return `<select data-abs="${esc(r.email)}" title="${esc(tip)}" style="height:30px;border:1px solid var(--line2);border-radius:6px"><option value="">${U('缺考（未標註）', 'Absent (not marked)')}</option>
         ${meta.reasons.filter((x) => x.active || (a && a.r === x.id)).map((x) => `<option value="${esc(x.id)}" ${a && a.r === x.id ? 'selected' : ''}>${esc(nmOf(x))}</option>`).join('')}</select>${a && a.note ? `<div class="small soft">${esc(a.note)}</div>` : ''}`;
     };
     const exam = s.mode === 'exam';
@@ -289,7 +289,7 @@
     if (by !== 'a') by = 'q';
     const href = (v, b) => `#/xsession/${esc(s.sessionId)}?view=${v}${b ? '&by=' + b : ''}`;
     main.innerHTML = `<div class="row">${ro ? `<a href="#/xresults/${esc(s.sessionId)}">← 成績與分析</a>` : '<a href="#/sessions">← 測驗管理</a>'}<h1>${esc(s.sessionId)} ${esc(s.title)}</h1><span class="chip">${MODE(s)}</span>${stChip(s.state)}
-        ${s.cat ? `<span class="chip">${esc(catName(s.cat))}</span>` : '<span class="chip warn">未分類</span>'}${(s.groups || []).map((g) => `<span class="chip">${esc(grpName(g))}</span>`).join('')}
+        ${s.cat ? `<span class="chip">${esc(catName(s.cat))}</span>` : `<span class="chip warn">${U('未分類', 'Uncategorized')}</span>`}${(s.groups || []).map((g) => `<span class="chip">${esc(grpName(g))}</span>`).join('')}
         ${s.answersOpen ? '<span class="chip ok">已公布解答</span>' : ''}<span class="spacer"></span>
         <button class="btn icon" id="xr" type="button" title="重新整理" aria-label="重新整理">${REFRESH_SVG}</button>
         ${ro ? `${s.released || !exam ? '' : '<span class="chip warn">尚未公布，分數可能還會調整</span>'}` : `${!s.released ? '<button class="btn" id="xAdd">加入專員</button><button class="btn" id="xMin">延長作答時間</button><button class="btn" id="xExt">延長結束時間</button>' : ''}
@@ -308,7 +308,7 @@
       </div>
       <div class="tabs"><a class="tab ${view === 'content' ? 'on' : ''}" href="${href('content')}">考題內容</a><a class="tab ${view === 'progress' ? 'on' : ''}" href="${href('progress')}">作答進度</a>
         <a class="tab ${view === 'grade' ? 'on' : ''}" href="${href('grade', by)}">${exam && !ro ? '閱卷批改' : '作答明細'}</a><a class="tab" href="#/xresults/${esc(s.sessionId)}">成績與分析</a></div>
-      ${view === 'content' ? `<div id="xcBox">${contentPanel(d)}</div>` : view === 'progress' ? `<div class="card scroll-x"><table class="list"><thead><tr><th>專員</th><th>狀態</th><th>開始</th><th>交卷</th><th>離開頁面</th>${closed ? '<th>缺考標註</th>' : ''}<th></th></tr></thead><tbody>
+      ${view === 'content' ? `<div id="xcBox">${contentPanel(d)}</div>` : view === 'progress' ? `<div class="card scroll-x"><table class="list"><thead><tr><th>專員</th><th>狀態</th><th>開始</th><th>交卷</th><th>離開頁面</th>${closed ? `<th>${U('缺考標註', 'Absence')}</th>` : ''}<th></th></tr></thead><tbody>
         ${d.roster.map((r) => `<tr><td>${esc(r.email)} ${retakeChip(r.retakes)}</td><td>${atChip(r.status === 'not_started' && s.state === 'closed' ? { status: 'expired' } : r)}</td>
           <td class="small muted">${fmtDT(r.startedAt)}</td><td class="small muted">${fmtDT(r.submittedAt)}</td>
           <td class="small">${r.track ? esc(window.RRQP_CASES.leaveSummary(r.track)) : '-'}</td>${closed ? `<td>${absCell(r)}</td>` : ''}
@@ -380,7 +380,7 @@
       const email = sel.dataset.abs, r = sel.value, prev = ((d.roster.find((x) => x.email === email) || {}).absence || {}).r || '';
       const save = async (note) => {
         await X.api('x_setAbsence', { sessionId: s.sessionId, email, reason: r, note: note || '' });
-        X.toast(r ? `已標註：${rsName(r)}` : '已取消標註');
+        X.toast(r ? `${U('已標註', 'Marked')}: ${rsName(r)}` : U('已取消標註', 'Mark removed'));
         const inRo = meta.rosters.filter((x) => (x.emails || []).includes(email));
         if (r === 'quit' && inRo.length && (await X.confirmBox(`${email} 標為離職。要從常用名單移除嗎？\n${inRo.map((x) => x.name).join('、')}`, '移除'))) {
           const rr = await X.api('r_removeEmail', { email });
@@ -622,7 +622,7 @@
       <div class="stats five">
         <div class="card pad"><div class="small soft">${practice ? '平均答對率' : '平均'}</div><div class="big">${practice ? rateTxt(st.mcRate) : pctTxt(st.avg)}</div></div>
         <div class="card pad"><div class="small soft">交卷</div><div class="big">${st.submitted} <span class="soft" style="font-size:16px">/ ${st.assigned}</span></div>
-          ${s.state !== 'open' && st.assigned > st.submitted ? `<div class="small soft">缺考 ${st.missed || 0}・免考 ${st.excused || 0}</div>` : ''}</div>
+          ${s.state !== 'open' && st.assigned > st.submitted ? `<div class="small soft">${U('缺考', 'Absent')} ${st.missed || 0}・${U('免考', 'Excused')} ${st.excused || 0}</div>` : ''}</div>
         <div class="card pad"><div class="small soft">低於 ${d.coachLine} 分</div><div class="big" style="color:${st.coaching ? 'var(--err)' : 'inherit'}">${practice ? '-' : st.coaching + ' 人'}</div></div>
         <div class="card pad"><div class="small soft">需要留意</div><div class="big">${st.flagged} 人</div></div>
         <div class="card pad"><div class="small soft">中位數・最高／最低</div><div class="big">${practice ? '-' : pctTxt(st.median)}</div><div class="small soft">${practice || st.max === null ? '' : numTxt(st.max) + ' / ' + numTxt(st.min)}</div></div>
@@ -632,7 +632,7 @@
         <div class="small soft">簡答題以已給分的人計算平均得分率；滑過長條可以看題目。</div></div>
       <div class="card scroll-x"><table class="list"><thead><tr><th>專員</th><th>${practice ? '答對率' : '分數'}</th><th>錯在哪</th><th>作答時間</th><th>離開頁面</th><th>需要留意</th><th></th></tr></thead><tbody>
         ${rows.map((r) => `<tr><td>${esc(r.email)}${r.extraMin ? ` <span class="chip">加時 ${r.extraMin} 分</span>` : ''} ${retakeChip(r.retakes)}</td>
-          <td>${r.status !== 'submitted' ? (r.absence ? `<span class="chip" title="${esc(r.absence.note || '')}">免考・${esc(absTxt(r.absence))}</span>` : atChip(r.status === 'not_started' && s.state !== 'open' ? { status: 'expired' } : r)) : practice ? `<b>${rateTxt(r.mcRate)}</b>` : `<b style="font-size:18px">${r.score}</b> / ${r.total}<div class="small soft">原始 ${r.raw} / ${r.rawTotal}${r.pending ? `・${r.pending} 題待給分` : ''}</div>`}</td>
+          <td>${r.status !== 'submitted' ? (r.absence ? `<span class="chip" title="${esc(r.absence.note || '')}">${U('免考', 'Excused')}・${esc(absTxt(r.absence))}</span>` : atChip(r.status === 'not_started' && s.state !== 'open' ? { status: 'expired' } : r)) : practice ? `<b>${rateTxt(r.mcRate)}</b>` : `<b style="font-size:18px">${r.score}</b> / ${r.total}<div class="small soft">原始 ${r.raw} / ${r.rawTotal}${r.pending ? `・${r.pending} 題待給分` : ''}</div>`}</td>
           <td class="small">${r.wrong.map((w) => esc(w.label) + (w.pending ? '（待給分）' : w.partial ? '（部分）' : '')).join('、') || (r.status === 'submitted' ? '—' : '')}</td>
           <td class="small">${r.status === 'submitted' ? durTxt(r.secs) : ''}</td><td class="small">${r.status === 'submitted' ? (r.leaves ? `${r.leaves} 次（${durTxt(r.leaveSecs)}）` : '0') : ''}</td>
           <td class="small">${r.flags.length ? `<span class="cnt o" title="${esc(r.flags.join('\n'))}">${r.flags.length}</span>` : ''}</td>
