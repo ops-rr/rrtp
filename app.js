@@ -3656,7 +3656,7 @@
     if (window.RRQP_EXAM) {
       const xm = await api('x_meta');
       listEditor($('#catList', outer), { key: 'quizCats', title: '測驗類別', hint: '發佈 DMS 考題測驗時必選一個，歷史成績的長期追蹤依類別看。停用的類別不能再選，已經用在測驗上的保留。「固定題目」是每場都考同樣題目的類別（例如晨練），依題目順序填名稱，長期追蹤會多出各題正確率；不是固定題目就留空。', items: xm.cats, add: '新增類別', qs: true });
-      listEditor($('#absList', outer), { key: 'absReasons', title: '缺考原因', hint: '測驗結束後，講師在單場頁的「作答進度」幫沒交卷的人標註；有標註的算免考，不算缺考。「離職」標了會問要不要從常用名單移除，「其他」要填備註。', items: xm.reasons, add: '新增原因' });
+      listEditor($('#absList', outer), { key: 'absReasons', title: '缺考原因', hint: '測驗結束後，講師在單場頁的「作答進度」幫沒交卷的人標註；有標註的算免考，不算缺考。「離職」標了會問要不要從常用名單移除，「其他」要填備註。', items: xm.reasons, add: '新增原因', en: true });
     }
     const meta = await api('t_topics');
     let items = meta.groups.map((x) => Object.assign({}, x)), dirty = false;
@@ -3695,6 +3695,7 @@
         <div class="small muted">${esc(cfg.hint)}</div>
         <table class="list"><thead><tr><th>名稱</th><th style="text-align:center">啟用</th><th></th></tr></thead><tbody>
         ${items.map((x, i) => `<tr><td><input type="text" data-ln="${i}" value="${esc(x.name)}" maxlength="30" style="width:100%;height:34px;border:1px solid var(--line2);border-radius:8px;padding:0 10px">
+          ${cfg.en ? `<input type="text" data-le="${i}" value="${esc(x.en || '')}" placeholder="English name (optional)" maxlength="40" style="width:100%;height:30px;margin-top:4px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;font-size:13px">` : ''}
           ${cfg.qs ? `<input type="text" data-lq="${i}" value="${esc((x.qs || []).join('、'))}" placeholder="固定題目（選填，依順序用、分隔）：真實退貨原因判斷、協議判斷" style="width:100%;height:30px;margin-top:4px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;font-size:13px">` : ''}</td>
           <td style="text-align:center"><input type="checkbox" data-la="${i}" ${x.active ? 'checked' : ''}></td>
           <td style="text-align:right;white-space:nowrap"><button class="btn sm ghost" data-lu="${i}" ${i ? '' : 'disabled'}>↑</button><button class="btn sm ghost" data-ld="${i}" ${i < items.length - 1 ? '' : 'disabled'}>↓</button>
@@ -3704,6 +3705,7 @@
       const touch = () => { dirty = true; sv.disabled = false; leaveGuard = () => !dirty || window.confirm(t('unsavedLeave')); };
       $$('[data-ln]', box).forEach((el) => el.addEventListener('input', () => { items[+el.dataset.ln].name = el.value; touch(); }));
       $$('[data-la]', box).forEach((el) => el.addEventListener('change', () => { items[+el.dataset.la].active = el.checked; touch(); }));
+      $$('[data-le]', box).forEach((el) => el.addEventListener('input', () => { items[+el.dataset.le].en = el.value; touch(); }));
       $$('[data-lq]', box).forEach((el) => el.addEventListener('input', () => { items[+el.dataset.lq].qs = el.value.split(/[、,，;；\n]+/).map((q) => q.trim()).filter(Boolean); touch(); }));
       const move = (i, d) => { const x = items.splice(i, 1)[0]; items.splice(i + d, 0, x); dirty = true; draw(); };
       $$('[data-lu]', box).forEach((el) => el.addEventListener('click', () => move(+el.dataset.lu, -1)));

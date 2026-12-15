@@ -119,7 +119,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-14d';
+const VERSION = 'V2-2026-12-15a';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -253,12 +253,12 @@ const GROUPS_DEFAULT = [{ id: 'c2c', name: 'C2C' }, { id: 'newbie', name: '新�
 // ───────── 測驗類別、缺考原因（2026-12-14 Chris，settings/quizCats、settings/absReasons；還沒設定時用預設值，管理員在「管理 → 組別」維護） ─────────
 const QUIZ_CATS_DEFAULT = [{ id: 'newbie', name: '新人訓練' }, { id: 'morning', name: '晨練', qs: ['真實退貨原因判斷', '協議判斷'] }, { id: 'monthly', name: '月考' }, { id: 'makeup', name: '補考' }, { id: 'bpo', name: 'BPO 考核' }];
 // 缺考原因：quit＝離職（標了會問要不要從常用名單移除）、other＝其他（要填備註）
-const ABS_DEFAULT = [{ id: 'leave', name: '請假' }, { id: 'off', name: '排休' }, { id: 'quit', name: '離職' }, { id: 'other', name: '其他' }];
+const ABS_DEFAULT = [{ id: 'leave', name: '請假', en: 'Leave' }, { id: 'off', name: '排休', en: 'Day off' }, { id: 'quit', name: '離職', en: 'Resigned' }, { id: 'other', name: '其他', en: 'Other' }];
 const LISTS = { quizCats: { path: 'settings/quizCats', def: QUIZ_CATS_DEFAULT, label: '測驗類別' }, absReasons: { path: 'settings/absReasons', def: ABS_DEFAULT, label: '缺考原因' } };
 async function loadList(k) {
   const d = await S.get(LISTS[k].path).catch(() => null);
   // qs：固定題目名稱（2026-12-14c，只有測驗類別用；例如晨練＝Q1 真實退貨原因判斷、Q2 協議判斷）
-  return ((d && d.items) || LISTS[k].def).map((x) => ({ id: x.id, name: x.name, active: x.active !== false, qs: Array.isArray(x.qs) ? x.qs : [] }));
+  return ((d && d.items) || LISTS[k].def).map((x) => ({ id: x.id, name: x.name, en: x.en || '', active: x.active !== false, qs: Array.isArray(x.qs) ? x.qs : [] }));
 }
 async function loadGroups() {
   const d = await S.get('settings/groups').catch(() => null);
@@ -1344,7 +1344,9 @@ const ACTIONS = {
       if (seen.has(id)) fail(`${L.label}代碼重複 / Duplicate id: ` + id);
       seen.add(id);
       const qs = b.key === 'quizCats' ? (Array.isArray(x.qs) ? x.qs : []).map((q) => String(q || '').trim().slice(0, 30)).filter(Boolean).slice(0, 10) : [];
-      return Object.assign({ id, name, active: x.active !== false }, qs.length ? { qs } : {});
+      // 英文名稱（2026-12-15，選填；目前缺考原因用，介面切成英文時顯示，沒填就顯示中文）
+      const en = b.key === 'absReasons' ? String(x.en || '').trim().slice(0, 40) : '';
+      return Object.assign({ id, name, active: x.active !== false }, en ? { en } : {}, qs.length ? { qs } : {});
     });
     if (!items.some((x) => x.active)) fail(`至少要有一個啟用中的${L.label} / Keep at least one active item`);
     await S.set(L.path, { items, updatedAt: now(), updatedBy: m.email });

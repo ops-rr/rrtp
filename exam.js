@@ -18,6 +18,8 @@
   const REFRESH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';   // 和 app.js 同一個圖示
   // 專員看得到的字跟右上角「中文／EN」切換（2026-11-21 BPO）；中文、英文寫在同一處
   const U = (zh, en) => (document.documentElement.lang === 'en' ? en : zh);
+  // 清單項目（缺考原因）依語言顯示名稱：英文介面有填英文就用英文，沒填用中文（2026-12-15）
+  const nmOf = (x) => (x ? (document.documentElement.lang === 'en' && x.en ? x.en : x.name) : '');
   const MODE = (s) => (s.mode === 'practice' ? (s.review === 'unified' ? U('練習・統一檢討', 'Practice · reviewed together') : U('練習・隨時檢討', 'Practice · instant review')) : U('考試', 'Exam'));
   const STATE_ZH = { scheduled: '尚未開始', open: '進行中', closed: '已結束', released: '已公布成績' };
   const STATE_EN = { scheduled: 'Not started', open: 'Open', closed: 'Closed', released: 'Results released' };
@@ -273,14 +275,14 @@
     // 類別、缺考標註（2026-12-14）
     const catName = (cid) => (meta.cats.find((c) => c.id === cid) || {}).name || cid;
     const grpName = (gid) => (meta.groups.find((g) => g.id === gid) || {}).name || gid;
-    const rsName = (rid) => (meta.reasons.find((x) => x.id === rid) || {}).name || rid;
+    const rsName = (rid) => nmOf(meta.reasons.find((x) => x.id === rid)) || rid;
     const closed = s.state === 'closed' || s.state === 'released';
     const absCell = (r) => {
       if (r.status === 'submitted' || !closed) return '';
       const a = r.absence, tip = a ? `${a.by} ${fmtDT(a.at)}${a.note ? '：' + a.note : ''}` : '';
       if (ro) return a ? `<span class="chip" title="${esc(tip)}">${esc(rsName(a.r))}</span>` : '<span class="chip warn">缺考</span>';
       return `<select data-abs="${esc(r.email)}" title="${esc(tip)}" style="height:30px;border:1px solid var(--line2);border-radius:6px"><option value="">缺考（未標註）</option>
-        ${meta.reasons.filter((x) => x.active || (a && a.r === x.id)).map((x) => `<option value="${esc(x.id)}" ${a && a.r === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>${a && a.note ? `<div class="small soft">${esc(a.note)}</div>` : ''}`;
+        ${meta.reasons.filter((x) => x.active || (a && a.r === x.id)).map((x) => `<option value="${esc(x.id)}" ${a && a.r === x.id ? 'selected' : ''}>${esc(nmOf(x))}</option>`).join('')}</select>${a && a.note ? `<div class="small soft">${esc(a.note)}</div>` : ''}`;
     };
     const exam = s.mode === 'exam';
     if (!['content', 'progress', 'grade'].includes(view)) view = ro ? 'grade' : s.state === 'scheduled' ? 'content' : s.state === 'open' ? 'progress' : 'grade';
@@ -642,7 +644,7 @@
   // 缺考原因的名稱（2026-12-14）：x_results、x_resultsIndex 帶回來的清單；匯出 CSV 也用
   let REASONS = [];
   const setReasons = (list) => { if (Array.isArray(list)) REASONS = list; };
-  const absTxt = (a) => (a ? (REASONS.find((x) => x.id === a.r) || {}).name || a.r : '');
+  const absTxt = (a) => (a ? nmOf(REASONS.find((x) => x.id === a.r)) || a.r : '');
   // 專員維度匯出（和 app.js 的變化題列合併）：一列＝某位專員的某一場
   const CSV_HEAD = ['專員', '測驗編號', '測驗名稱', '類型', '練習／考試', '開放時間', '狀態', '分數', '滿分', '百分比', '原始得分', '原始總分', '答對率', '需輔導', '錯在哪', '作答時間', '離開頁面次數', '離開總秒數', '需要留意', '交卷時間'];
   function csvRow(r) {
