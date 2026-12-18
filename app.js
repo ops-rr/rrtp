@@ -1986,6 +1986,14 @@
     const md = (ms) => { const d = new Date(ms); return `${d.getMonth() + 1}/${d.getDate()}`; };
     const short = (e) => String(e).replace(/@.*/, '');
     const heat = (v) => (v === null ? '' : v >= 100 ? 'tk-g' : v >= 50 ? 'tk-y' : 'tk-r');
+    // 建議立案（2026-12-18）：類別是晨練、講師才有；名單用這裡的成績即時算，排除 RRACT 進行中的人
+    const LTS = { data: null, err: '', busy: false, open: false, cur: '', mode: '', checked: new Set() };
+    const ltLoad = async () => {
+      LTS.busy = true; LTS.err = '';
+      try { LTS.data = await api('x_ltLoad'); } catch (e) { LTS.err = e.message; }
+      LTS.busy = false;
+      if (box.isConnected) { draw(); ltDrawer(); }
+    };
 
     // 小折線圖：values 裡 null（缺考、免考、沒指派）斷開，不連過去
     function spark(vals, color) {
@@ -2020,6 +2028,144 @@
       return `<svg viewBox="0 0 ${W} ${H + 16}" width="100%" class="tk-chart">${grid}${series.map((x) => line(x.vals, x.color)).join('')}
         <text x="10" y="${H + 13}" class="tk-ax">${md(ss[0].startAt)}</text><text x="${W - 10}" y="${H + 13}" class="tk-ax" text-anchor="end">${md(ss[n - 1].startAt)}</text></svg>`;
     }
+
+    /**
+     * 建議立案名單（2026-12-18，Kevin 定案版）：近 n 次有效平均 < 達標分數、有效考試滿 n 次、沒有進行中的測驗改善單
+     *   有效＝交卷且有分數、沒被排除；n 和達標分數讀 RRACT 路線設定
+     *   重新評估：RRACT 已改善／轉處置結案 → 結案日之後累積 n 次新的；不立案、RRACT 終止 → 之後有一次新考試就重新評估
+     *   不看上方的組別、日期篩選（用這個類別所有已結束的測驗）
+     */
+    function ltCalc(cat) {
+      const D = LTS.data;
+      if (!D || !D.linked || !D.route) return null;
+      const n = D.route.n || 3, target = D.route.target;
+      const all = ended.filter((s) => s.cat === cat.id).sort((a, b) => a.startAt - b.startAt);
+      const ids = new Set(all.map((s) => s.sessionId)), byS = {};
+      x.rows.filter((r) => ids.has(r.sessionId)).forEach((r) => { (byS[r.sessionId] = byS[r.sessionId] || {})[r.email] = r; });
+      const QS = cat.qs || [];
+      const openBy = {}, closedAt = {}, cancelAt = {}, pendBy = {};
+      (D.cases || []).forEach((c) => (c.members || []).forEach((e) => {
+        if (c.status === 'open') openBy[e] = c.id;
+        else if (LT_RET[c.result]) closedAt[e] = Math.max(closedAt[e] || 0, c.closedAt || 0);
+        else cancelAt[e] = Math.max(cancelAt[e] || 0, c.closedAt || 0);
+      }));
+      (D.pending || []).forEach((i) => { (pendBy[i.email] = pendBy[i.email] || []).push(i); });
+      const emails = [...new Set(x.rows.filter((r) => ids.has(r.sessionId)).map((r) => r.email))];
+      const out = { n, target, openBy, todo: [], pending: [], open: [] };
+      emails.forEach((email) => {
+        const log = (D.decisions || {})[email] || [];
+        const excl = new Set(log.filter((d) => d.act === 'exclude').flatMap((d) => d.sessions || []));
+        const rejAt = Math.max(0, cancelAt[email] || 0, ...log.filter((d) => d.act === 'reject').map((d) => d.at));
+        const since = closedAt[email] || 0;
+        const hist = all.filter((s) => s.startAt > since).map((s) => {
+          const r = (byS[s.sessionId] || {})[email];
+          if (!r) return null;
+          if (r.status !== 'submitted') return { s, kind: r.absence ? 'abs' : 'miss', r };
+          const v = cell(s, r);
+          if (v === null) return null;
+          const q = QS.length && (s.qrates || []).length === QS.length ? QS.map((_, k) => { const y = (r.qv || [])[k]; return y === null || y === undefined ? null : Math.round(y * 100); }) : [];
+          return { s, kind: excl.has(s.sessionId) ? 'ex' : 'v', v, q, r };
+        }).filter(Boolean);
+        const valid = hist.filter((h) => h.kind === 'v');
+        if (valid.length < n) return;
+        if (rejAt && !valid.some((h) => h.s.startAt > rejAt)) return;
+        const lastN = valid.slice(-n), avg = r1(lastN.reduce((a, h) => a + h.v, 0) / n);
+        if (!(avg < target)) return;
+        const qavg = QS.map((_, k) => { const v = lastN.map((h) => h.q[k]).filter((y) => y !== null && y !== undefined); return v.length ? Math.round(v.reduce((a, y) => a + y, 0) / v.length) : null; });
+        const from = lastN[0].s.startAt;
+        const item = { email, avg, lastN, qavg, recent: hist.filter((h) => h.s.startAt >= from || h.kind === 'ex').slice(-(n + 4)).reverse(), log };
+        if (openBy[email]) out.open.push(Object.assign(item, { caseId: openBy[email] }));
+        else if (pendBy[email]) out.pending.push(Object.assign(item, { intakes: pendBy[email] }));
+        else out.todo.push(item);
+      });
+      const byAvg = (a, b) => a.avg - b.avg || a.email.localeCompare(b.email);
+      out.todo.sort(byAvg); out.pending.sort(byAvg);
+      return out;
+    }
+    const LT_REJ = [['coached', '已在其他管道輔導'], ['moved', '專員離職或調職'], ['data', '成績有問題（系統或題目）'], ['other', '其他']];
+    const LT_EXC = [['sys', '系統或題目問題'], ['state', '專員當天狀況（例如中途斷線）'], ['notfor', '不該發給這位專員'], ['other', '其他']];
+    const LT_NAME = Object.fromEntries(LT_REJ.concat(LT_EXC));
+    const ltUrl = (sid, email) => `${location.origin}${location.pathname}#/xsession/${encodeURIComponent(sid)}?view=grade&by=a&agent=${encodeURIComponent(email)}`;
+    // 右邊滑出的面板：名單和決定（不擋住下面的表格，可以邊看邊決定）
+    function ltDrawer() {
+      let el = document.getElementById('ltDrawer');
+      document.body.classList.toggle('lt-on', !!(LTS.open && box.isConnected));
+      if (!LTS.open || !box.isConnected) { if (el) el.remove(); return; }
+      const cat = (x.cats || []).find((c) => c.id === F.cat);
+      const lt = cat ? ltCalc(cat) : null;
+      if (!lt) { LTS.open = false; document.body.classList.remove('lt-on'); if (el) el.remove(); return; }
+      if (!el) { el = document.createElement('aside'); el.id = 'ltDrawer'; el.className = 'lt-drawer'; document.body.appendChild(el); }
+      const QS = cat.qs || [];
+      const histRow = (p, h, pick) => {
+        const d = md(h.s.startAt);
+        if (h.kind === 'abs') return `<div class="lt-h soft"><span class="lt-d">${esc(d)}</span><span>—</span><span>免考：${esc(window.RRQP_EXAM ? window.RRQP_EXAM.absTxt(h.r.absence) : '')}</span></div>`;
+        if (h.kind === 'miss') return `<div class="lt-h soft"><span class="lt-d">${esc(d)}</span><span>—</span><span style="color:var(--err)">缺考</span></div>`;
+        const qt = h.q.map((v, k) => (v === null ? '' : `Q${k + 1} ${v}%`)).filter(Boolean).join(' · ');
+        return `<div class="lt-h ${h.kind === 'ex' ? 'lt-ex' : ''}">${pick && h.kind === 'v' ? `<input type="checkbox" data-ltx="${esc(h.s.sessionId)}" ${LTS.checked.has(h.s.sessionId) ? 'checked' : ''}>` : '<span class="lt-cb"></span>'}
+          <span class="lt-d">${esc(d)}</span><b>${h.v}</b><span class="small soft">${esc(qt)}${qt ? ' · ' : ''}<a href="${esc(ltUrl(h.s.sessionId, p.email))}" target="_blank" rel="noopener">作答明細</a>${h.kind === 'ex' ? ' · 已排除' : ''}</span></div>`;
+      };
+      const lastDec = (p) => { const d = p.log.filter((y) => y.act !== 'apply').slice(-1)[0]; return d ? `<div class="small soft">上次：${esc(md(d.at))} ${esc(short(d.by))} ${d.act === 'reject' ? '不立案' : '排除'}（${esc(LT_NAME[d.reason] || d.reason)}${d.remark ? '：' + esc(d.remark) : ''}）</div>` : ''; };
+      const form = (p, pend) => {
+        if (LTS.cur !== p.email) return '';
+        const reasons = LTS.mode === 'reject' ? LT_REJ : LTS.mode === 'exclude' ? LT_EXC : null;
+        return `<div class="lt-act">
+          <div class="row" style="gap:6px">${pend ? '' : `<button class="btn sm ${LTS.mode === 'apply' ? 'primary' : ''}" data-ltm="apply">確認立案</button>`}
+            <button class="btn sm ${LTS.mode === 'reject' ? 'primary' : ''}" data-ltm="reject">不立案</button>
+            ${pend ? '' : `<button class="btn sm ${LTS.mode === 'exclude' ? 'primary' : ''}" data-ltm="exclude">排除勾選並重算</button>`}</div>
+          ${reasons ? `<div class="lt-form"><select class="ed-in" id="ltR"><option value="">選原因</option>${reasons.map(([k, nm]) => `<option value="${k}">${esc(nm)}</option>`).join('')}</select>
+            <input class="ed-in" id="ltRm" placeholder="Remark（原因選「其他」必填）" maxlength="500">${LTS.mode === 'exclude' ? '<div class="small soft">在上面勾選要排除的考試</div>' : ''}${pend && LTS.mode === 'reject' ? '<div class="small soft">已送出的申請會一起失效，RRACT 那邊就不能建立</div>' : ''}</div>` : ''}
+          ${LTS.mode ? `<div class="row" style="justify-content:flex-end;gap:6px"><span class="small" id="ltErr" style="color:var(--err)"></span><button class="btn sm brand" data-ltgo>確認</button></div>` : ''}</div>`;
+      };
+      const card = (p, pend) => `<div class="lt-item ${LTS.cur === p.email ? 'on' : ''}">
+        <div class="lt-top" data-ltp="${esc(p.email)}"><a href="#/agent/${encodeURIComponent(p.email)}" class="lt-who">${esc(short(p.email))}</a>
+          <span class="small soft">${p.lastN.map((h) => h.v).join('、')}</span><span class="spacer"></span><b style="color:var(--err)">${p.avg}</b></div>
+        ${pend ? `<div class="small">已送出申請，等 RRACT 建立 · ${p.intakes.map((i) => `<a href="${esc(LTS.data.url)}#/intake/${esc(i.id)}" target="_blank" rel="noopener">前往 RRACT</a>`).join('、')}</div>` : ''}
+        ${LTS.cur === p.email ? `<div class="lt-hist">${p.recent.map((h) => histRow(p, h, LTS.mode === 'exclude')).join('')}</div>${lastDec(p)}` : ''}
+        ${form(p, pend)}</div>`;
+      el.innerHTML = `<div class="lt-head"><b>建議立案</b><span class="chip">待決定 ${lt.todo.length}</span><span class="spacer"></span><button class="btn sm ghost" data-ltc>關閉</button></div>
+        <div class="small soft" style="padding:0 16px 8px">近 ${lt.n} 次有效平均 &lt; ${lt.target}、有效考試滿 ${lt.n} 次、沒有進行中的改善單（RRACT 路線：${esc(L(LTS.data.route.name))}）。點專員看明細和決定。</div>
+        <div class="lt-body">${lt.todo.length ? lt.todo.map((p) => card(p, false)).join('') : '<div class="empty-state small">目前沒有待決定的專員</div>'}
+          ${lt.pending.length ? `<div class="small muted" style="margin:12px 0 6px">已送出申請 ${lt.pending.length} 人</div>${lt.pending.map((p) => card(p, true)).join('')}` : ''}
+          ${lt.open.length ? `<div class="small soft" style="margin-top:12px">不列入：進行中 ${lt.open.length} 人（${lt.open.map((p) => `${esc(short(p.email))} <a href="${esc(LTS.data.url)}#/case/${esc(p.caseId)}" target="_blank" rel="noopener">${esc(p.caseId)}</a>`).join('、')}）</div>` : ''}</div>`;
+      el.querySelector('[data-ltc]').onclick = () => { LTS.open = false; ltDrawer(); };
+      el.querySelectorAll('[data-ltp]').forEach((h) => h.addEventListener('click', (e) => {
+        if (e.target.closest('a')) return;
+        const em = h.dataset.ltp; LTS.cur = LTS.cur === em ? '' : em; LTS.mode = ''; LTS.checked = new Set(); ltDrawer();
+      }));
+      el.querySelectorAll('[data-ltm]').forEach((b) => b.addEventListener('click', () => { LTS.mode = b.dataset.ltm; ltDrawer(); }));
+      el.querySelectorAll('[data-ltx]').forEach((c) => c.addEventListener('change', () => { if (c.checked) LTS.checked.add(c.dataset.ltx); else LTS.checked.delete(c.dataset.ltx); }));
+      const go = el.querySelector('[data-ltgo]');
+      if (go) go.onclick = async () => {
+        const p = lt.todo.concat(lt.pending).find((y) => y.email === LTS.cur);
+        if (!p) return;
+        const pend = !!p.intakes, err = el.querySelector('#ltErr');
+        const reason = (el.querySelector('#ltR') || {}).value || '', remark = ((el.querySelector('#ltRm') || {}).value || '').trim();
+        if (LTS.mode !== 'apply' && !reason) { err.textContent = '請選原因'; return; }
+        if (LTS.mode !== 'apply' && reason === 'other' && !remark) { err.textContent = '原因選「其他」要寫 Remark'; return; }
+        if (LTS.mode === 'exclude' && !LTS.checked.size) { err.textContent = '請勾選要排除的考試'; return; }
+        let win = null;
+        if (LTS.mode === 'apply') {
+          const ok = await modal(`<h2>送出立案申請到 RRACT</h2><div><b>${esc(short(p.email))}</b> · 近 ${lt.n} 次有效平均 ${p.avg}（${p.lastN.map((h) => h.v).join('、')}）</div>
+            <div class="small muted">送出後會開新分頁到 RRACT 的確認畫面，在那裡按「建立」才會開單。</div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close="">取消</button><button class="btn primary" data-close="ok">送出並前往 RRACT</button></div>`);
+          if (ok !== 'ok') return;
+          win = window.open('about:blank', '_blank');
+        }
+        go.disabled = true;
+        try {
+          const r = await api('x_ltDecide', { email: p.email, act: LTS.mode, reason, remark, sessions: [...LTS.checked],
+            voidIntakes: pend ? p.intakes.map((i) => i.id) : [],
+            intake: LTS.mode === 'apply' ? { cat: cat.id, catName: cat.name, target: lt.target, n: lt.n, avg: p.avg, qavg: p.qavg,
+              scores: p.lastN.map((h) => ({ sid: h.s.sessionId, at: h.s.startAt, v: h.v, url: ltUrl(h.s.sessionId, p.email) })) } : null });
+          if (r.url) { if (win) win.location.href = r.url; else window.open(r.url, '_blank'); }
+          toast(LTS.mode === 'apply' ? '已送出申請，請在 RRACT 按「建立」' : LTS.mode === 'reject' ? '已記錄不立案' : '已排除並重算');
+          LTS.cur = ''; LTS.mode = ''; LTS.checked = new Set();
+          await ltLoad();
+        } catch (e) { if (win) win.close(); err.textContent = e.message; go.disabled = false; }
+      };
+    }
+    const LT_RET = { improved: 1, disposed: 1 };
+    window.addEventListener('hashchange', () => { const d = document.getElementById('ltDrawer'); if (d) d.remove(); document.body.classList.remove('lt-on'); }, { once: true });
 
     const draw = () => {
       const ss = ended.filter((s) => (F.cat === 'none' ? !s.cat : !F.cat || s.cat === F.cat) && (!F.grp || (s.groups || []).includes(F.grp))
@@ -2062,6 +2208,17 @@
       const delta = (a, b, unit) => (a === null || b === null || b === undefined ? '' : a === b ? '<div class="kd soft">和前一場一樣</div>'
         : `<div class="kd" style="color:${a - b > 0 ? 'var(--ok)' : 'var(--err)'}">比前一場 ${a - b > 0 ? '+' : ''}${r1(a - b)}${unit}</div>`);
       const low = people.filter((p) => p.r3 !== null && p.r3 < LINE).length;
+      const ltOn = !!(me && me.isTeacher && catObj && /晨練/.test(catObj.name || ''));
+      if (ltOn && !LTS.data && !LTS.busy && !LTS.err) ltLoad();
+      const lt = ltOn ? ltCalc(catObj) : null;
+      const ltCard = !ltOn ? '' : `<div class="tk-k lt-card"><div class="small soft">建議立案</div>${
+        LTS.busy || (!LTS.data && !LTS.err) ? '<div class="kv soft">…</div><div class="kd soft">讀取 RRACT 中</div>'
+        : LTS.err ? `<div class="kd" style="color:var(--err)">${esc(LTS.err)}</div><button class="btn sm" data-lt="reload" style="margin-top:4px">重新讀取</button>`
+        : !LTS.data.linked ? `<div class="kd">${esc(LTS.data.err || '第一次使用要登入 RRACT（同一個公司帳號）')}</div><button class="btn sm" data-lt="login" style="margin-top:4px">登入 RRACT</button>`
+        : !lt ? '<div class="kd" style="color:var(--err)">RRACT 沒有啟用中的測驗成績改善路線</div>'
+        : `<div class="kv" style="${lt.todo.length ? 'color:var(--err)' : ''}">${lt.todo.length} 人<span class="small soft" style="font-weight:400"> 待決定</span></div>
+           <div class="kd soft">近 ${lt.n} 次平均 &lt; ${lt.target} · <a href="#" data-lt="open">查看並決定</a></div>`}</div>`;
+      const ltOpenOf = lt ? lt.openBy : {};
       const kpi = !last ? '' : `<div class="tk-kpi">
         <div class="tk-k"><div class="small soft">應考</div><div class="kv">${due(last)}</div></div>
         <div class="tk-k"><div class="small soft">交卷</div><div class="kv">${last.submitted}</div></div>
@@ -2069,6 +2226,7 @@
         <div class="tk-k"><div class="small soft">到考率</div><div class="kv">${rateOf(last) === null ? '-' : rateOf(last) + '%'}</div>${prev ? delta(rateOf(last), rateOf(prev), '') : ''}</div>
         <div class="tk-k"><div class="small soft">平均</div><div class="kv">${sesVal(last) === null ? '-' : sesVal(last)}</div>${prev ? delta(sesVal(last), sesVal(prev), '') : ''}</div>
         <div class="tk-k"><div class="small soft">近 3 次低於 ${LINE}</div><div class="kv" style="${low ? 'color:var(--err)' : ''}">${low} 人</div></div>
+        ${ltCard}
         ${QS.map((q, k) => { const qs = ss.filter(qOk), a = qs[qs.length - 1], bq = qs[qs.length - 2], va = a ? qPct(a.qrates[k]) : null, vb = bq ? qPct(bq.qrates[k]) : null;
           return `<div class="tk-k"><div class="small soft">Q${k + 1} ${esc(q)}</div><div class="kv">${va === null ? '-' : va + '%'}</div>${a && a !== last ? '<div class="kd soft">最新一場題數不符，這是之前的</div>' : bq ? delta(va, vb, '') : ''}</div>`; }).join('')}</div>`;
       const th = (k, n) => `<th class="click" data-sort="${k}" style="white-space:nowrap">${n}${F.sort === k ? (F.desc ? ' ↓' : ' ↑') : ''}</th>`;
@@ -2099,7 +2257,7 @@
           ${ss.map((s) => `<th class="small" title="${esc(s.sessionId + ' ' + s.title)}" style="white-space:nowrap">${md(s.startAt)}<div class="soft">${esc(s.sessionId)}</div></th>`).join('')}</tr></thead><tbody>
           ${people.map((p) => `<tr><td style="text-align:left"><a href="#/agent/${encodeURIComponent(p.email)}">${esc(short(p.email))}</a></td>
             <td>${spark(p.line, p.r3 !== null && p.r3 < LINE ? '#E24B4A' : '#639922')}</td>
-            <td>${p.r3 === null ? '-' : p.r3 < LINE ? `<b style="color:var(--err)">${p.r3}</b>` : p.r3}</td>${p.q3.map((v) => `<td>${v === null ? '-' : v < LINE ? `<b style="color:var(--err)">${v}%</b>` : v + '%'}</td>`).join('')}<td>${p.avg === null ? '-' : p.avg}</td><td>${p.rate === null ? '-' : p.rate + '%'}</td>
+            <td>${p.r3 === null ? '-' : p.r3 < LINE ? `<b style="color:var(--err)">${p.r3}</b>` : p.r3}${ltOpenOf[p.email] ? ` <a class="lt-tag" href="${esc(LTS.data.url)}#/case/${esc(ltOpenOf[p.email])}" target="_blank" rel="noopener" title="${esc(ltOpenOf[p.email])}">改善中</a>` : ''}</td>${p.q3.map((v) => `<td>${v === null ? '-' : v < LINE ? `<b style="color:var(--err)">${v}%</b>` : v + '%'}</td>`).join('')}<td>${p.avg === null ? '-' : p.avg}</td><td>${p.rate === null ? '-' : p.rate + '%'}</td>
             <td>${p.miss ? `<b style="color:var(--err)">${p.miss}</b>` : 0}</td><td>${p.streak ? `<b style="color:var(--err)">${p.streak}</b>` : 0}</td>${p.cells.map(cellHtml).join('')}</tr>`).join('')}</tbody></table></div>
         <h2>每一場</h2><div class="scroll-x"><table class="list"><thead><tr><th>開放時間</th><th>測驗</th><th>應考</th><th>交卷</th><th>缺考</th><th>免考</th><th>到考率</th><th>平均</th>${QS.map((q, k) => `<th title="${esc(q)}">Q${k + 1}</th>`).join('')}</tr></thead><tbody>
           ${ss.slice().reverse().map((s) => `<tr class="click" data-xr="${esc(s.sessionId)}"><td class="small">${esc(fmtDT(s.startAt))}</td><td><b>${esc(s.sessionId)}</b> ${esc(s.title)}<div class="small soft">${esc(E.modeTxt(s))}</div></td>
@@ -2111,7 +2269,18 @@
       $('#tkT').onchange = (e) => { F.to = e.target.value; draw(); };
       $$('[data-sort]', box).forEach((h) => h.addEventListener('click', () => { if (F.sort === h.dataset.sort) F.desc = !F.desc; else { F.sort = h.dataset.sort; F.desc = ['miss', 'streak'].includes(h.dataset.sort); } draw(); }));
       $$('[data-xr]', box).forEach((r) => r.addEventListener('click', () => { location.hash = '#/xresults/' + r.dataset.xr; }));
+      $$('[data-lt]', box).forEach((el) => el.addEventListener('click', async (e) => {
+        e.preventDefault();
+        const k = el.dataset.lt;
+        if (k === 'open') { LTS.open = true; ltDrawer(); }
+        else if (k === 'reload') { LTS.data = null; LTS.err = ''; ltLoad(); draw(); }
+        else if (k === 'login') {
+          el.disabled = true;
+          try { await api('x_ltSignIn'); LTS.data = null; ltLoad(); draw(); } catch (er) { toast(er.message, 5000); el.disabled = false; }
+        }
+      }));
       const hb = $('#tkHeat'); if (hb) hb.scrollLeft = hb.scrollWidth;     // 熱圖捲到最右邊（最新的幾場）
+      if (LTS.open) ltDrawer();
       $('#tkCsv').onclick = () => downloadCsv(`長期追蹤_${new Date().toISOString().slice(0, 10)}.csv`, [['專員', '近 3 次'].concat(QS.map((q, k) => `Q${k + 1} ${q} 近 3 次`), ['平均', '應考', '交卷', '到考率', '缺考', '連續缺考'], ss.map((s) => `${s.sessionId} ${md(s.startAt)}`))]
         .concat(people.map((p) => [p.email, p.r3 === null ? '' : p.r3].concat(p.q3.map((v) => (v === null ? '' : v + '%')), [p.avg === null ? '' : p.avg, p.due, p.sub, p.rate === null ? '' : p.rate + '%', p.miss, p.streak])
           .concat(p.cells.map((c) => (!c.r ? '' : c.r.status === 'submitted' ? (c.v === null ? '' : c.v) : c.r.absence ? E.absTxt(c.r.absence) : '缺考'))))));

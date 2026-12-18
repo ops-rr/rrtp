@@ -6,6 +6,7 @@
 const CFG = window.RRQP_CONFIG || {};
 const PREVIEW = /[?&]preview=1/.test(location.search);
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
+let GOOGLE_ID_TOKEN = '';      // 這次登入 RRTP 的 Google 憑證（只在記憶體，用來自動登入 RRACT）
 
 // ───────── 儲存層：Firestore 或記憶體，介面相同 ─────────
 async function firestoreStore() {
@@ -50,7 +51,8 @@ async function firestoreStore() {
       });
     },
     auth: {
-      signIn: () => A.signInWithPopup(auth, new A.GoogleAuthProvider()),
+      // 2026-12-18：記下 Google 的登入憑證，順便登入 RRACT（長期追蹤的建議立案用；RRACT 要把 RRTP 的用戶端 ID 加進許可清單）
+      signIn: async () => { const r = await A.signInWithPopup(auth, new A.GoogleAuthProvider()); try { const cr = A.GoogleAuthProvider.credentialFromResult(r); if (cr && cr.idToken) GOOGLE_ID_TOKEN = cr.idToken; } catch (_) { /* */ } return r; },
       signOut: () => A.signOut(auth),
       onAuth: (cb) => A.onAuthStateChanged(auth, (u) => cb(u ? { email: String(u.email || '').toLowerCase(), name: u.displayName || '' } : null)),
     },
@@ -119,7 +121,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-15b';
+const VERSION = 'V2-2026-12-18a';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -4011,6 +4013,142 @@ async function xResultsOf(sid, s) {
       qrates: questions.map((q, k) => { const v = done.map((x) => x.qv[k]).filter((n) => n !== null && n !== undefined); return v.length ? r2(v.reduce((n, x) => n + x, 0) / v.length) : null; }) } };
 }
 
+// ───────── RRACT 串接：長期追蹤的建議立案（2026-12-18 Chris）─────────
+// RRTP 頁面同時登入 RRACT（第二個 Firebase app，同一個公司 Google 帳號）：
+//   讀 RRACT 的路線設定（達標分數、近幾次）、測驗改善單摘要（進行中的人不列入、結案日之後重新累計）、待建立的立案申請
+//   「確認立案」寫一筆 RRACT intakes/{id}（pending），在 RRACT 確認畫面按「建立」才開單；「不立案」時把待建立的申請改成 void
+// 不立案、排除某次考試的決定存在 RRTP：x_lt/{email}.log（只新增）
+let RA = null;
+async function rractConn() {
+  if (RA) return RA;
+  const rc = CFG.rract && CFG.rract.firebase;
+  if (!rc) fail('config.js 沒有 RRACT 設定 / RRACT is not configured');
+  const [{ initializeApp, getApps }, A, F] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]);
+  const app = getApps().find((a) => a.name === 'rract') || initializeApp(rc, 'rract');
+  const auth = A.getAuth(app);
+  await auth.authStateReady();
+  RA = { app, auth, db: F.getFirestore(app), A, F };
+  return RA;
+}
+/** RRACT 登入狀態：和 RRTP 同一個帳號才算；不同帳號先登出。有這次登入的 Google 憑證就自動登入 */
+async function rractUser() {
+  const r = await rractConn(), u = r.auth.currentUser;
+  if (u && String(u.email || '').toLowerCase() === currentEmail) return u;
+  if (u) await r.A.signOut(r.auth);
+  if (GOOGLE_ID_TOKEN) {
+    try { const c = await r.A.signInWithCredential(r.auth, r.A.GoogleAuthProvider.credential(GOOGLE_ID_TOKEN)); if (String(c.user.email || '').toLowerCase() === currentEmail) return c.user; await r.A.signOut(r.auth); }
+    catch (e) { console.warn('RRACT 自動登入失敗，改用登入視窗', e.code || e.message); }
+    GOOGLE_ID_TOKEN = '';
+  }
+  return null;
+}
+const rractNorm = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : Array.isArray(v) ? v.map(rractNorm) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, rractNorm(x)])) : v);
+const rractFail = (e) => {
+  if (e && e.code === 'permission-denied') fail('你的帳號在 RRACT 沒有 TW 權限，請 RRACT 管理員把你加進使用者名單 / No TW access in RRACT');
+  throw e;
+};
+// 預覽模式：RRACT 用記憶體假資料（進行中、已結案各一位，方便看畫面）
+const PV_RRACT_KEY = 'rrqp2:preview-rract';
+function pvRract() {
+  let d = null;
+  try { d = JSON.parse(sessionStorage.getItem(PV_RRACT_KEY) || 'null'); } catch (_) { /* */ }
+  if (!d) d = { route: { key: 'QUIZ_STD', name: { zh: '標準' }, target: 75, n: 3 }, cases: [], intakes: {} };
+  return d;
+}
+const pvRractSave = (d) => { try { sessionStorage.setItem(PV_RRACT_KEY, JSON.stringify(d)); } catch (_) { /* */ } };
+const LT_RET = { improved: 1, disposed: 1 };   // 這兩種結案：之後要累積 n 次新的有效考試才重新評估；終止（cancelled）跟不立案一樣，下一次考試就重新評估
+
+const LT_ACTIONS = {
+  /** 長期追蹤・建議立案要用的資料：RRACT 連線狀態、達標分數、測驗改善單摘要、待建立的申請，加上 RRTP 的決定紀錄 */
+  x_ltLoad: async () => {
+    await needTeacher();
+    const decisions = {};
+    (await S.list('x_lt')).forEach((d) => { decisions[d.id] = d.log || []; });
+    const base = { decisions, url: (CFG.rract && CFG.rract.url) || '' };
+    if (PREVIEW) {
+      const d = pvRract();
+      return Object.assign(base, { linked: true, rractEmail: currentEmail, route: d.route, cases: d.cases, pending: Object.values(d.intakes).filter((x) => x.status === 'pending') });
+    }
+    let u;
+    try { u = await rractUser(); } catch (e) { return Object.assign(base, { linked: false, err: friendly(e) }); }
+    if (!u) return Object.assign(base, { linked: false });
+    const { db, F } = RA;
+    try {
+      const [cf, cs, ins] = await Promise.all([
+        F.getDoc(F.doc(db, 'config/main')),
+        F.getDocs(F.query(F.collection(db, 'caseSummaries'), F.where('type', '==', 'QUIZ'))),
+        F.getDocs(F.query(F.collection(db, 'intakes'), F.where('status', '==', 'pending'))),
+      ]);
+      const routes = (cf.exists() && cf.data().routes) || {};
+      const rk = Object.keys(routes).find((k) => routes[k].type === 'QUIZ' && routes[k].active);
+      let route = null;
+      if (rk) {
+        const it = (routes[rk].monitorItems || []).find((x) => x.type === 'score');
+        if (it) route = { key: rk, name: routes[rk].name, target: Number(it.target), n: it.judge === 'avg' ? Number(it.n || 3) : Number(it.times || 3) };
+      }
+      return Object.assign(base, { linked: true, rractEmail: u.email, route,
+        cases: cs.docs.map((x) => { const v = rractNorm(x.data()); return { id: x.id, members: v.members || [], status: v.status, result: v.result || '', closedAt: v.closedAt || 0, createdAt: v.createdAt || 0, stepName: v.stepName || null }; }),
+        pending: ins.docs.map((x) => Object.assign({ id: x.id }, rractNorm(x.data()))) });
+    } catch (e) { if (e && e.code === 'permission-denied') return Object.assign(base, { linked: false, err: '你的帳號在 RRACT 沒有 TW 權限，請 RRACT 管理員把你加進使用者名單 / No TW access in RRACT' }); throw e; }
+  },
+  /** 第一次使用：跳出登入視窗登入 RRACT（同一個公司帳號） */
+  x_ltSignIn: async () => {
+    await needTeacher();
+    if (PREVIEW) return { ok: true };
+    const r = await rractConn();
+    const p = new r.A.GoogleAuthProvider(); p.setCustomParameters({ login_hint: currentEmail });
+    const c = await r.A.signInWithPopup(r.auth, p);
+    if (String(c.user.email || '').toLowerCase() !== currentEmail) { await r.A.signOut(r.auth); fail(`請用和 RRTP 相同的帳號（${currentEmail}）登入 RRACT / Use the same account`); }
+    return { ok: true };
+  },
+  /**
+   * 決定：act＝apply（確認立案，送申請到 RRACT）／reject（不立案）／exclude（排除勾選的考試並重算）
+   * apply 帶 intake（RRTP 算好的近 n 次、各題正確率、作答明細連結）；reject、exclude 要選原因，「其他」要寫 Remark
+   */
+  x_ltDecide: async (b) => {
+    const m = await needTeacher();
+    const email = String(b.email || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+$/.test(email)) fail('專員 Email 不正確 / Bad email');
+    const act = String(b.act || ''), reason = String(b.reason || '').slice(0, 40), remark = String(b.remark || '').trim().slice(0, 500);
+    if (!['apply', 'reject', 'exclude'].includes(act)) fail('Unknown decision');
+    if (act !== 'apply' && !reason) fail('請選原因 / Reason required');
+    if (act !== 'apply' && reason === 'other' && !remark) fail('原因選「其他」要寫 Remark / Remark required for Other');
+    const sessions = act === 'exclude' ? [...new Set((b.sessions || []).map((x) => String(x).toUpperCase()))].slice(0, 50) : [];
+    if (act === 'exclude' && !sessions.length) fail('請勾選要排除的考試 / Pick the quizzes to exclude');
+    const entry = { act, at: now(), by: m.email, reason, remark, sessions };
+    if (act === 'apply') {
+      const x = b.intake || {};
+      const intake = { status: 'pending', by: m.email, at: now(), email, src: 'rrtp', cat: String(x.cat || ''), catName: String(x.catName || ''),
+        target: Number(x.target), n: Number(x.n), avg: Number(x.avg), qavg: (x.qavg || []).map((v) => (v === null || v === undefined ? null : Number(v))),
+        scores: (x.scores || []).slice(0, 20).map((s) => ({ sid: String(s.sid), at: Number(s.at), v: Number(s.v), url: String(s.url || '') })) };
+      if (![intake.target, intake.n, intake.avg].every(Number.isFinite)) fail('建議資料不完整 / Bad suggestion data');
+      const id = 'IN' + now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
+      if (PREVIEW) { const d = pvRract(); d.intakes[id] = Object.assign({ id }, intake); pvRractSave(d); }
+      else {
+        if (!(await rractUser())) fail('請先登入 RRACT / Sign in to RRACT first');
+        try { await RA.F.setDoc(RA.F.doc(RA.db, 'intakes/' + id), intake); } catch (e) { rractFail(e); }
+      }
+      Object.assign(entry, { intake: id, avg: intake.avg });
+    }
+    if (act === 'reject') {
+      // 待建立的申請一起失效（RRACT 那邊就不能按「建立」）
+      const ids = (b.voidIntakes || []).map(String).filter(Boolean);
+      if (ids.length) {
+        if (PREVIEW) { const d = pvRract(); ids.forEach((id) => { if (d.intakes[id]) d.intakes[id].status = 'void'; }); pvRractSave(d); }
+        else {
+          if (!(await rractUser())) fail('請先登入 RRACT / Sign in to RRACT first');
+          try { await Promise.all(ids.map((id) => RA.F.updateDoc(RA.F.doc(RA.db, 'intakes/' + id), { status: 'void', voidBy: m.email, voidAt: now() }))); } catch (e) { rractFail(e); }
+        }
+        entry.voided = ids;
+      }
+    }
+    const cur = (await S.get('x_lt/' + email)) || { email, log: [] };
+    await S.set('x_lt/' + email, { email, log: (cur.log || []).concat([entry]).slice(-200), updatedAt: now() });
+    return { ok: true, intake: entry.intake || '', url: entry.intake ? `${(CFG.rract && CFG.rract.url) || ''}#/intake/${entry.intake}` : '' };
+  },
+};
+Object.assign(ACTIONS, LT_ACTIONS);
+
 const EXAM_RESULTS = {
   /** 歷史成績・閱卷發佈：已開始的 DMS 考題測驗摘要＋所有作答列（依專員、匯出用） */
   x_resultsIndex: async () => {
@@ -4089,7 +4227,7 @@ async function api(action, payload = {}) {
         throw new Error('請使用公司帳號登入 / Please sign in with your company account（' + email + '）');
       }
     },
-    signOut: () => { ME = null; currentEmail = null; sopIdbClear(); Object.keys(xSopMem).forEach((k) => { delete xSopMem[k]; }); return S.auth.signOut(); },
+    signOut: () => { ME = null; currentEmail = null; GOOGLE_ID_TOKEN = ''; if (RA) RA.A.signOut(RA.auth).catch(() => {}); sopIdbClear(); Object.keys(xSopMem).forEach((k) => { delete xSopMem[k]; }); return S.auth.signOut(); },
     // 非公司帳號登入：當作沒登入（signIn 會顯示原因）
     onAuth: (cb) => S.auth.onAuth((u) => {
       if (u && !isCompanyEmail(u.email)) { blockedEmail = u.email; S.auth.signOut(); u = null; }
