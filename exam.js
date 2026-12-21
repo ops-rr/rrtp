@@ -341,7 +341,7 @@
             <td class="small muted">${fmtDT(r.submittedAt)}</td>
             <td class="small">${r.result ? (exam ? `<b>${r.result.score}</b> / ${r.result.total}<div class="soft">原始 ${r.result.raw} / ${r.result.rawTotal}</div>${r.result.pending ? `<div class="soft">${r.result.pending} 題簡答待給分</div>` : ''}` : mcRight(d.key, r)) : '-'}</td>
             <td class="small">${r.track ? esc(window.RRQP_CASES.leaveSummary(r.track)) : '-'}</td>
-            <td style="text-align:right;white-space:nowrap">${r.status !== 'not_started' ? `<a class="btn sm" href="${href('grade', 'a')}&agent=${encodeURIComponent(r.email)}">${exam && !s.released && !ro ? '批改' : tg && d.noteOn ? '查看與註記' : '查看作答'}</a>` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}`}
+            <td style="text-align:right;white-space:nowrap">${r.status !== 'not_started' ? `<a class="btn sm" href="${href('grade', 'a')}&agent=${encodeURIComponent(r.email)}">${exam && !s.released && !ro ? '批改' : tg && d.noteOn ? U('查看與註記', 'View and note') : '查看作答'}</a>` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}`}
       <div id="xAgent" style="margin-top:14px"></div>`;
     $('#xr').onclick = () => session(id, ctx);
     if (ro && !tg) { $('#xr').onclick = () => session(id, ctx); if (view === 'content') bindContent(d); else if (view === 'grade') { if (by === 'q') questionPanel($('#xAgent'), d, false); else { const r = d.roster.find((x) => x.email === want); if (r) agentPanel($('#xAgent'), d, r, false); } } return; }
@@ -531,7 +531,7 @@
     }).join('')).join('');
     return `<div class="row" style="margin-bottom:8px"><span class="small muted">${cases.length} 個案件・${no} 題${exam ? '・滿分 100 分' : ''}</span><span class="spacer"></span>
         <label class="small" style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="xcAns" ${show ? 'checked' : ''}> 顯示正解</label></div>
-      <div class="card scroll-x"><table class="list xc-t"><thead><tr><th style="width:84px">案件編號</th><th style="width:20%">案件標題</th><th style="width:56px">題號</th><th style="width:96px">題型</th><th>題目</th>${exam ? '<th style="width:60px;text-align:right">配分</th>' : ''}<th style="width:96px;text-align:right">答對率</th>${d.noteOn ? '<th style="width:170px">最多的錯誤主因</th>' : ''}</tr></thead>
+      <div class="card scroll-x"><table class="list xc-t"><thead><tr><th style="width:84px">案件編號</th><th style="width:20%">案件標題</th><th style="width:56px">題號</th><th style="width:96px">題型</th><th>題目</th>${exam ? '<th style="width:60px;text-align:right">配分</th>' : ''}<th style="width:96px;text-align:right">答對率</th>${d.noteOn ? `<th style="width:170px">${U('最多的錯誤主因', 'Top error causes')}</th>` : ''}</tr></thead>
         <tbody>${rows}</tbody></table></div>
       <div class="small soft" style="margin-top:8px">點案件編號在新分頁打開「答案與詳解」（顯示案件目前的內容；發佈後案件若有修改，考卷仍是發佈當下的版本）。答對率在有人交卷後顯示，低於 50% 標橘色；簡答以已給分的人計算。</div>`;
   }
@@ -542,7 +542,7 @@
     need.forEach((r) => { const n = (r.notes || {})[k]; if (n && n.r) cnt[n.r] = (cnt[n.r] || 0) + 1; });
     const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 2), done = Object.values(cnt).reduce((a, b) => a + b, 0);
     if (!need.length) return '<span class="soft">-</span>';
-    return `${top.map(([r, c]) => `${esc(errNm(d, r))} <b>${c}</b>`).join('<br>')}<div class="soft">已註記 ${done} / ${need.length}</div>`;
+    return `${top.map(([r, c]) => `${esc(errNm(d, r))} <b>${c}</b>`).join('<br>')}<div class="soft">${U('已註記', 'Noted')} ${done} / ${need.length}</div>`;
   }
   function bindContent(d) {
     const cb = $('#xcAns');
@@ -579,13 +579,13 @@
   function noteHtml(d, email, k, n, line) {
     n = n || { r: '', t: '' };
     if (!d.canNote) {
-      const txt = n.r ? `<b>${esc(errNm(d, n.r))}</b>${n.t ? `<span class="soft">　${esc(n.t)}</span>` : ''}` : '<span class="soft">未註記</span>';
-      return line ? `<div class="xnote"><span class="xnote-l">錯誤主因</span><span>${txt}</span></div>` : txt;
+      const txt = n.r ? `<b>${esc(errNm(d, n.r))}</b>${n.t ? `<span class="soft">　${esc(n.t)}</span>` : ''}` : `<span class="soft">${U('未註記', 'Not noted')}</span>`;
+      return line ? `<div class="xnote"><span class="xnote-l">${U('錯誤主因', 'Error cause')}</span><span>${txt}</span></div>` : txt;
     }
-    const sel = `<select class="xn-sel" data-nr="${esc(email)}" data-k="${esc(k)}" aria-label="錯誤主因"><option value="">選擇錯誤主因</option>${(d.errReasons || []).filter((x) => x.active || x.id === n.r)
+    const sel = `<select class="xn-sel" data-nr="${esc(email)}" data-k="${esc(k)}" aria-label="${U('錯誤主因', 'Error cause')}"><option value="">${U('選擇錯誤主因', 'Choose a cause')}</option>${(d.errReasons || []).filter((x) => x.active || x.id === n.r)
       .map((x) => `<option value="${esc(x.id)}" ${x.id === n.r ? 'selected' : ''}>${esc(nmOf(x))}</option>`).join('')}</select>`;
-    const inp = `<input class="xn-in ${n.r === 'other' && !String(n.t || '').trim() ? 'miss' : ''}" data-nt="${esc(email)}" data-k="${esc(k)}" maxlength="200" value="${esc(n.t || '')}" aria-label="Remark" placeholder="${n.r === 'other' ? '選「其他」要寫 Remark' : 'Remark（選填）'}">`;
-    return line ? `<div class="xnote"><span class="xnote-l">錯誤主因</span>${sel}<span class="xnote-l">Remark</span>${inp}</div>` : { sel, inp };
+    const inp = `<input class="xn-in ${n.r === 'other' && !String(n.t || '').trim() ? 'miss' : ''}" data-nt="${esc(email)}" data-k="${esc(k)}" maxlength="200" value="${esc(n.t || '')}" aria-label="Remark" placeholder="${n.r === 'other' ? U('選「其他」要寫 Remark', 'Remark is required for Other') : U('Remark（選填）', 'Remark (optional)')}">`;
+    return line ? `<div class="xnote"><span class="xnote-l">${U('錯誤主因', 'Error cause')}</span>${sel}<span class="xnote-l">Remark</span>${inp}</div>` : { sel, inp };
   }
   /** 綁定註記欄位：nd＝還沒儲存的註記 { email: { k: { r, t } } }；cur(email, k)＝目前的註記；redraw＝選了原因後重畫 */
   function bindNotes(box, nd, cur, redraw, onDirty) {
@@ -601,7 +601,7 @@
       if (v.r === 'other' && !String(v.t || '').trim()) bad++;
       (out[e] || (out[e] = {}))[k] = v.r ? { r: v.r, t: String(v.t || '').trim() } : null;
     }));
-    if (bad) throw new Error(`有 ${bad} 筆選了「其他」但沒寫 Remark`);
+    if (bad) throw new Error(U(`有 ${bad} 筆選了「其他」但沒寫 Remark`, `${bad} note(s) chose Other without a Remark`));
     if (!Object.keys(out).length) return 0;
     await X.api('x_noteMany', { sessionId: d.session.sessionId, notes: out });
     Object.entries(out).forEach(([e, m]) => { const r = d.roster.find((x) => x.email === e); if (!r) return; r.notes = Object.assign({}, r.notes); Object.entries(m).forEach(([k, v]) => { if (v) r.notes[k] = v; else delete r.notes[k]; }); delete nd[e]; });
@@ -615,7 +615,7 @@
     const nd = {}, nCur = (e, k) => ((nd[e] || {})[k] !== undefined ? nd[e][k] : (r.notes || {})[k] || null);
     const agNote = (i, m) => { const k = i + ':' + m.id; return d.noteOn && noteable(m, r.result ? r.result.detail[k] : null, r.answers[i]) ? noteHtml(d, r.email, k, nCur(r.email, k), true) : ''; };
     box.innerHTML = `<div class="card pad"><div class="row"><h2>${esc(r.email)}</h2><span class="small muted">${esc(window.RRQP_CASES.leaveSummary(r.track))}</span><span class="spacer"></span>
-        ${canGrade ? `<button class="btn brand" id="xSave">${d.noteOn && d.canNote ? '儲存給分與註記' : '儲存給分'}</button>` : d.noteOn && d.canNote ? '<button class="btn brand" id="xSaveN">儲存註記</button>' : ''}</div>
+        ${canGrade ? `<button class="btn brand" id="xSave">${d.noteOn && d.canNote ? U('儲存給分與註記', 'Save scores and notes') : '儲存給分'}</button>` : d.noteOn && d.canNote ? `<button class="btn brand" id="xSaveN">${U('儲存註記', 'Save notes')}</button>` : ''}</div>
       ${(d.key.cases || []).map((kc, i) => {
         const a = r.answers[i] || {}, paper = JSON.parse((d.paper.cases[i] || {}).body || '{}');
         return `<div style="margin-top:16px"><h3>案件 ${i + 1}・<span class="mono">${esc(kc.caseId)}</span> ${esc(kc.title)}${kc.weight !== undefined ? ` <span class="small soft">（本案件 ${kc.weight} 分）</span>` : ''}</h3>
@@ -647,13 +647,13 @@
       try {
         await X.api('x_grade', { sessionId: d.session.sessionId, email: r.email, scores });
         const n = await saveNotes(d, nd);
-        X.toast(n ? '已儲存給分與註記' : '已儲存給分'); session(d.session.sessionId, X);
+        X.toast(n ? U('已儲存給分與註記', 'Scores and notes saved') : '已儲存給分'); session(d.session.sessionId, X);
       } catch (e) { X.toast(e.message, 5000); sv.disabled = false; }
     };
     const svn = $('#xSaveN', box);
     if (svn) svn.onclick = async () => {
       svn.disabled = true;
-      try { const n = await saveNotes(d, nd); X.toast(n ? '已儲存註記' : '沒有要儲存的註記'); svn.disabled = false; }
+      try { const n = await saveNotes(d, nd); X.toast(n ? U('已儲存註記', 'Notes saved') : U('沒有要儲存的註記', 'No notes to save')); svn.disabled = false; }
       catch (e) { X.toast(e.message, 5000); svn.disabled = false; }
     };
     box.scrollIntoView({ behavior: 'smooth' });
@@ -731,9 +731,9 @@
     const by = Object.entries(tot).sort((a, b) => b[1] - a[1]), max = Math.max(1, ...by.map((x) => x[1]));
     const need = d.questions.reduce((n, q) => n + (q.need || 0), 0), noted = d.questions.reduce((n, q) => n + (q.noted || 0), 0);
     const nm = (id) => nmOf((d.errReasons || []).find((x) => x.id === id)) || id;
-    return `<div class="card pad" style="display:grid;gap:12px"><div class="row"><h2>錯誤主因統計</h2><span class="small muted">沒拿滿分 ${need} 筆・已註記 ${noted} 筆</span></div>
-      ${by.length ? `<div class="xe-bars">${by.map(([r, c]) => `<div class="xe-bar"><span>${esc(nm(r))}</span><span class="xe-tr"><i style="width:${Math.round((c / max) * 100)}%"></i></span><b>${c}</b></div>`).join('')}</div>` : '<div class="small soft">還沒有註記</div>'}
-      <div class="scroll-x"><table class="list" style="min-width:560px"><thead><tr><th>題目</th><th>沒拿滿分</th><th>已註記</th><th>最多的原因</th></tr></thead><tbody>
+    return `<div class="card pad" style="display:grid;gap:12px"><div class="row"><h2>${U('錯誤主因統計', 'Error causes')}</h2><span class="small muted">${U(`沒拿滿分 ${need} 筆・已註記 ${noted} 筆`, `Not full marks: ${need} · Noted: ${noted}`)}</span></div>
+      ${by.length ? `<div class="xe-bars">${by.map(([r, c]) => `<div class="xe-bar"><span>${esc(nm(r))}</span><span class="xe-tr"><i style="width:${Math.round((c / max) * 100)}%"></i></span><b>${c}</b></div>`).join('')}</div>` : `<div class="small soft">${U('還沒有註記', 'No notes yet')}</div>`}
+      <div class="scroll-x"><table class="list" style="min-width:560px"><thead><tr><th>${U('題目', 'Question')}</th><th>${U('沒拿滿分', 'Not full marks')}</th><th>${U('已註記', 'Noted')}</th><th>${U('最多的原因', 'Top cause')}</th></tr></thead><tbody>
         ${d.questions.map((q) => { const top = Object.entries(q.reasons || {}).sort((a, b) => b[1] - a[1])[0];
           return `<tr><td>${q.caseNo}-${q.no} <span class="chip">${QTYPE(q.type)}</span> <span class="small soft">${esc(String(q.q || '').slice(0, 40))}</span></td><td>${q.need || 0}</td><td>${q.noted || 0}</td><td>${top ? `${esc(nm(top[0]))}（${top[1]}）` : '<span class="soft">-</span>'}</td></tr>`; }).join('')}
       </tbody></table></div></div>`;
@@ -799,7 +799,7 @@
     const pickOf = (r, i, id) => ((r.answers[i] || {}).mc || {})[id];
     // 公布成績後一定都給分了：只留「未註記」（2026-12-22 Chris）
     const badge = (q) => {
-      const nl = noteOn ? nLeft(q) : 0, nb = nl ? ` <span class="cnt b" title="未註記 ${nl} 人">${nl}</span>` : '';
+      const nl = noteOn ? nLeft(q) : 0, nb = nl ? ` <span class="cnt b" title="${U(`未註記 ${nl} 人`, `${nl} not noted`)}">${nl}</span>` : '';
       return gBadge(q) + nb;
     };
     const gBadge = (q) => {
@@ -821,9 +821,9 @@
       const right = done.filter((r) => MC().mcOk(q.m, pickOf(r, q.i, q.m.id))).length;
       return `<div class="small soft" style="margin:4px 0 10px">${MC().mcMulti(q.m) ? '複選・' : ''}正解 <b>${mcTxt(q.m, q.m.answer, LET)}</b>　｜　答對 ${right} 人　｜　${q.m.options.map((_, oi) => `${LET[oi]} ${cnt[oi]} 人`).join('・')}・沒作答 ${none} 人</div>
         <div class="scroll-x"><table class="list" style="table-layout:fixed;min-width:${noteOn ? 900 : 480}px"><colgroup>${noteOn ? '<col style="width:27%"><col style="width:27%"><col style="width:200px"><col>' : '<col style="width:40%"><col>'}</colgroup>
-        <thead><tr><th>專員</th><th>選了</th>${noteOn ? '<th>錯誤主因</th><th>Remark</th>' : ''}</tr></thead><tbody>
+        <thead><tr><th>專員</th><th>選了</th>${noteOn ? `<th>${U('錯誤主因', 'Error cause')}</th><th>Remark</th>` : ''}</tr></thead><tbody>
         ${shown.map((r) => { const nh = noteOn && need(r, q) ? noteHtml(d, r.email, q.k, nCur(r.email, q.k), false) : null;
-          return `<tr><td>${esc(r.email)}</td><td>${pickTxt(q, pickOf(r, q.i, q.m.id))}</td>${noteOn ? (!nh ? `<td class="small soft">${MC().mcOk(q.m, pickOf(r, q.i, q.m.id)) ? '答對，不用註記' : ''}</td><td></td>` : typeof nh === 'string' ? `<td colspan="2">${nh}</td>` : `<td>${nh.sel}</td><td>${nh.inp}</td>`) : ''}</tr>`; }).join('') || '<tr><td colspan="4" class="soft">沒有符合的專員</td></tr>'}</tbody></table></div>`;
+          return `<tr><td>${esc(r.email)}</td><td>${pickTxt(q, pickOf(r, q.i, q.m.id))}</td>${noteOn ? (!nh ? `<td class="small soft">${MC().mcOk(q.m, pickOf(r, q.i, q.m.id)) ? U('答對，不用註記', 'Correct, no note needed') : ''}</td><td></td>` : typeof nh === 'string' ? `<td colspan="2">${nh}</td>` : `<td>${nh.sel}</td><td>${nh.inp}</td>`) : ''}</tr>`; }).join('') || `<tr><td colspan="4" class="soft">${U('沒有符合的專員', 'No matching agents')}</td></tr>`}</tbody></table></div>`;
     }
     function shortView(q) {
       const bound = q.m.bindTo && q.m.type !== 'sop' ? qOf(q.i, q.m.bindTo) : null;
@@ -837,7 +837,7 @@
           <td>${aiTip((r.ai || {})[q.k], q.m.points, canGrade) || '<span class="small soft">—</span>'}</td>
           <td style="white-space:nowrap" data-l="給分">${canGrade ? `<input class="sc" type="number" min="0" max="${q.m.points}" step="any" style="width:56px" data-e="${esc(r.email)}" data-k="${q.k}" value="${v === null || v === undefined ? '' : v}"> / ${q.m.points}`
             : (v !== null && v !== undefined ? `${v} / ${q.m.points}` : '<span class="soft">-</span>')}</td></tr>
-          ${nt ? `<tr class="xq-n"><td colspan="${bound ? 5 : 4}">${noteHtml(d, r.email, q.k, nCur(r.email, q.k), true)}</td></tr>` : ''}`; }).join('') || '<tr><td colspan="5" class="soft">沒有符合的專員</td></tr>'}</tbody></table></div>`;
+          ${nt ? `<tr class="xq-n"><td colspan="${bound ? 5 : 4}">${noteHtml(d, r.email, q.k, nCur(r.email, q.k), true)}</td></tr>` : ''}`; }).join('') || `<tr><td colspan="5" class="soft">${U('沒有符合的專員', 'No matching agents')}</td></tr>`}</tbody></table></div>`;
     }
     // SOP 題：一位專員一張卡（2026-11-21 改版：原本塞在表格一欄裡，比對被擠得很窄）
     function sopView(q) {
@@ -853,7 +853,7 @@
               ${g.routeOk ? tag('ok', '路線正確') : tag('bad', `第 ${(g.diverge || 0) + 1} 步開始不同`)}${acts}${g.changes ? tag('', `改過答案 ${g.changes} 次`) : ''}
               <span class="spacer"></span>${sc}</div>
             <details class="xsop-d" ${st.length === 1 ? 'open' : ''}><summary class="small">看比對</summary>${window.RRQP_CASES.sopReview(q.m.sop, ((r.answers[q.i] || {}).sop || {})[q.m.id], d.sops, (d.key || {}).finals)}</details>
-            ${need(r, q) ? noteHtml(d, r.email, q.k, nCur(r.email, q.k), true) : ''}</div>`; }).join('') || '<div class="soft small">沒有符合的專員</div>'}`;
+            ${need(r, q) ? noteHtml(d, r.email, q.k, nCur(r.email, q.k), true) : ''}</div>`; }).join('') || `<div class="soft small">${U('沒有符合的專員', 'No matching agents')}</div>`}`;
     }
     function render() {
       let cur = qs.find((q) => q.k === qTab[sid]) || qs.find((q) => q.m.type === 'short') || qs[0];
@@ -862,21 +862,22 @@
       const nf = noteOn ? nFilter[sid] || 'all' : 'all';
       shown = nf === 'all' ? done : done.filter((r) => need(r, cur) && (nf === 'need' || !(nCur(r.email, cur.k) || {}).r));
       const canN = noteOn && d.canNote, nDirty = () => Object.values(nd).some((m) => Object.keys(m).length);
-      const legend = rel ? (noteOn ? '<div class="dotlegend"><span><span class="cnt b"></span> 未註記</span></div>' : '')
-        : qs.some((q) => q.m.type === 'short') || noteOn ? `<div class="dotlegend">${qs.some((q) => q.m.type === 'short') ? '<span><span class="cnt g"></span> 待給分</span><span><span class="cnt o"></span> AI 低信心</span><span><span class="dotok">✓</span> 都給分了</span>' : ''}${noteOn ? '<span><span class="cnt b"></span> 未註記</span>' : ''}</div>` : '';
+      const nLg = `<span><span class="cnt b"></span> ${U('未註記', 'Not noted')}</span>`;
+      const legend = rel ? (noteOn ? `<div class="dotlegend">${nLg}</div>` : '')
+        : qs.some((q) => q.m.type === 'short') || noteOn ? `<div class="dotlegend">${qs.some((q) => q.m.type === 'short') ? '<span><span class="cnt g"></span> 待給分</span><span><span class="cnt o"></span> AI 低信心</span><span><span class="dotok">✓</span> 都給分了</span>' : ''}${noteOn ? nLg : ''}</div>` : '';
       box.innerHTML = `<div class="card pad">
         <div class="row"><h2>依題目${canGrade ? '批改' : '檢視'}</h2><span class="small muted">${done.length} 人交卷</span><span class="spacer"></span>
           ${canGrade ? `<button class="btn" id="xCmd" title="貼到 SeaTalk 的 @RRTP Assistant">複製批改指令</button>
             <span class="small">AI 信心度 ≥ <input id="xTh" type="number" min="0" max="1" step="0.05" value="0.85" style="width:64px"></span><button class="btn" id="xUseAll">全部採用</button>
-            <button class="btn brand" id="xSaveQ">${canN ? '儲存給分與註記' : '儲存給分'}</button>` : canN ? '<button class="btn brand" id="xSaveN">儲存註記</button>' : ''}</div>
+            <button class="btn brand" id="xSaveQ">${canN ? U('儲存給分與註記', 'Save scores and notes') : '儲存給分'}</button>` : canN ? `<button class="btn brand" id="xSaveN">${U('儲存註記', 'Save notes')}</button>` : ''}</div>
         ${canGrade ? '<div class="small soft" style="margin-top:4px">AI 分數只是建議：採用後會填進給分欄，按「儲存給分」才算數（切換題目不會不見）。「全部採用」套用到所有題目，已經有分數的不會被覆蓋。</div>' : ''}
-        ${noteOn ? `<div class="small soft" style="margin-top:4px">這個類別有開錯誤註記：沒拿滿分的人（部分給分也算）可以選錯誤主因、寫 Remark；公布成績後也能改，不影響分數，專員看不到。${canGrade ? '簡答和 SOP 題改了給分，按儲存後註記欄才會跟著出現或消失。' : ''}</div>` : ''}
+        ${noteOn ? `<div class="small soft" style="margin-top:4px">${U('這個類別有開錯誤註記：沒拿滿分的人（部分給分也算）可以選錯誤主因、寫 Remark；公布成績後也能改，不影響分數，專員看不到。', 'Error notes are on for this category: for anyone without full marks (partial credit included), choose an error cause and add a Remark. Notes can be changed after results are released, do not affect scores, and agents cannot see them.')}${canGrade ? U('簡答和 SOP 題改了給分，按儲存後註記欄才會跟著出現或消失。', ' For short-answer and SOP questions, the note fields update after you save a changed score.') : ''}</div>` : ''}
         ${legend}
         <div class="tabs xqtabs" role="tablist" style="margin-top:6px">${qs.map((q) => `<button class="tab ${q.k === cur.k ? 'on' : ''}" data-q="${q.k}" role="tab">${q.i + 1}-${q.qi + 1} ${QTYPE(q.m.type)}${badge(q)}</button>`).join('')}</div>
         <h3 style="margin-top:6px">案件 ${cur.i + 1}・第 ${cur.qi + 1} 題（${QTYPE(cur.m.type)}${d.session.mode === 'practice' ? '' : `，${cur.m.points} 分`}）<span class="small soft mono"> ${esc(cur.kc.caseId)}</span></h3>
         <div><b>${esc(cur.m.q)}</b></div>
-        ${noteOn ? `<div class="row" style="margin:8px 0 2px;gap:8px"><span class="seg xs-seg">${[['all', '全部'], ['need', cur.m.type === 'mc' ? '只看答錯' : '只看沒拿滿分'], ['left', '還沒註記']].map(([k, n]) => `<a href="javascript:void 0" class="${nf === k ? 'on' : ''}" data-nf="${k}">${n}</a>`).join('')}</span>
-          <span class="small soft">要註記 ${done.filter((r) => need(r, cur)).length} 人・已註記 ${done.filter((r) => need(r, cur)).length - nLeft(cur)} 人</span></div>` : ''}
+        ${noteOn ? `<div class="row" style="margin:8px 0 2px;gap:8px"><span class="seg xs-seg">${[['all', U('全部', 'All')], ['need', cur.m.type === 'mc' ? U('只看答錯', 'Wrong only') : U('只看沒拿滿分', 'Not full marks')], ['left', U('還沒註記', 'Not noted yet')]].map(([k, n]) => `<a href="javascript:void 0" class="${nf === k ? 'on' : ''}" data-nf="${k}">${n}</a>`).join('')}</span>
+          <span class="small soft">${U(`要註記 ${done.filter((r) => need(r, cur)).length} 人・已註記 ${done.filter((r) => need(r, cur)).length - nLeft(cur)} 人`, `To note: ${done.filter((r) => need(r, cur)).length} · Noted: ${done.filter((r) => need(r, cur)).length - nLeft(cur)}`)}</span></div>` : ''}
         ${cur.m.type === 'mc' ? mcView(cur) : cur.m.type === 'sop' ? sopView(cur) : shortView(cur)}</div>`;
       $$('[data-q]', box).forEach((b) => b.addEventListener('click', () => { qTab[sid] = b.dataset.q; render(); }));
       $$('input.sc', box).forEach((x) => x.addEventListener('input', () => { (draft[x.dataset.e] || (draft[x.dataset.e] = {}))[x.dataset.k] = x.value === '' ? null : Number(x.value); }));
@@ -886,7 +887,7 @@
       const svn = $('#xSaveN', box);
       if (svn) svn.onclick = async () => {
         svn.disabled = true;
-        try { const n = await saveNotes(d, nd); X.toast(n ? `已儲存 ${n} 位專員的註記` : '沒有要儲存的註記'); render(); }
+        try { const n = await saveNotes(d, nd); X.toast(n ? U(`已儲存 ${n} 位專員的註記`, `Notes saved for ${n} agent(s)`) : U('沒有要儲存的註記', 'No notes to save')); render(); }
         catch (e) { X.toast(e.message, 5000); svn.disabled = false; }
       };
       bindAiUse(box);
@@ -910,7 +911,7 @@
       if (sv) sv.onclick = async () => {
         const emails = Object.keys(draft);
         if (!emails.length && !nDirty()) { X.toast('沒有要儲存的給分'); return; }
-        if (!emails.length) { sv.disabled = true; try { const n = await saveNotes(d, nd); X.toast(`已儲存 ${n} 位專員的註記`); render(); } catch (e) { X.toast(e.message, 5000); sv.disabled = false; } return; }
+        if (!emails.length) { sv.disabled = true; try { const n = await saveNotes(d, nd); X.toast(U(`已儲存 ${n} 位專員的註記`, `Notes saved for ${n} agent(s)`)); render(); } catch (e) { X.toast(e.message, 5000); sv.disabled = false; } return; }
         const scores = {};
         emails.forEach((e) => { const r = done.find((x) => x.email === e); scores[e] = Object.assign({}, (r && r.scores) || {}, draft[e]); });
         sv.disabled = true;
