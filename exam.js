@@ -515,10 +515,10 @@
         q = `SOP 路徑：從 ${esc(si.start)} 開始`;
         ans = `標準路線 ${si.steps} 步${si.acts ? `・操作 ${si.acts} 個` : ''}`;
       } else if (m.type === 'mc') {
-        q = esc(m.q);
-        ans = `正解 ${MC().mcKey(m).map((x) => `${LET10[x]}. ${esc(m.options[x] || '')}`).join('、') || '（沒有設定）'}`;
+        q = esc(qTxt(d, i, m));
+        ans = `正解 ${MC().mcKey(m).map((x) => `${LET10[x]}. ${esc(optsOf(d, i, m)[x] || '')}`).join('、') || '（沒有設定）'}`;
       } else {
-        q = esc(m.q);
+        q = esc(qTxt(d, i, m));
         ans = m.standard ? `<div class="xc-std">${esc(m.standard)}</div>` : '標準答案：（沒有填）';
       }
       // 2026-11-24 Chris：案件編號、案件標題各一欄，同一案件的題目合併成一格；題號用「案件-題」（和依題目批改、成績與分析一致）
@@ -555,7 +555,27 @@
   const QTYPE = (t) => (t === 'mc' ? '選擇題' : t === 'sop' ? 'SOP 路徑' : '簡答');
   // 選擇題（2026-11-23）：單選或複選；LET 字母、選項文字
   const MC = () => window.RRQP_DB;
-  const mcTxt = (m, p, LET) => MC().mcKey({ answer: p }).map((x) => `${LET[x]}. ${esc(m.options[x] || '')}`).join('、');
+  const mcTxt = (m, p, LET, opts) => MC().mcKey({ answer: p }).map((x) => `${LET[x]}. ${esc((opts || m.options)[x] || '')}`).join('、');
+  // 切到 EN 時，題目和選項用試卷裡的英文：題目範本的 qEn、optionsEn 優先，再來是案件的英文對照（i18n.tx），都沒有就留中文（2026-12-22 Chris）
+  function enOf(d, i) {
+    d._en = d._en || {};
+    if (!d._en[i]) {
+      let b = {};
+      try { b = JSON.parse(((d.paper && d.paper.cases) || [])[i] && d.paper.cases[i].body || '{}'); } catch (e) { b = {}; }
+      d._en[i] = { tx: (b.i18n || {}).tx || {}, mods: Object.fromEntries((b.modules || []).map((x) => [x.id, x])) };
+    }
+    return d._en[i];
+  }
+  const qTxt = (d, i, m) => {
+    if (document.documentElement.lang !== 'en') return m.q || '';
+    const e = enOf(d, i), md = e.mods[m.id] || {};
+    return md.qEn || e.tx[m.q] || m.q || '';
+  };
+  const optsOf = (d, i, m) => {
+    if (document.documentElement.lang !== 'en') return m.options;
+    const e = enOf(d, i), md = e.mods[m.id] || {};
+    return (m.options || []).map((o, k) => (md.optionsEn || [])[k] || e.tx[o] || o);
+  };
   /** SOP 題給分欄的提示：自動判定的分數，或建議分數 */
   function sopPlaceholder(m, a) {
     const g = sopG(m, a);
@@ -623,11 +643,12 @@
             <div>${kc.mods.map((m, qi) => {
               if (m.type === 'mc') {
                 const pick = (a.mc || {})[m.id], ok = MC().mcOk(m, pick), multi = MC().mcMulti(m);
-                return `<div class="xq"><b>${qi + 1}. ${esc(m.q)}</b>${multi ? '（複選）' : ''}（${m.points} 分）<div>專員：<span class="${ok ? 'ok' : 'bad'}">${pick === undefined ? '沒作答' : mcTxt(m, pick, LET)}</span>
-                  ${ok ? '✓' : `／正解 ${mcTxt(m, m.answer, LET)}`}</div>${agNote(i, m)}</div>`;
+                const op = optsOf(d, i, m);
+                return `<div class="xq"><b>${qi + 1}. ${esc(qTxt(d, i, m))}</b>${multi ? '（複選）' : ''}（${m.points} 分）<div>專員：<span class="${ok ? 'ok' : 'bad'}">${pick === undefined ? U('沒作答', 'No answer') : mcTxt(m, pick, LET, op)}</span>
+                  ${ok ? '✓' : `／正解 ${mcTxt(m, m.answer, LET, op)}`}</div>${agNote(i, m)}</div>`;
               }
               const v = (r.scores || {})[i + ':' + m.id];
-              return `<div class="xq"><b>${qi + 1}. ${esc(m.q)}</b>（${m.points} 分）
+              return `<div class="xq"><b>${qi + 1}. ${esc(qTxt(d, i, m))}</b>（${m.points} 分）
                 ${m.type === 'sop' ? window.RRQP_CASES.sopReview(m.sop, (a.sop || {})[m.id], d.sops, (d.key || {}).finals)
                   : `<div style="white-space:pre-wrap;background:var(--chip);border-radius:8px;padding:8px;margin:6px 0">${esc((a.short || {})[m.id] || '（沒作答）')}</div>`}
                 ${m.type === 'sop' ? '' : `<div class="small soft">標準答案</div><div class="xstd">${esc(m.standard || '（沒有填）')}</div>`}
@@ -811,17 +832,17 @@
       return ` <span class="cnt g" title="待給分 ${left.length} 人">${left.length}</span>` + (low ? `<span class="cnt o" title="AI 低信心 ${low} 人">${low}</span>` : '');
     };
     function pickTxt(q, pick) {
-      if (pick === undefined || pick === null) return '<span class="soft">沒作答</span>';
+      if (pick === undefined || pick === null) return `<span class="soft">${U('沒作答', 'No answer')}</span>`;
       const ok = MC().mcOk(q.m, pick);
-      return `<span class="${ok ? 'okc' : 'errc'}">${mcTxt(q.m, pick, LET)}</span>`;
+      return `<span class="${ok ? 'okc' : 'errc'}">${mcTxt(q.m, pick, LET, optsOf(d, q.i, q.m))}</span>`;
     }
     function mcView(q) {
       const picked = (r) => MC().mcKey({ answer: pickOf(r, q.i, q.m.id) });
       const cnt = q.m.options.map((_, oi) => done.filter((r) => picked(r).includes(oi)).length), none = done.filter((r) => !picked(r).length).length;
       const right = done.filter((r) => MC().mcOk(q.m, pickOf(r, q.i, q.m.id))).length;
-      return `<div class="small soft" style="margin:4px 0 10px">${MC().mcMulti(q.m) ? '複選・' : ''}正解 <b>${mcTxt(q.m, q.m.answer, LET)}</b>　｜　答對 ${right} 人　｜　${q.m.options.map((_, oi) => `${LET[oi]} ${cnt[oi]} 人`).join('・')}・沒作答 ${none} 人</div>
+      return `<div class="small soft" style="margin:4px 0 10px">${MC().mcMulti(q.m) ? '複選・' : ''}正解 <b>${mcTxt(q.m, q.m.answer, LET, optsOf(d, q.i, q.m))}</b>　｜　答對 ${right} 人　｜　${q.m.options.map((_, oi) => `${LET[oi]} ${cnt[oi]} 人`).join('・')}・沒作答 ${none} 人</div>
         <div class="scroll-x"><table class="list" style="table-layout:fixed;min-width:${noteOn ? 900 : 480}px"><colgroup>${noteOn ? '<col style="width:27%"><col style="width:27%"><col style="width:200px"><col>' : '<col style="width:40%"><col>'}</colgroup>
-        <thead><tr><th>專員</th><th>選了</th>${noteOn ? `<th>${U('錯誤主因', 'Error cause')}</th><th>Remark</th>` : ''}</tr></thead><tbody>
+        <thead><tr><th>專員</th><th>${U('選了', 'Picked')}</th>${noteOn ? `<th>${U('錯誤主因', 'Error cause')}</th><th>Remark</th>` : ''}</tr></thead><tbody>
         ${shown.map((r) => { const nh = noteOn && need(r, q) ? noteHtml(d, r.email, q.k, nCur(r.email, q.k), false) : null;
           return `<tr><td>${esc(r.email)}</td><td>${pickTxt(q, pickOf(r, q.i, q.m.id))}</td>${noteOn ? (!nh ? `<td class="small soft">${MC().mcOk(q.m, pickOf(r, q.i, q.m.id)) ? U('答對，不用註記', 'Correct, no note needed') : ''}</td><td></td>` : typeof nh === 'string' ? `<td colspan="2">${nh}</td>` : `<td>${nh.sel}</td><td>${nh.inp}</td>`) : ''}</tr>`; }).join('') || `<tr><td colspan="4" class="soft">${U('沒有符合的專員', 'No matching agents')}</td></tr>`}</tbody></table></div>`;
     }
@@ -875,7 +896,7 @@
         ${legend}
         <div class="tabs xqtabs" role="tablist" style="margin-top:6px">${qs.map((q) => `<button class="tab ${q.k === cur.k ? 'on' : ''}" data-q="${q.k}" role="tab">${q.i + 1}-${q.qi + 1} ${QTYPE(q.m.type)}${badge(q)}</button>`).join('')}</div>
         <h3 style="margin-top:6px">案件 ${cur.i + 1}・第 ${cur.qi + 1} 題（${QTYPE(cur.m.type)}${d.session.mode === 'practice' ? '' : `，${cur.m.points} 分`}）<span class="small soft mono"> ${esc(cur.kc.caseId)}</span></h3>
-        <div><b>${esc(cur.m.q)}</b></div>
+        <div><b>${esc(qTxt(d, cur.i, cur.m))}</b></div>
         ${noteOn ? `<div class="row" style="margin:8px 0 2px;gap:8px"><span class="seg xs-seg">${[['all', U('全部', 'All')], ['need', cur.m.type === 'mc' ? U('只看答錯', 'Wrong only') : U('只看沒拿滿分', 'Not full marks')], ['left', U('還沒註記', 'Not noted yet')]].map(([k, n]) => `<a href="javascript:void 0" class="${nf === k ? 'on' : ''}" data-nf="${k}">${n}</a>`).join('')}</span>
           <span class="small soft">${U(`要註記 ${done.filter((r) => need(r, cur)).length} 人・已註記 ${done.filter((r) => need(r, cur)).length - nLeft(cur)} 人`, `To note: ${done.filter((r) => need(r, cur)).length} · Noted: ${done.filter((r) => need(r, cur)).length - nLeft(cur)}`)}</span></div>` : ''}
         ${cur.m.type === 'mc' ? mcView(cur) : cur.m.type === 'sop' ? sopView(cur) : shortView(cur)}</div>`;
