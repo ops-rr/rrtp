@@ -2262,7 +2262,7 @@
         <h2>每一場</h2><div class="scroll-x"><table class="list"><thead><tr><th>開放時間</th><th>測驗</th><th>應考</th><th>交卷</th><th>缺考</th><th>免考</th><th>到考率</th><th>平均</th>${QS.map((q, k) => `<th title="${esc(q)}">Q${k + 1}</th>`).join('')}</tr></thead><tbody>
           ${ss.slice().reverse().map((s) => `<tr class="click" data-xr="${esc(s.sessionId)}"><td class="small">${esc(fmtDT(s.startAt))}</td><td><b>${esc(s.sessionId)}</b> ${esc(s.title)}<div class="small soft">${esc(E.modeTxt(s))}</div></td>
             <td>${due(s)}</td><td>${s.submitted}</td><td>${s.missed ? `<b style="color:var(--err)">${s.missed}</b>` : 0}</td><td>${s.excused || 0}</td><td>${rateOf(s) === null ? '-' : rateOf(s) + '%'}</td><td><b>${sesVal(s) === null ? '-' : sesVal(s)}</b></td>
-            ${QS.map((_, k) => `<td>${!qOk(s) ? `<span class="small soft" title="這場有 ${(s.qrates || []).length} 題，設定是 ${QS.length} 題">題數不符</span>` : qPct(s.qrates[k]) === null ? '-' : qPct(s.qrates[k]) + '%'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}</div>`;
+            ${QS.map((_, k) => `<td>${!qOk(s) ? `<span class="small soft" title="${s.qmix ? '每個案件的題數不一樣' : `每個案件 ${s.qn || 0} 題`}，設定是每個案件 ${QS.length} 題">題數不符</span>` : qPct(s.qrates[k]) === null ? '-' : qPct(s.qrates[k]) + '%'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}</div>`;
       $$('[data-tc]', box).forEach((b) => b.addEventListener('click', () => { F.cat = b.dataset.tc; draw(); }));
       $('#tkG').onchange = (e) => { F.grp = e.target.value; draw(); };
       $('#tkF').onchange = (e) => { F.from = e.target.value; draw(); };

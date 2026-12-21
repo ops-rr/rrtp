@@ -121,7 +121,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-18a';
+const VERSION = 'V2-2026-12-21a';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -3150,7 +3150,7 @@ function xSummaryFp(s) {
   const str = JSON.stringify([(s.assignees || []).join(','), +s.endAt || 0, !!s.ended, !!s.released, s.minutes, (s.retakeLog || []).length, s.absence || {}]);
   let h = 5381;
   for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
-  return 'v2:' + String(h >>> 0) + ':' + str.length;     // v2（2026-12-14c）：摘要多了每題正確率，舊摘要重算一次
+  return 'v3:' + String(h >>> 0) + ':' + str.length;     // v2（2026-12-14c）：摘要多了每題正確率；v3（2026-12-21）：改依每個案件裡的題號，舊摘要重算一次
 }
 const xSummaryOk = (s, t) => (s.mode === 'practice' ? sessionState(s, t) === 'closed' : !!s.released);
 function xSessionOut(id, s, t) {
@@ -3963,6 +3963,8 @@ function xFlags(track, i, ans, keyCase) {
 async function xResultsOf(sid, s) {
   const [atts, key, grades, line] = await Promise.all([S.list(`v3sessions/${sid}/attempts`), S.get(`v3sessions/${sid}/paper/key`), S.list(`v3sessions/${sid}/grades`), coachLine()]);
   const t = now(), practice = s.mode === 'practice', kc = (key && key.cases) || [];
+  // 每個案件的題數都一樣才有 Q1、Q2…（2026-12-21）
+  const qn = kc.length && kc.every((c) => (c.mods || []).length === kc[0].mods.length) ? kc[0].mods.length : 0;
   const det = {};
   const rows = (s.assignees || []).map((email) => {
     const a = atts.find((x) => x.id === email), st = attemptOut(s, a, t);
@@ -3979,12 +3981,17 @@ async function xResultsOf(sid, s) {
       else if (got < m.points - 1e-9) wrong.push({ label: `案件${i + 1} 第${qi + 1}題`, partial: got > 0 });
     }));
     const lv = track.lv || [], pct = r.total ? r2((r.score / r.total) * 100) : null;
-    // 每題得分比例（2026-12-14c，依整份考卷的題目順序；長期追蹤的 Q1、Q2 用）：考試＝得分÷配分（待給分＝null）；練習＝答對 1、答錯 0、還沒判定 null
-    const qv = kc.flatMap((c, i) => c.mods.map((m) => {
+    // 每題得分比例（長期追蹤的 Q1、Q2 用）：考試＝得分÷配分（待給分＝null）；練習＝答對 1、答錯 0、還沒判定 null
+    //   2026-12-21：依「每個案件裡的題號」對應（Q1＝每個案件的第 1 題），同一題號跨案件取平均；每個案件題數不一樣就不算（qv＝[]）
+    const one = (m, i) => {
       if (practice) { const ok = qRight(m, (a.answers || {})[i], undefined); return ok === true ? 1 : ok === false ? 0 : null; }
       const got = r.detail[i + ':' + m.id];
-      return got === null || got === undefined || !m.points ? null : r2(got / m.points);
-    }));
+      return got === null || got === undefined || !m.points ? null : got / m.points;
+    };
+    const qv = Array.from({ length: qn }, (_, k) => {
+      const v = kc.map((c, i) => one(c.mods[k], i)).filter((n) => n !== null);
+      return v.length ? r2(v.reduce((n, x) => n + x, 0) / v.length) : null;
+    });
     return { email, status: 'submitted', qv, score: practice ? null : r.score, total: practice ? null : r.total, pct: practice ? null : pct, pending: practice ? 0 : r.pending,
       raw: practice ? null : r.raw, rawTotal: practice ? null : r.rawTotal,
       coaching: !practice && pct !== null && pct < line, mcRate: rt.n ? r2(rt.ok / rt.n) : null, rightWait: rt.wait, wrong,
@@ -4009,8 +4016,9 @@ async function xResultsOf(sid, s) {
       avg: pcts.length ? r2(pcts.reduce((n, v) => n + v, 0) / pcts.length) : null, median: mid === null ? null : r2(mid),
       max: pcts.length ? pcts[pcts.length - 1] : null, min: pcts.length ? pcts[0] : null, flagged: done.filter((x) => x.flags.length).length,
       mcRate: rates.length ? r2(rates.reduce((n, v) => n + v, 0) / rates.length) : null,
-      // 每題正確率（2026-12-14c，依題目順序）：交卷的人該題得分比例的平均
-      qrates: questions.map((q, k) => { const v = done.map((x) => x.qv[k]).filter((n) => n !== null && n !== undefined); return v.length ? r2(v.reduce((n, x) => n + x, 0) / v.length) : null; }) } };
+      // 每題正確率（2026-12-21 依每個案件裡的題號）：交卷的人該題號得分比例的平均；qn＝每個案件的題數（不一樣＝0）
+      qn, qmix: kc.length > 0 && !qn,
+      qrates: Array.from({ length: qn }, (_, k) => { const v = done.map((x) => x.qv[k]).filter((n) => n !== null && n !== undefined); return v.length ? r2(v.reduce((n, x) => n + x, 0) / v.length) : null; }) } };
 }
 
 // ───────── RRACT 串接：長期追蹤的建議立案（2026-12-18 Chris）─────────
