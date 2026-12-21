@@ -121,7 +121,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-21b';
+const VERSION = 'V2-2026-12-22a';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -166,7 +166,7 @@ async function whoAmI() {
   const email = currentEmail;
   if (!email) fail('Not signed in');
   let role = 'agent', isAdmin = false;
-  try { const r = await S.get('roles/' + email); if (r && ['tw', 'bpo', 'admin', 'tl', 'qa'].includes(r.role)) role = r.role; } catch (_) { /* 專員讀不到別人的，讀自己的沒有時也是 agent */ }
+  try { const r = await S.get('roles/' + email); if (r && ['tw', 'bpo', 'admin', 'tl', 'qa', 'bpotag'].includes(r.role)) role = r.role; } catch (_) { /* 專員讀不到別人的，讀自己的沒有時也是 agent */ }
   if (email === String(CFG.OWNER || '').toLowerCase()) role = 'admin';
   // 管理員 = TW 講師的全部權限 + 刪除（題庫題目、草稿、測驗、範例）與管理員名單；畫面上 role 仍是 'tw'
   if (role === 'admin') { isAdmin = true; role = 'tw'; }
@@ -180,7 +180,8 @@ async function whoAmI() {
   // TL（2026-11-25）：只能看歷史成績（含作答明細、匯出），不能改任何東西；isReader＝講師或 TL
   const isTL = role === 'tl';
   // QA（2026-12-02）：只能用權限設定勾給它的頁面（目前只有 SOP 路徑圖）
-  ME = { email, role, isAdmin, isTeacher, isTL, isQA: role === 'qa', isReader: isTeacher || isTL, can, version: VERSION };
+  // BPO 標註（2026-12-22 Chris）：只看得到組別有 BPO、已公布成績的 DMS 考題測驗，只能標缺考原因與錯誤註記；不算講師、也不算 isReader
+  ME = { email, role, isAdmin, isTeacher, isTL, isQA: role === 'qa', isTagger: role === 'bpotag', isReader: isTeacher || isTL, can, version: VERSION };
   return ME;
 }
 async function lessonDoc() { if (!(await S.get('sopLessons/main'))) await S.set('sopLessons/main', { handouts: {}, lessons: {}, updatedAt: now() }); }
@@ -256,11 +257,16 @@ const GROUPS_DEFAULT = [{ id: 'c2c', name: 'C2C' }, { id: 'newbie', name: '新�
 const QUIZ_CATS_DEFAULT = [{ id: 'newbie', name: '新人訓練' }, { id: 'morning', name: '晨練', qs: ['真實退貨原因判斷', '協議判斷'] }, { id: 'monthly', name: '月考' }, { id: 'makeup', name: '補考' }, { id: 'bpo', name: 'BPO 考核' }];
 // 缺考原因：quit＝離職（標了會問要不要從常用名單移除）、other＝其他（要填備註）
 const ABS_DEFAULT = [{ id: 'leave', name: '請假', en: 'Leave' }, { id: 'off', name: '排休', en: 'Day off' }, { id: 'quit', name: '離職', en: 'Resigned' }, { id: 'other', name: '其他', en: 'Other' }];
-const LISTS = { quizCats: { path: 'settings/quizCats', def: QUIZ_CATS_DEFAULT, label: '測驗類別' }, absReasons: { path: 'settings/absReasons', def: ABS_DEFAULT, label: '缺考原因' } };
+// 錯誤主因（2026-12-22 Chris，settings/errReasons）：閱卷時講師註記沒拿滿分的原因；全系統一份，管理員在「管理 → 組別」維護。other＝其他（Remark 必填）
+const ERR_DEFAULT = [{ id: 'miss', name: '漏看案件資訊', en: 'Missed case info' }, { id: 'chat', name: '聊聊內容理解錯誤', en: 'Misread the chat' }, { id: 'rule', name: 'SOP 規則不熟', en: 'Unfamiliar with SOP' },
+  { id: 'logic', name: '判斷邏輯錯誤', en: 'Wrong judgment' }, { id: 'q', name: '題目理解錯誤', en: 'Misread the question' }, { id: 'care', name: '粗心誤選', en: 'Careless pick' }, { id: 'other', name: '其他', en: 'Other' }];
+const LISTS = { quizCats: { path: 'settings/quizCats', def: QUIZ_CATS_DEFAULT, label: '測驗類別' }, absReasons: { path: 'settings/absReasons', def: ABS_DEFAULT, label: '缺考原因' },
+  errReasons: { path: 'settings/errReasons', def: ERR_DEFAULT, label: '錯誤主因' } };
 async function loadList(k) {
   const d = await S.get(LISTS[k].path).catch(() => null);
   // qs：固定題目名稱（2026-12-14c，只有測驗類別用；例如晨練＝Q1 真實退貨原因判斷、Q2 協議判斷）
-  return ((d && d.items) || LISTS[k].def).map((x) => ({ id: x.id, name: x.name, en: x.en || '', active: x.active !== false, qs: Array.isArray(x.qs) ? x.qs : [] }));
+  // note：測驗類別有沒有開「錯誤註記」（2026-12-22）
+  return ((d && d.items) || LISTS[k].def).map((x) => ({ id: x.id, name: x.name, en: x.en || '', active: x.active !== false, qs: Array.isArray(x.qs) ? x.qs : [], note: x.note === true }));
 }
 async function loadGroups() {
   const d = await S.get('settings/groups').catch(() => null);
@@ -1293,7 +1299,7 @@ const ACTIONS = {
     const email = String(b.email || '').trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail('Email 格式不正確 / Invalid email');
     if (!isCompanyEmail(email)) fail(COMPANY_ONLY + '：' + email);
-    if (!['tw', 'bpo', 'admin', 'tl', 'qa'].includes(b.role)) fail('身分只能是 admin、tw、bpo、tl 或 qa / Role must be admin, tw, bpo, tl or qa');
+    if (!['tw', 'bpo', 'admin', 'tl', 'qa', 'bpotag'].includes(b.role)) fail('身分只能是 admin、tw、bpo、bpotag、tl 或 qa / Role must be admin, tw, bpo, bpotag, tl or qa');
     const cur = await S.get('roles/' + email).catch(() => null);
     if (!m.isAdmin && (b.role === 'admin' || (cur && cur.role === 'admin'))) fail('只有管理員可以設定管理員 / Only admins can manage admins');
     await S.set('roles/' + email, { role: b.role, addedBy: m.email, addedAt: now() });
@@ -1347,8 +1353,9 @@ const ACTIONS = {
       seen.add(id);
       const qs = b.key === 'quizCats' ? (Array.isArray(x.qs) ? x.qs : []).map((q) => String(q || '').trim().slice(0, 30)).filter(Boolean).slice(0, 10) : [];
       // 英文名稱（2026-12-15，選填；目前缺考原因用，介面切成英文時顯示，沒填就顯示中文）
-      const en = b.key === 'absReasons' ? String(x.en || '').trim().slice(0, 40) : '';
-      return Object.assign({ id, name, active: x.active !== false }, en ? { en } : {}, qs.length ? { qs } : {});
+      const en = b.key === 'absReasons' || b.key === 'errReasons' ? String(x.en || '').trim().slice(0, 40) : '';
+      const note = b.key === 'quizCats' && x.note === true;   // 錯誤註記（2026-12-22）
+      return Object.assign({ id, name, active: x.active !== false }, en ? { en } : {}, qs.length ? { qs } : {}, note ? { note } : {});
     });
     if (!items.some((x) => x.active)) fail(`至少要有一個啟用中的${L.label} / Keep at least one active item`);
     await S.set(L.path, { items, updatedAt: now(), updatedBy: m.email });
@@ -3145,12 +3152,22 @@ async function xMetaCheck(cat, groups) {
 }
 // 缺考標註（2026-12-14）：{ email: { r: 原因代碼, note, by, at } }；交卷的人不顯示標註
 const absOf = (s, email) => ((s.absence || {})[email]) || null;
+// 錯誤註記（2026-12-22 Chris）：類別勾了「錯誤註記」的測驗，沒拿滿分的題目可以註記錯誤主因＋Remark（專員看不到）
+//   存在 grades/{email}.notes＝{ '案件序:題': { r: 原因代碼, t: Remark } }，清掉＝null；給分改成滿分時那題的註記不顯示、不計
+// BPO 標註（2026-12-22）：roles 的 bpotag；只看得到組別有 BPO（組別代碼 bpo）、已公布成績的測驗，只能標缺考與錯誤註記
+const TAG_GROUP = 'bpo';
+const tagOk = (s) => !!(s && s.released && (s.groups || []).includes(TAG_GROUP));
+async function needSessionReader(s) { const m = await whoAmI(); if (m.isReader || (m.isTagger && tagOk(s))) return m; fail('沒有權限看這場測驗 / No access to this quiz'); }
+async function needSessionNoter(s) { const m = await whoAmI(); if (m.isTeacher || (m.isTagger && tagOk(s))) return m; fail('沒有權限標註這場測驗 / No permission to mark this quiz'); }
+const notesOf = (g) => { const n = (g && g.notes) || {}, o = {}; Object.keys(n).forEach((k) => { if (n[k] && n[k].r) o[k] = { r: String(n[k].r), t: String(n[k].t || '') }; }); return o; };
+// 這題可以註記：考試＝有分數且沒拿滿分（部分給分也算）；練習（配分 0）＝選擇題答錯
+const noteable = (m, got, a) => (m.points > 0 ? got !== null && got !== undefined && got < m.points - 1e-9 : m.type === 'mc' && !mcOk(m, ((a || {}).mc || {})[m.id]));
 // 結果摘要（2026-12-14）：考試公布成績後、練習結束後才存；這些欄位變了摘要就重算（缺考標註、加人、延長、退回重考…）
 function xSummaryFp(s) {
-  const str = JSON.stringify([(s.assignees || []).join(','), +s.endAt || 0, !!s.ended, !!s.released, s.minutes, (s.retakeLog || []).length, s.absence || {}]);
+  const str = JSON.stringify([(s.assignees || []).join(','), +s.endAt || 0, !!s.ended, !!s.released, s.minutes, (s.retakeLog || []).length, s.absence || {}, +s.notesAt || 0]);
   let h = 5381;
   for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
-  return 'v3:' + String(h >>> 0) + ':' + str.length;     // v2（2026-12-14c）：摘要多了每題正確率；v3（2026-12-21）：改依每個案件裡的題號，舊摘要重算一次
+  return 'v4:' + String(h >>> 0) + ':' + str.length;     // v2（2026-12-14c）：摘要多了每題正確率；v3（2026-12-21）：改依每個案件裡的題號；v4（2026-12-22）：多了錯誤註記（notesAt 變了就重算）
 }
 const xSummaryOk = (s, t) => (s.mode === 'practice' ? sessionState(s, t) === 'closed' : !!s.released);
 function xSessionOut(id, s, t) {
@@ -3587,11 +3604,19 @@ const EXAM = {
     return { sessions: ids.map((id, i) => Object.assign(xSessionOut(id, items[id], t), { assigned: items[id].assigned || 0, started: atts[i].length, submitted: atts[i].filter((a) => a.submittedAt).length })) };
   },
 
+  /** BPO 標註的測驗管理（2026-12-22）：只列組別有 BPO、已公布成績的測驗（讀 meta/v3SessionIndex 一次） */
+  x_tagList: async () => {
+    const m = await whoAmI();
+    if (!m.isTagger && !m.isTeacher) fail('No access / 沒有權限');
+    const items = ((await S.get('meta/v3SessionIndex')) || {}).items || {}, t = now();
+    return { sessions: Object.keys(items).filter((id) => tagOk(items[id])).sort().reverse().map((id) => Object.assign(xSessionOut(id, items[id], t), { assigned: items[id].assigned || 0 })) };
+  },
   /** 發佈、測驗管理、單場用的清單（2026-12-14）：測驗類別、缺考原因、組別、常用名單（4 次讀取） */
   x_meta: async () => {
-    await needReader();
-    const [cats, reasons, groups, ro] = await Promise.all([loadList('quizCats'), loadList('absReasons'), loadGroups(), S.get('meta/rosters').catch(() => null)]);
-    return { cats, reasons, groups, rosters: (ro && ro.items) || [] };
+    const m = await whoAmI();
+    if (!m.isReader && !m.isTagger) fail('Teacher or TL access only / 僅限講師或 TL');
+    const [cats, reasons, groups, ro, errReasons] = await Promise.all([loadList('quizCats'), loadList('absReasons'), loadGroups(), m.isTeacher ? S.get('meta/rosters').catch(() => null) : null, loadList('errReasons')]);
+    return { cats, reasons, groups, rosters: (ro && ro.items) || [], errReasons };
   },
   /** 改類別、組別（2026-12-14）：發佈後也能改，不影響考卷。sessionIds 可以多個（依名稱批次補類別）；groups 沒給就不動 */
   x_setMeta: async (b) => {
@@ -3612,8 +3637,8 @@ const EXAM = {
    * reason 空白＝取消標註；other（其他）要填備註。專員之後被退回重考並交卷，標註就不顯示（交卷的人不看標註）
    */
   x_setAbsence: async (b) => {
-    const m = await needTeacher();
     const [sid, s] = await xSessionDoc(b.sessionId), t = now();
+    const m = await needSessionNoter(s);     // BPO 標註也可以（2026-12-22）
     const email = String(b.email || '').trim().toLowerCase(), r = String(b.reason || '');
     if (!(s.assignees || []).includes(email)) fail('這位專員不在名單裡 / Not assigned');
     if (sessionState(s, t) === 'open' || sessionState(s, t) === 'scheduled') fail('測驗結束後才能標註缺考原因 / Mark absences after the quiz ends');
@@ -3671,13 +3696,14 @@ const EXAM = {
 
   /** 講師看單場：名單、作答（含足跡）、解答、專員版案件（算照片影片總數用）、給分 */
   x_get: async (b) => {
-    await needReader();
+    await whoAmI();
     const [sid, s] = await xSessionDoc(b.sessionId), t = now();
+    await needSessionReader(s);              // BPO 標註：組別有 BPO、已公布成績的才看得到（2026-12-22）
     const [atts, key, pub, grades, sops] = await Promise.all([S.list(`v3sessions/${sid}/attempts`), S.get(`v3sessions/${sid}/paper/key`), S.get(`v3sessions/${sid}/paper/public`), S.list(`v3sessions/${sid}/grades`),
       xSessionSops(sid, s).catch(() => ({}))]);   // SOP 用瀏覽器存的（2026-12-14d）
     const roster = (s.assignees || []).map((email) => {
       const a = atts.find((x) => x.id === email), g = grades.find((x) => x.id === email);
-      return Object.assign({ email, retakes: retakesOf(s, email), absence: absOf(s, email) }, attemptOut(s, a, t), { extraMin: (a && Number(a.extraMin)) || 0, answers: (a && a.answers) || {}, track: xTrackOut(a && a.track), scores: (g && g.scores) || {}, ai: (g && g.ai) || {},
+      return Object.assign({ email, retakes: retakesOf(s, email), absence: absOf(s, email) }, attemptOut(s, a, t), { extraMin: (a && Number(a.extraMin)) || 0, answers: (a && a.answers) || {}, track: xTrackOut(a && a.track), scores: (g && g.scores) || {}, ai: (g && g.ai) || {}, notes: notesOf(g),
         result: a && a.submittedAt ? xScore(key || {}, a, g) : null });
     });
     return { serverNow: t, session: Object.assign(xSessionOut(sid, s, t), { assignees: s.assignees || [], caseIds: s.caseIds || [] }), roster, key: key || { cases: [] }, paper: pub || { cases: [] }, sops };
@@ -3971,6 +3997,7 @@ async function xResultsOf(sid, s) {
     if (st.status !== 'submitted') return { email, absence: sessionState(s, t) === 'open' ? null : absOf(s, email), status: st.status === 'not_started' && sessionState(s, t) !== 'open' ? 'expired' : st.status, score: null, total: null, pct: null, mcRate: null, wrong: [], flags: [], secs: 0, leaves: 0, leaveSecs: 0, extraMin: (a && Number(a.extraMin)) || 0 };
     const r = xScore(key || {}, a, grades.find((x) => x.id === email)), track = xTrackOut(a.track) || {};
     det[email] = r.detail;
+    const nts = notesOf(grades.find((x) => x.id === email));      // 錯誤註記（2026-12-22）
     const wrong = [];
     const rt = xRight(key || {}, a, grades.find((x) => x.id === email));
     kc.forEach((c, i) => c.mods.forEach((m, qi) => {
@@ -3995,6 +4022,9 @@ async function xResultsOf(sid, s) {
     return { email, status: 'submitted', qv, score: practice ? null : r.score, total: practice ? null : r.total, pct: practice ? null : pct, pending: practice ? 0 : r.pending,
       raw: practice ? null : r.raw, rawTotal: practice ? null : r.rawTotal,
       coaching: !practice && pct !== null && pct < line, mcRate: rt.n ? r2(rt.ok / rt.n) : null, rightWait: rt.wait, wrong,
+      // 錯誤註記（2026-12-22）：[{ k: '案件序:題', label, r, t }]，只留現在還沒拿滿分的題目
+      notes: kc.flatMap((c, i) => c.mods.map((m, qi) => ({ m, i, qi, k: i + ':' + m.id }))).filter((x) => nts[x.k] && noteable(x.m, r.detail[x.k], (a.answers || {})[x.i]))
+        .map((x) => ({ k: x.k, label: `案件${x.i + 1} 第${x.qi + 1}題`, r: nts[x.k].r, t: nts[x.k].t.slice(0, 200) })),
       flags: kc.flatMap((c, i) => xFlags(track, i, (a.answers || {})[i] || {}, c).map((f) => `案件${i + 1}：${f}`)),
       secs: Object.values(track.c || {}).reduce((n, c) => n + (c.t || 0), 0), leaves: lv.length, leaveSecs: lv.reduce((n, x) => n + x[1], 0),
       startedAt: st.startedAt, submittedAt: st.submittedAt, autoSubmitted: st.autoSubmitted, extraMin: Number(a.extraMin) || 0 };
@@ -4002,8 +4032,12 @@ async function xResultsOf(sid, s) {
   const done = rows.filter((x) => x.status === 'submitted');
   const questions = kc.flatMap((c, i) => c.mods.map((m, qi) => {
     const got = done.map((x) => det[x.email][i + ':' + m.id]).filter((v) => v !== null && v !== undefined);
-    return { key: i + ':' + m.id, caseNo: i + 1, caseId: c.caseId, no: qi + 1, type: m.type, q: m.q, points: m.points,
-      rate: got.length && m.points ? r2(got.reduce((n, v) => n + v / m.points, 0) / got.length) : null, graded: got.length };
+    // 錯誤註記（2026-12-22）：need＝沒拿滿分的人數、noted＝已註記、reasons＝{ 原因: 人數 }
+    const k = i + ':' + m.id, need = done.filter((x) => noteable(m, det[x.email][k], ((atts.find((y) => y.id === x.email) || {}).answers || {})[i])).length, reasons = {};
+    done.forEach((x) => x.notes.filter((n) => n.k === k).forEach((n) => { reasons[n.r] = (reasons[n.r] || 0) + 1; }));
+    return { key: k, caseNo: i + 1, caseId: c.caseId, no: qi + 1, type: m.type, q: m.q, points: m.points,
+      rate: got.length && m.points ? r2(got.reduce((n, v) => n + v / m.points, 0) / got.length) : null, graded: got.length,
+      need, noted: Object.values(reasons).reduce((n, v) => n + v, 0), reasons };
   }));
   const pcts = done.map((x) => x.pct).filter((v) => v !== null).sort((a, b) => a - b);
   const mid = pcts.length ? (pcts.length % 2 ? pcts[(pcts.length - 1) / 2] : (pcts[pcts.length / 2 - 1] + pcts[pcts.length / 2]) / 2) : null;
@@ -4474,17 +4508,53 @@ const EXAM_RESULTS = {
       return r;
     }));
     const ok = list.filter(Boolean);
-    return { coachLine: await coachLine(), cats: await loadList('quizCats'), reasons: await loadList('absReasons'), groups: await loadGroups(),
+    return { coachLine: await coachLine(), cats: await loadList('quizCats'), reasons: await loadList('absReasons'), errReasons: await loadList('errReasons'), groups: await loadGroups(),
       sessions: ok.map((r) => Object.assign({}, r.session, r.stats)).reverse(),
       rows: ok.flatMap((r) => r.rows.map((x) => Object.assign({ sessionId: r.session.sessionId, title: r.session.title, mode: r.session.mode, startAt: r.session.startAt }, x))) };
   },
-  x_results: async (b) => { await needReader(); const [sid, s] = await xSessionDoc(b.sessionId); return Object.assign(await xResultsOf(sid, s), { reasons: await loadList('absReasons') }); },
+  x_results: async (b) => {
+    await whoAmI();
+    const [sid, s] = await xSessionDoc(b.sessionId);
+    await needSessionReader(s);              // BPO 標註：組別有 BPO、已公布成績的才看得到（2026-12-22）
+    const [cats, errReasons] = await Promise.all([loadList('quizCats'), loadList('errReasons')]);
+    return Object.assign(await xResultsOf(sid, s), { reasons: await loadList('absReasons'), errReasons, noteOn: !!(cats.find((c) => c.id === s.cat) || {}).note });
+  },
   x_agentHistory: async (b) => {
     await needReader();
     const email = String(b.email || '').trim().toLowerCase();
     const rows = await S.query('v3sessions', 'assignees', 'array-contains', email);
     const items = await Promise.all(rows.map(async (s) => { const r = await xResultsOf(s.id, s); return { session: r.session, row: r.rows.find((x) => x.email === email) }; }));
     return { email, coachLine: await coachLine(), items: items.sort((x, y) => x.session.startAt - y.session.startAt) };
+  },
+  /**
+   * 錯誤註記（2026-12-22 Chris）：一次存多位專員 { email: { '案件序:題': { r: 原因, t: Remark } 或 null（清掉） } }
+   *   講師、BPO 標註（組別有 BPO、已公布成績）可以存；公布後也能改，不影響分數。類別要勾「錯誤註記」
+   *   測驗的 notesAt 一起更新，結果摘要（長期追蹤）才會重算
+   */
+  x_noteMany: async (b) => {
+    const [sid, s] = await xSessionDoc(b.sessionId), t = now();
+    const m = await needSessionNoter(s);
+    const [cats, reasons] = await Promise.all([loadList('quizCats'), loadList('errReasons')]);
+    if (!(cats.find((c) => c.id === s.cat) || {}).note) fail('這個測驗類別沒有開啟錯誤註記 / Error notes are off for this category');
+    const ops = [];
+    Object.entries(b.notes || {}).forEach(([email, nn]) => {
+      const e = String(email).toLowerCase();
+      if (!(s.assignees || []).includes(e)) fail('這位專員不在名單裡 / Not assigned: ' + e);
+      const notes = {};
+      Object.entries(nn || {}).forEach(([k, v]) => {
+        if (!/^\d+:[\w-]{1,20}$/.test(k)) return;
+        if (!v || !v.r) { notes[k] = null; return; }
+        const r = String(v.r), tx = String(v.t || '').trim().slice(0, 200);
+        if (!reasons.some((x) => x.id === r)) fail('錯誤主因不存在 / Unknown reason: ' + r);
+        if (r === 'other' && !tx) fail('選「其他」要寫 Remark / Remark is required for Other');
+        notes[k] = { r, t: tx };
+      });
+      if (Object.keys(notes).length) ops.push({ op: 'set', path: `v3sessions/${sid}/grades/${e}`, merge: true, data: { notes, noteBy: m.email, noteAt: t } });
+    });
+    if (!ops.length) return { saved: 0 };
+    ops.push({ op: 'update', path: 'v3sessions/' + sid, data: { notesAt: t } });
+    await S.batch(ops);
+    return { saved: ops.length - 1 };
   },
   /** 依題目批改：一次存多位專員的分數 { email: { '案件序:題': 分數 } } */
   x_gradeMany: async (b) => {

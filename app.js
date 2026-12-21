@@ -147,7 +147,8 @@
     // TL（2026-11-25）：只有「歷史成績」；SOP 路徑圖（2026-11-30）大家都有。專員的選單＝我的測驗＋SOP 路徑圖，只在這兩頁出現（測驗頁維持沒有選單）
     // 2026-12-02：SOP 路徑圖看權限設定（教學場景、SOP 全圖有一個勾就有選單）；QA 只有 SOP 路徑圖
     const sopNav = me && (me.can.sopTeach || me.can.sopFull) ? `<a href="#/sop" class="${active === 'sop' ? 'on' : ''}">${esc(t('navSop'))}</a>` : '';
-    const nav = me && me.isQA ? `<nav class="nav" aria-label="${esc(t('teacherPortal'))}">${sopNav}</nav>` : me && me.isTL ? `<nav class="nav" aria-label="${esc(t('teacherPortal'))}"><a href="#/results" class="${active === 'results' ? 'on' : ''}">${esc(t('navResults'))}</a>${sopNav}</nav>` : teacher ? `<nav class="nav" aria-label="${esc(t('teacherPortal'))}">
+    // BPO 標註（2026-12-22）：只有測驗管理（只列組別有 BPO、已公布成績的測驗）
+    const nav = me && me.isQA ? `<nav class="nav" aria-label="${esc(t('teacherPortal'))}">${sopNav}</nav>` : me && me.isTagger ? `<nav class="nav" aria-label="${esc(t('teacherPortal'))}"><a href="#/sessions" class="${active === 'sessions' ? 'on' : ''}">${esc(t('navSessions'))}</a>${sopNav}</nav>` : me && me.isTL ? `<nav class="nav" aria-label="${esc(t('teacherPortal'))}"><a href="#/results" class="${active === 'results' ? 'on' : ''}">${esc(t('navResults'))}</a>${sopNav}</nav>` : teacher ? `<nav class="nav" aria-label="${esc(t('teacherPortal'))}">
         ${me.role === 'tw' ? `<a href="#/library" class="${active === 'library' ? 'on' : ''}">${esc(t('navLibrary'))}</a>` : ''}
         <a href="#/drafts" class="${active === 'drafts' ? 'on' : ''}">${esc(t('navDrafts'))}</a>
         <a href="#/bank" class="${active === 'bank' ? 'on' : ''}">${esc(t('navBank'))}</a>
@@ -193,10 +194,11 @@
     app().innerHTML = `<div class="login"><div class="muted"><span class="spin"></span> ${esc(t('loading'))}</div></div>`;
     try {
       me = await api('me');
-      if (!me.isReader && !store.get('rrqp2:lang')) { lang = 'en'; document.documentElement.lang = 'en'; } // 專員預設英文
+      if (!me.isReader && !me.isTagger && !store.get('rrqp2:lang')) { lang = 'en'; document.documentElement.lang = 'en'; } // 專員預設英文（BPO 標註和講師一樣預設中文，2026-12-22）
       if (me.isTeacher && (!location.hash || location.hash === '#/')) location.hash = '#/drafts';
       if (me.isTL && !/^#\/(results|xresults|agent|xsession|sop)\b/.test(location.hash)) location.hash = '#/results';
       if (me.isQA && !/^#\/sop\b/.test(location.hash)) location.hash = '#/sop';
+      if (me.isTagger && !/^#\/(sessions|xsession|xresults|sop)\b/.test(location.hash)) location.hash = '#/sessions';
       route();
     } catch (e) {
       if (!auth) return;
@@ -228,6 +230,12 @@
     if (page === 'sop' && window.RRQP_SOPMAP) return window.RRQP_SOPMAP.route(h.split('/').slice(1).join('/') + (location.hash.includes('?') ? '?' + location.hash.split('?')[1] : ''), caseCtx());
     if (me.isQA) { if (me.can.sopTeach || me.can.sopFull) location.hash = '#/sop'; else viewNoAccess(); return; }
     if (me.isReader && page === 'xsession' && arg && window.RRQP_EXAM) return window.RRQP_EXAM.session(decodeURIComponent(arg), caseCtx());
+    // BPO 標註（2026-12-22）：測驗管理（只列組別有 BPO、已公布成績的）、單場頁（標缺考、錯誤註記）、單場成績；其他頁一律回測驗管理
+    if (me.isTagger && window.RRQP_EXAM) {
+      if (page === 'xsession' && arg) return window.RRQP_EXAM.session(decodeURIComponent(arg), caseCtx());
+      if (page === 'xresults' && arg) return window.RRQP_EXAM.results(decodeURIComponent(arg), caseCtx());
+      return window.RRQP_EXAM.tagSessions(caseCtx());
+    }
     if (me.isTL) {
       if (page === 'xresults' && arg && window.RRQP_EXAM) return window.RRQP_EXAM.results(decodeURIComponent(arg), caseCtx());
       if (page === 'results' && arg) return viewSessionResults(decodeURIComponent(arg));
@@ -1917,7 +1925,7 @@
       <div class="card scroll-x" id="rl"><div class="empty-state"><span class="spin"></span></div></div>`);
     let d, x;
     try { [d, x] = await Promise.all([tab === 'track' ? { sessions: [], agents: [], rows: [] } : api('t_resultsIndex'), window.RRQP_EXAM ? api('x_resultsIndex') : { sessions: [], rows: [] }]); } catch (e) { showError(e, $('#rl')); return; }
-    if (window.RRQP_EXAM) window.RRQP_EXAM.setReasons(x.reasons);
+    if (window.RRQP_EXAM) { window.RRQP_EXAM.setReasons(x.reasons); window.RRQP_EXAM.setErrs(x.errReasons); }
     const xCat = (id) => ((x.cats || []).find((c) => c.id === id) || {}).name || id;
     if (tab === 'track') return trackView($('#rl'), x);
     if (tab === 'session') {
@@ -1986,6 +1994,9 @@
     const md = (ms) => { const d = new Date(ms); return `${d.getMonth() + 1}/${d.getDate()}`; };
     const short = (e) => String(e).replace(/@.*/, '');
     const heat = (v) => (v === null ? '' : v >= 100 ? 'tk-g' : v >= 50 ? 'tk-y' : 'tk-r');
+    // 錯誤註記（2026-12-22）：rows 的 notes＝[{ k, label, r, t }]；errTop＝原因依次數排序
+    const errNm = (id) => { const it = (x.errReasons || []).find((y) => y.id === id); return it ? (lang === 'en' && it.en ? it.en : it.name) : id; };
+    const errTop = (rows) => { const c = {}; rows.forEach((r) => (r && r.notes || []).forEach((n) => { c[n.r] = (c[n.r] || 0) + 1; })); return Object.entries(c).sort((a, b) => b[1] - a[1]); };
     // 建議立案（2026-12-18）：類別是晨練、講師才有；名單用這裡的成績即時算，排除 RRACT 進行中的人
     const LTS = { data: null, err: '', busy: false, open: false, cur: '', mode: '', checked: new Set() };
     const ltLoad = async () => {
@@ -2102,8 +2113,10 @@
         if (h.kind === 'miss') return `<div class="lt-h soft"><span class="lt-d">${esc(d)}</span><span>—</span><span style="color:var(--err)">缺考</span></div>`;
         const qt = h.q.map((v, k) => (v === null ? '' : `Q${k + 1} ${v}%`)).filter(Boolean).join(' · ');
         return `<div class="lt-h ${h.kind === 'ex' ? 'lt-ex' : ''}">${pick && h.kind === 'v' ? `<input type="checkbox" data-ltx="${esc(h.s.sessionId)}" ${LTS.checked.has(h.s.sessionId) ? 'checked' : ''}>` : '<span class="lt-cb"></span>'}
-          <span class="lt-d">${esc(d)}</span><b>${h.v}</b><span class="small soft">${esc(qt)}${qt ? ' · ' : ''}<a href="${esc(ltUrl(h.s.sessionId, p.email))}" target="_blank" rel="noopener">作答明細</a>${h.kind === 'ex' ? ' · 已排除' : ''}</span></div>`;
+          <span class="lt-d">${esc(d)}</span><b>${h.v}</b><span class="small soft">${esc(qt)}${qt ? ' · ' : ''}<a href="${esc(ltUrl(h.s.sessionId, p.email))}" target="_blank" rel="noopener">作答明細</a>${h.kind === 'ex' ? ' · 已排除' : ''}${cat.note && (h.r.notes || []).length ? `<br><span style="color:var(--info)">${h.r.notes.map((n) => esc(errNm(n.r))).join('、')}</span>` : ''}</span></div>`;
       };
+      // 錯誤註記（2026-12-22）：近 n 次的錯誤主因合計
+      const ltErr = (p) => { if (!cat.note) return ''; const e = errTop(p.lastN.map((h) => h.r)); return `<div class="lt-err small"><b>近 ${p.lastN.length} 次錯誤主因</b>　${e.length ? e.map(([r, c]) => `${esc(errNm(r))} ${c} 次`).join('、') : '<span class="soft">講師還沒註記</span>'}</div>`; };
       const lastDec = (p) => { const d = p.log.filter((y) => y.act !== 'apply').slice(-1)[0]; return d ? `<div class="small soft">上次：${esc(md(d.at))} ${esc(short(d.by))} ${d.act === 'reject' ? '不立案' : '排除'}（${esc(LT_NAME[d.reason] || d.reason)}${d.remark ? '：' + esc(d.remark) : ''}）</div>` : ''; };
       const form = (p, pend) => {
         if (LTS.cur !== p.email) return '';
@@ -2120,7 +2133,7 @@
         <div class="lt-top" data-ltp="${esc(p.email)}"><a href="#/agent/${encodeURIComponent(p.email)}" class="lt-who">${esc(short(p.email))}</a>
           <span class="small soft">${p.lastN.map((h) => h.v).join('、')}</span><span class="spacer"></span><b style="color:var(--err)">${p.avg}</b></div>
         ${pend ? `<div class="small">已送出申請，還沒開單（按「確認立案」直接開單，或到 RRACT ${p.intakes.map((i) => `<a href="${esc(LTS.data.url)}#/intake/${esc(i.id)}" target="_blank" rel="noopener">確認畫面</a>`).join('、')}按「建立」）</div>` : ''}
-        ${LTS.cur === p.email ? `<div class="lt-hist">${p.recent.map((h) => histRow(p, h, LTS.mode === 'exclude')).join('')}</div>${lastDec(p)}` : ''}
+        ${LTS.cur === p.email ? `<div class="lt-hist">${p.recent.map((h) => histRow(p, h, LTS.mode === 'exclude')).join('')}</div>${ltErr(p)}${lastDec(p)}` : ''}
         ${form(p, pend)}</div>`;
       el.innerHTML = `<div class="lt-head"><b>建議立案</b><span class="chip">待決定 ${lt.todo.length}</span><span class="spacer"></span><button class="btn sm ghost" data-ltc>關閉</button></div>
         <div class="small soft" style="padding:0 16px 8px">近 ${lt.n} 次有效平均 &lt; ${lt.target}、有效考試滿 ${lt.n} 次、沒有進行中的改善單（RRACT 路線：${esc(L(LTS.data.route.name))}）。點專員看明細和決定。</div>
@@ -2173,6 +2186,7 @@
       // 固定題目（2026-12-14c，例如晨練的 Q1 真實退貨原因判斷、Q2 協議判斷）：依題目順序對應；題數和設定不一樣的那場不算
       const catObj = (x.cats || []).find((c) => c.id === F.cat), QS = catObj && catObj.qs && catObj.qs.length ? catObj.qs : [];
       const qOk = (s) => QS.length > 0 && (s.qrates || []).length === QS.length;
+      const errOn = !!(catObj && catObj.note);
       const qPct = (v) => (v === null || v === undefined ? null : Math.round(v * 100));
       const QC = ['#7F77DD', '#1D9E75', '#D4537E', '#BA7517'];
       // 每位專員：每場的格子＋近 3 次、平均、到考率、缺考、連續缺考
@@ -2192,6 +2206,7 @@
         return { email, cells, r3: last3.length ? r1(last3.reduce((n, v) => n + v, 0) / last3.length) : null,
           avg: vals.length ? r1(vals.reduce((n, v) => n + v, 0) / vals.length) : null, due: dueN, sub: sub.length,
           rate: dueN ? Math.round((sub.length / dueN) * 100) : null, miss: missed.length, streak, line: cells.slice(-10).map((c) => c.v),
+          errs: errTop(sub.map((c) => c.r)),      // 錯誤註記（2026-12-22）：這段期間次數最多的原因
           // 各固定題目的近 3 次（有交卷、題數相符的場次）
           q3: QS.map((_, k) => { const v = sub.filter((c) => qOk(c.s)).map((c) => (c.r.qv || [])[k]).filter((n) => n !== null && n !== undefined).slice(-3);
             return v.length ? Math.round((v.reduce((n, y) => n + y, 0) / v.length) * 100) : null; }) };
@@ -2250,11 +2265,11 @@
         </div>
         <h2>每位專員</h2>
         <div class="small muted">預設依近 3 次由低到高；點欄位排序。走勢是最近 10 場（缺考、免考斷開）。顏色：綠 100、黃 50–99、紅 低於 50、藍 免考；* 尚未公布。</div>
-        <div class="scroll-x" id="tkHeat"><table class="list tk-heat"><thead><tr><th style="text-align:left">專員</th><th>走勢</th>${th('r3', '近 3 次')}${QS.map((_, k) => th('q' + k, `Q${k + 1} 近 3 次`)).join('')}${th('avg', '平均')}${th('rate', '到考率')}${th('miss', '缺考')}${th('streak', '連續缺考')}
+        <div class="scroll-x" id="tkHeat"><table class="list tk-heat"><thead><tr><th style="text-align:left">專員</th><th>走勢</th>${th('r3', '近 3 次')}${QS.map((_, k) => th('q' + k, `Q${k + 1} 近 3 次`)).join('')}${errOn ? '<th style="text-align:left;min-width:150px">常見錯誤主因</th>' : ''}${th('avg', '平均')}${th('rate', '到考率')}${th('miss', '缺考')}${th('streak', '連續缺考')}
           ${ss.map((s) => `<th class="small" title="${esc(s.sessionId + ' ' + s.title)}" style="white-space:nowrap">${md(s.startAt)}<div class="soft">${esc(s.sessionId)}</div></th>`).join('')}</tr></thead><tbody>
           ${people.map((p) => `<tr><td style="text-align:left"><a href="#/agent/${encodeURIComponent(p.email)}">${esc(short(p.email))}</a></td>
             <td>${spark(p.line, p.r3 !== null && p.r3 < LINE ? '#E24B4A' : '#639922')}</td>
-            <td>${p.r3 === null ? '-' : p.r3 < LINE ? `<b style="color:var(--err)">${p.r3}</b>` : p.r3}${ltOpenOf[p.email] ? ` <a class="lt-tag" href="${esc(LTS.data.url)}#/case/${esc(ltOpenOf[p.email])}" target="_blank" rel="noopener" title="${esc(ltOpenOf[p.email])}">改善中</a>` : ''}</td>${p.q3.map((v) => `<td>${v === null ? '-' : v < LINE ? `<b style="color:var(--err)">${v}%</b>` : v + '%'}</td>`).join('')}<td>${p.avg === null ? '-' : p.avg}</td><td>${p.rate === null ? '-' : p.rate + '%'}</td>
+            <td>${p.r3 === null ? '-' : p.r3 < LINE ? `<b style="color:var(--err)">${p.r3}</b>` : p.r3}${ltOpenOf[p.email] ? ` <a class="lt-tag" href="${esc(LTS.data.url)}#/case/${esc(ltOpenOf[p.email])}" target="_blank" rel="noopener" title="${esc(ltOpenOf[p.email])}">改善中</a>` : ''}</td>${p.q3.map((v) => `<td>${v === null ? '-' : v < LINE ? `<b style="color:var(--err)">${v}%</b>` : v + '%'}</td>`).join('')}${errOn ? `<td class="small" style="text-align:left" title="${esc(p.errs.map(([r, c]) => `${errNm(r)} ${c}`).join('、'))}">${p.errs.length ? p.errs.slice(0, 2).map(([r, c]) => `${esc(errNm(r))} <b>${c}</b>`).join('<br>') : '<span class="soft">-</span>'}</td>` : ''}<td>${p.avg === null ? '-' : p.avg}</td><td>${p.rate === null ? '-' : p.rate + '%'}</td>
             <td>${p.miss ? `<b style="color:var(--err)">${p.miss}</b>` : 0}</td><td>${p.streak ? `<b style="color:var(--err)">${p.streak}</b>` : 0}</td>${p.cells.map(cellHtml).join('')}</tr>`).join('')}</tbody></table></div>
         <h2>每一場</h2><div class="scroll-x"><table class="list"><thead><tr><th>開放時間</th><th>測驗</th><th>應考</th><th>交卷</th><th>缺考</th><th>免考</th><th>到考率</th><th>平均</th>${QS.map((q, k) => `<th title="${esc(q)}">Q${k + 1}</th>`).join('')}</tr></thead><tbody>
           ${ss.slice().reverse().map((s) => `<tr class="click" data-xr="${esc(s.sessionId)}"><td class="small">${esc(fmtDT(s.startAt))}</td><td><b>${esc(s.sessionId)}</b> ${esc(s.title)}<div class="small soft">${esc(E.modeTxt(s))}</div></td>
@@ -3713,6 +3728,9 @@
   Object.assign(I18N.en, { roleTl: 'TL (view results)', roleTlHint: 'TL: view results only (including each agent\'s answers and CSV export); cannot change scores, release results or delete. Unreleased quizzes are visible too.',
     tlNotReleased: 'Not released: scores may still change, and agents cannot see them yet.', tlListNote: 'Scores of quizzes that are not released yet may still change.' });
   // 2026-12-02：QA 身分、頁面權限（SOP 路徑圖）
+  // BPO 標註（2026-12-22）
+  Object.assign(I18N.zh, { roleTag: 'BPO 標註', roleTagHint: 'BPO 標註：只看得到組別有 BPO、已公布成績的 DMS 考題測驗，只能標註缺考原因和錯誤註記；看不到題庫、其他測驗和歷史成績，也不能給分。' });
+  Object.assign(I18N.en, { roleTag: 'BPO marker', roleTagHint: 'BPO marker: sees only released DMS quizzes in the BPO group and can only mark absences and error notes; cannot see questions, other quizzes or results, and cannot grade.' });
   Object.assign(I18N.zh, { roleQa: 'QA', roleQaHint: 'QA：只能用「權限設定」的「頁面權限」勾給 QA 的頁面（目前是 SOP 路徑圖），看不到題庫、測驗和成績。', roleTlShort: 'TL', roleAgent: '專員',
     noAccess: '目前沒有開放給你的頁面，請洽管理員。', permPagesTitle: '頁面權限', permPagesHint: '勾選的身分在上方選單看得到這個頁面；專員＝不在使用者名單的人。查看只在畫面上控制，編輯由 Firebase 權限規則把關。', permDelTitle: '刪除權限',
     page_sopTeach: '教學場景', paged_sopTeach: '查看講義和教學場景', page_sopFull: 'SOP 全圖', paged_sopFull: '查看每支 SOP 的完整路徑、搜尋節點', page_sopEdit: '編輯', paged_sopEdit: '新增、編輯講義、教學場景、講義備註' });
@@ -3766,9 +3784,9 @@
 
   async function setRolesTab(box) {
     const r = await api('tw_listRoles');
-    const roleName = (x) => t(x === 'admin' ? 'roleAdmin' : x === 'tw' ? 'roleTw' : x === 'tl' ? 'roleTl' : x === 'qa' ? 'roleQa' : 'roleBpo');
+    const roleName = (x) => t(x === 'admin' ? 'roleAdmin' : x === 'tw' ? 'roleTw' : x === 'tl' ? 'roleTl' : x === 'qa' ? 'roleQa' : x === 'bpotag' ? 'roleTag' : 'roleBpo');
     const fld = 'height:38px;border:1px solid var(--line2);border-radius:8px;padding:0 10px';
-    box.innerHTML = `<div class="card pad" style="margin-bottom:12px"><form id="rf" class="row" style="gap:8px"><b>${esc(t('roleAdd'))}</b><input id="r_email" type="email" placeholder="name@shopee.com" required style="${fld};width:min(300px,100%)"><select id="r_role" style="${fld}"><option value="admin">${esc(t('roleAdmin'))}</option><option value="tw">${esc(t('roleTw'))}</option><option value="bpo" selected>${esc(t('roleBpo'))}</option><option value="tl">${esc(t('roleTl'))}</option><option value="qa">${esc(t('roleQa'))}</option></select><button class="btn brand" type="submit">${esc(t('add'))}</button></form><div class="small muted" style="margin-top:8px">${esc(t('roleHint'))}<br>${esc(t('roleAdminHint'))}<br>${esc(t('roleTlHint'))}<br>${esc(t('roleQaHint'))}</div></div>
+    box.innerHTML = `<div class="card pad" style="margin-bottom:12px"><form id="rf" class="row" style="gap:8px"><b>${esc(t('roleAdd'))}</b><input id="r_email" type="email" placeholder="name@shopee.com" required style="${fld};width:min(300px,100%)"><select id="r_role" style="${fld}"><option value="admin">${esc(t('roleAdmin'))}</option><option value="tw">${esc(t('roleTw'))}</option><option value="bpo" selected>${esc(t('roleBpo'))}</option><option value="bpotag">${esc(t('roleTag'))}</option><option value="tl">${esc(t('roleTl'))}</option><option value="qa">${esc(t('roleQa'))}</option></select><button class="btn brand" type="submit">${esc(t('add'))}</button></form><div class="small muted" style="margin-top:8px">${esc(t('roleHint'))}<br>${esc(t('roleAdminHint'))}<br>${esc(t('roleTagHint'))}<br>${esc(t('roleTlHint'))}<br>${esc(t('roleQaHint'))}</div></div>
       <div class="card scroll-x"><table class="list"><thead><tr><th>${esc(t('roleEmail'))}</th><th>${esc(t('roleRole'))}</th><th class="hide-sm">${esc(t('roleBy'))}</th><th></th></tr></thead><tbody>
       ${r.owner && !r.roles.some((x) => x.email === r.owner) ? `<tr><td>${esc(r.owner)}</td><td><span class="chip brand">${esc(t('roleOwner'))}</span></td><td class="hide-sm"></td><td></td></tr>` : ''}
       ${r.roles.map((x) => `<tr><td>${esc(x.email)}</td><td><span class="chip ${x.role === 'admin' ? 'warn' : x.role === 'tw' ? 'brand' : x.role === 'tl' || x.role === 'qa' ? '' : 'info'}">${esc(roleName(x.role))}</span>${x.email === r.owner ? ` <span class="chip">${esc(t('roleOwner'))}</span>` : ''}${x.company === false ? ` <span class="chip danger">${esc(t('roleNotCompany'))}</span>` : ''}</td><td class="hide-sm small muted">${esc(x.addedBy)}</td><td style="text-align:right">${x.email === me.email ? '' : `<button class="btn sm danger" data-rm="${esc(x.email)}">${esc(t('roleRemove'))}</button>`}</td></tr>`).join('')}
@@ -3817,11 +3835,13 @@
   /** 組別（管理員）：整個系統共用的分類；停用的組別不能再選，已經用在案件上的保留 */
   // 2026-12-14：組別頁下面多兩份清單——測驗類別（發佈 DMS 考題測驗必填）、缺考原因（單場頁標註沒交卷的人）
   async function setGroupsTab(outer) {
-    outer.innerHTML = '<div id="grpBox"></div><div id="catList" style="margin-top:16px"></div><div id="absList" style="margin-top:16px"></div>';
+    outer.innerHTML = '<div id="grpBox"></div><div id="catList" style="margin-top:16px"></div><div id="errList" style="margin-top:16px"></div><div id="absList" style="margin-top:16px"></div>';
     const box = $('#grpBox', outer);
     if (window.RRQP_EXAM) {
       const xm = await api('x_meta');
-      listEditor($('#catList', outer), { key: 'quizCats', title: '測驗類別', hint: '發佈 DMS 考題測驗時必選一個，歷史成績的長期追蹤依類別看。停用的類別不能再選，已經用在測驗上的保留。「固定題目」是每場都考同樣題目的類別（例如晨練），依題目順序填名稱，長期追蹤會多出各題正確率；不是固定題目就留空。', items: xm.cats, add: '新增類別', qs: true });
+      listEditor($('#catList', outer), { key: 'quizCats', title: '測驗類別', hint: '發佈 DMS 考題測驗時必選一個，歷史成績的長期追蹤依類別看。停用的類別不能再選，已經用在測驗上的保留。「固定題目」是每場都考同樣題目的類別（例如晨練），依題目順序填名稱，長期追蹤會多出各題正確率；不是固定題目就留空。勾「錯誤註記」的類別，閱卷批改時沒拿滿分的人可以註記錯誤主因和 Remark。', items: xm.cats, add: '新增類別', qs: true, note: true });
+      // 錯誤主因（2026-12-22）：講師、BPO 標註在閱卷批改時選；所有開啟錯誤註記的類別共用
+      listEditor($('#errList', outer), { key: 'errReasons', title: '錯誤主因', hint: '閱卷批改時註記沒拿滿分的原因，所有開啟錯誤註記的類別共用。停用的原因不能再選，已經註記的保留。「其他」要寫 Remark。英文名稱給英文介面用。', items: xm.errReasons || [], add: '新增原因', en: true });
       listEditor($('#absList', outer), { key: 'absReasons', title: '缺考原因', hint: '測驗結束後，講師在單場頁的「作答進度」幫沒交卷的人標註；有標註的算免考，不算缺考。「離職」標了會問要不要從常用名單移除，「其他」要填備註。', items: xm.reasons, add: '新增原因', en: true });
     }
     const meta = await api('t_topics');
@@ -3859,11 +3879,11 @@
     const draw = () => {
       box.innerHTML = `<div class="card pad" style="display:flex;flex-direction:column;gap:12px;max-width:640px"><h2>${esc(cfg.title)}</h2>
         <div class="small muted">${esc(cfg.hint)}</div>
-        <table class="list"><thead><tr><th>名稱</th><th style="text-align:center">啟用</th><th></th></tr></thead><tbody>
+        <table class="list"><thead><tr><th>名稱</th><th style="text-align:center">啟用</th>${cfg.note ? '<th style="text-align:center">錯誤註記</th>' : ''}<th></th></tr></thead><tbody>
         ${items.map((x, i) => `<tr><td><input type="text" data-ln="${i}" value="${esc(x.name)}" maxlength="30" style="width:100%;height:34px;border:1px solid var(--line2);border-radius:8px;padding:0 10px">
           ${cfg.en ? `<input type="text" data-le="${i}" value="${esc(x.en || '')}" placeholder="English name (optional)" maxlength="40" style="width:100%;height:30px;margin-top:4px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;font-size:13px">` : ''}
           ${cfg.qs ? `<input type="text" data-lq="${i}" value="${esc((x.qs || []).join('、'))}" placeholder="固定題目（選填，依順序用、分隔）：真實退貨原因判斷、協議判斷" style="width:100%;height:30px;margin-top:4px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;font-size:13px">` : ''}</td>
-          <td style="text-align:center"><input type="checkbox" data-la="${i}" ${x.active ? 'checked' : ''}></td>
+          <td style="text-align:center"><input type="checkbox" data-la="${i}" ${x.active ? 'checked' : ''}></td>${cfg.note ? `<td style="text-align:center"><input type="checkbox" data-lnote="${i}" ${x.note ? 'checked' : ''} aria-label="錯誤註記"></td>` : ''}
           <td style="text-align:right;white-space:nowrap"><button class="btn sm ghost" data-lu="${i}" ${i ? '' : 'disabled'}>↑</button><button class="btn sm ghost" data-ld="${i}" ${i < items.length - 1 ? '' : 'disabled'}>↓</button>
             ${x.id ? '' : `<button class="btn sm ghost danger" data-lx="${i}">${esc(t('del'))}</button>`}</td></tr>`).join('')}</tbody></table>
         <div class="row"><button class="btn" data-ladd type="button">＋ ${esc(cfg.add)}</button><span class="spacer"></span><button class="btn brand" data-lsave ${dirty ? '' : 'disabled'}>${esc(t('save'))}</button></div></div>`;
@@ -3871,6 +3891,7 @@
       const touch = () => { dirty = true; sv.disabled = false; leaveGuard = () => !dirty || window.confirm(t('unsavedLeave')); };
       $$('[data-ln]', box).forEach((el) => el.addEventListener('input', () => { items[+el.dataset.ln].name = el.value; touch(); }));
       $$('[data-la]', box).forEach((el) => el.addEventListener('change', () => { items[+el.dataset.la].active = el.checked; touch(); }));
+      $$('[data-lnote]', box).forEach((el) => el.addEventListener('change', () => { items[+el.dataset.lnote].note = el.checked; touch(); }));
       $$('[data-le]', box).forEach((el) => el.addEventListener('input', () => { items[+el.dataset.le].en = el.value; touch(); }));
       $$('[data-lq]', box).forEach((el) => el.addEventListener('input', () => { items[+el.dataset.lq].qs = el.value.split(/[、,，;；\n]+/).map((q) => q.trim()).filter(Boolean); touch(); }));
       const move = (i, d) => { const x = items.splice(i, 1)[0]; items.splice(i + d, 0, x); dirty = true; draw(); };
