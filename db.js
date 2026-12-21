@@ -121,7 +121,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-21a';
+const VERSION = 'V2-2026-12-21b';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -4025,6 +4025,7 @@ async function xResultsOf(sid, s) {
 // RRTP 頁面同時登入 RRACT（第二個 Firebase app，同一個公司 Google 帳號）：
 //   讀 RRACT 的路線設定（達標分數、近幾次）、測驗改善單摘要（進行中的人不列入、結案日之後重新累計）、待建立的立案申請
 //   「確認立案」寫一筆 RRACT intakes/{id}（pending），在 RRACT 確認畫面按「建立」才開單；「不立案」時把待建立的申請改成 void
+//   12/21：「確認立案」直接在 RRACT 開單（rractOpen），不用再到 RRACT 按「建立」；intakes 照樣留一筆、開好後改成 created
 // 不立案、排除某次考試的決定存在 RRTP：x_lt/{email}.log（只新增）
 let RA = null;
 async function rractConn() {
@@ -4065,6 +4066,304 @@ function pvRract() {
 }
 const pvRractSave = (d) => { try { sessionStorage.setItem(PV_RRACT_KEY, JSON.stringify(d)); } catch (_) { /* */ } };
 const LT_RET = { improved: 1, disposed: 1 };   // 這兩種結案：之後要累積 n 次新的有效考試才重新評估；終止（cancelled）跟不立案一樣，下一次考試就重新評估
+
+// ───────── 確認立案直接在 RRACT 開單（2026-12-21 Chris）─────────
+// 講師在長期追蹤看過成績、按「確認立案」就直接開出 RRACT 測驗改善單，不用再到 RRACT 確認畫面按「建立」。
+// 用講師自己的 RRACT 帳號寫入（和寫 intakes 同一個登入）：RRACT 規則本來就允許 TW 開單（cases、caseSummaries、log、meta/counters），規則不用改。
+// 下面照搬 RRACT db.js（RRACT-dev-2026-12-21b）的 c_create、in_create、resolveStep、enterStep、monSnapshot、summaryOf；
+// RRACT 改這幾段時要一起改這裡（Python 排程也照搬了 enterStep、resolveStep）。
+const RK = (() => {
+  const DAY = 86400e3;
+  const uniq = (a) => [...new Set(a.filter(Boolean))];
+  const filled = (v) => v != null && String(v).trim() !== '';
+  const dayKey = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const mdOf = (ms) => { const d = new Date(ms); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  const logId = () => now() + '-' + Math.random().toString(36).slice(2, 7);
+  const KIND_DEFAULT = { error: { source: true, sopNode: true, l2: true, rids: true }, perf: { source: false, sopNode: false, l2: false, rids: false } };
+  const typeShow = (ct) => Object.assign({}, KIND_DEFAULT[(ct && ct.kind) || 'error'], (ct && ct.show) || {});
+  // 第 1 站欄位組：RRACT 程式裡的 QINFO 預設；設定頁改過的（config/main.fields）以設定為準
+  const QINFO = { name: { zh: '測驗未達標資料', en: 'Quiz gap details' }, fields: [
+    { key: 'trigger', lv: 'member', type: 'text', req: true, name: { zh: '觸發原因（未達標原因）', en: 'Trigger (why flagged)' } },
+    { key: 'recent', lv: 'member', type: 'line', req: true, name: { zh: '近期正確率', en: 'Recent accuracy' } },
+    { key: 'q1', lv: 'member', type: 'line', req: false, name: { zh: 'Q1 真實退貨原因正確率', en: 'Q1 real return reason accuracy' } },
+    { key: 'q2', lv: 'member', type: 'line', req: false, name: { zh: 'Q2 協議判定正確率', en: 'Q2 agreement accuracy' } },
+    { key: 'std', lv: 'member', type: 'line', req: true, name: { zh: '達標標準', en: 'Pass standard' } },
+    { key: 'wj', lv: 'member', type: 'line', req: false, name: { zh: '關聯 WJ 案件（選填）', en: 'Related WJ case (optional)' } },
+  ] };
+  const groupOf = (cf, g) => { const o = ((cf && cf.fields) || {})[g]; if (o) return o.deleted ? null : o; return g === 'QINFO' ? QINFO : null; };
+
+  const activeMembers = (c) => (c.members || []).filter((m) => m.status !== 'removed');
+  const stepOf = (c, no) => c.snap.steps.find((s) => s.no === no);
+  const onLeave = (u, t) => !!(u && u.leave && u.leave.from && t >= u.leave.from && t <= (u.leave.to || u.leave.from) + DAY - 1);
+  function delegateOf(email, us, avoid, t) {
+    const u = us[email];
+    if (!u || !onLeave(u, t)) return { email, actingFor: '' };
+    for (const d of u.delegates || []) if (us[d] && us[d].active !== false && !onLeave(us[d], t) && !avoid.includes(d)) return { email: d, actingFor: email };
+    if (u.sup && !avoid.includes(u.sup)) return { email: u.sup, actingFor: email };
+    return { email, actingFor: '' };
+  }
+  function conflictSet(c, us) { const ms = activeMembers(c).map((m) => m.email); return uniq(ms.concat(ms.map((e) => (us[e] || {}).sup))); }
+  function resolveStep(step, c, us, t, cf) {
+    const rule = String(step.assignee || '');
+    const sod = step.action === 'check' || step.action === 'close';
+    const avoid = sod ? conflictSet(c, us) : [];
+    let raw = [];
+    if (rule === 'initiator') raw = [{ email: c.initiator }];
+    else if (rule === 'initiator_sup') raw = [{ email: (us[c.initiator] || {}).sup }];
+    else if (rule === 'member') raw = activeMembers(c).map((m) => ({ email: m.email, mid: m.id }));
+    else if (rule === 'member_tl') raw = activeMembers(c).map((m) => ({ email: (us[m.email] || {}).sup, mid: m.id }));
+    else if (rule.startsWith('unit:')) raw = Object.entries(us).filter(([, u]) => u.unit === rule.slice(5) && u.active !== false).map(([e]) => ({ email: e }));
+    raw = raw.filter((r) => r.email);
+    const out = [];
+    raw.forEach((r) => {
+      const d = delegateOf(r.email, us, avoid, t);
+      if (avoid.includes(d.email)) return;
+      out.push(Object.assign({ mid: r.mid || '' }, d));
+    });
+    if (!out.length) {
+      const nm = (e) => ((us[e] || {}).name) || e;
+      const why = [], whyEn = [];
+      if (rule === 'initiator_sup') {
+        const sup = (us[c.initiator] || {}).sup;
+        if (!sup) { why.push(`啟案人 ${nm(c.initiator)} 沒有設定直屬主管`); whyEn.push(`initiator ${nm(c.initiator)} has no supervisor`); }
+      } else if (rule === 'member' || rule === 'member_tl') {
+        if (!activeMembers(c).length) { why.push('還沒有加入成員'); whyEn.push('no members yet'); }
+        if (rule === 'member_tl') activeMembers(c).forEach((m) => {
+          const sup = (us[m.email] || {}).sup;
+          if (!sup) { why.push(`${nm(m.email)} 沒有設定直屬主管`); whyEn.push(`${nm(m.email)} has no supervisor`); }
+          else if (!us[sup] || us[sup].active === false) { why.push(`${nm(m.email)} 的直屬主管 ${sup} 不在名單或已停用`); whyEn.push(`supervisor ${sup} of ${nm(m.email)} is not in the list or inactive`); }
+        });
+      } else if (rule.startsWith('unit:')) {
+        const code = rule.slice(5), un = ((cf && cf.units) || {})[code] || {};
+        if (!raw.length) { why.push(`執行人是「${un.zh || code}」單位，但這個單位目前沒有在職的人`); whyEn.push(`unit "${un.en || code}" has no active people`); }
+      }
+      if (!why.length && raw.length) { why.push('可以處理的人都是成員或成員的直屬主管（職責分離）'); whyEn.push('everyone eligible is a member or a member\'s supervisor (separation of duties)'); }
+      if (!why.length) { why.push('執行人沒有設定'); whyEn.push('no assignee rule'); }
+      fail(`第 ${step.no} 站「${step.name.zh}」找不到處理的人：${why.join('；')} / Step ${step.no} "${step.name.en}": ${whyEn.join('; ')}`);
+    }
+    return out;
+  }
+  function addDue(from, days, step, cf) {
+    if (!(step && step.dueUnit === 'work')) return from + days * DAY;
+    const hol = new Set((((cf || {}).holidays) || {}).off || []), work = new Set((((cf || {}).holidays) || {}).on || []);
+    let t = from, n = 0;
+    while (n < days) { t += DAY; const d = new Date(t), k = dayKey(t), wd = d.getDay(); const isOff = work.has(k) ? false : hol.has(k) || wd === 0 || wd === 6; if (!isOff) n++; }
+    return t;
+  }
+  function enterStep(c, no, us, cf) {
+    delete c.retFlag;
+    const step = stepOf(c, no);
+    if (!step) { c.status = 'closed'; c.assignees = []; c.due = 0; return; }
+    c.step = no; c.stepAt = now(); c.done = {};
+    c.assignees = resolveStep(step, c, us, now(), cf);
+    c.due = step.due ? addDue(now(), step.due, step, cf) : 0;
+    if (step.action === 'monitor' && c.monitor) {
+      if (!c.monitor.startAt) c.monitor.startAt = new Date(new Date().setHours(0, 0, 0, 0)).getTime();
+      if (!c.monitor.endAt || c.monitor.endAt < now()) c.monitor.endAt = c.monitor.startAt + (c.monitor.days || step.due || 14) * DAY;
+      c.due = c.monitor.endAt;
+      if (c.monitor.items.some((it) => it.type === 'score')) c.due = c.monitor.endAt + DAY - 1;
+    }
+  }
+  const clampR = (v, def, min, max) => { let x = v == null || v === '' ? NaN : Number(v); if (!Number.isFinite(x)) x = def;
+    return min != null && max != null ? Math.min(Math.max(x, min), max) : def; };
+  const extraKey = (it) => (it.type === 'daily' ? 'minDays' : it.type === 'rate' ? 'minSample' : it.type === 'score' ? 'times' : '');
+  function monSnapshot(route) {
+    const ms = (route.steps || []).find((s) => s.action === 'monitor');
+    const period = clampR(undefined, (ms && ms.due) || 14, route.monDaysMin, route.monDaysMax);
+    const items = (route.monitorItems || []).map((it) => {
+      const x = Object.assign({}, it, { required: true, target: clampR(undefined, it.target, it.min, it.max) });
+      const k = extraKey(it);
+      if (k) x[k] = clampR(undefined, it[k] != null ? it[k] : (k === 'times' ? 1 : 0), it.extraMin, it.extraMax);
+      if (it.type === 'daily' && x.minDays > period) fail(`${it.name.zh}：至少達標天數（${x.minDays}）不能超過觀察期（${period} 天） / days to meet exceed the period`);
+      return x;
+    });
+    return items.length ? { items, days: period, startAt: 0, endAt: 0, small: false, autoItems: items.filter((it) => it.type === 'score' && it.auto).map((it) => it.id) } : null;
+  }
+  function fieldOn(c, mid, g, f) {
+    if (!f.showIf) return true;
+    const src = mid === 'case' ? (c.fields.case || {}) : ((c.fields.m || {})[mid] || {});
+    const v = ((src[f.showIf.g || g]) || {})[f.showIf.key];
+    return (Array.isArray(v) ? v : [v]).some((x) => f.showIf.in.includes(x));
+  }
+  function missingOf(c, step, cf) {
+    const out = [];
+    (step.groups || []).forEach((g) => { const G = groupOf(cf, g); (G ? G.fields : []).forEach((f) => {
+      if (!f.req) return;
+      if (f.lv === 'case') { if (fieldOn(c, 'case', g, f) && !filled(((c.fields.case || {})[g] || {})[f.key])) out.push({ mid: 'case', group: g, key: f.key }); return; }
+      activeMembers(c).forEach((m) => { if (fieldOn(c, m.id, g, f) && !filled((((c.fields.m || {})[m.id] || {})[g] || {})[f.key])) out.push({ mid: m.id, group: g, key: f.key }); });
+    }); });
+    return out;
+  }
+  function intakeStd(x, r) {
+    const it = ((r && r.monitorItems) || []).find((m) => m.type === 'score');
+    if (it && it.judge !== 'avg') return `立案後新考的 ${it.times || x.n} 次每次都 ≥ ${it.target}`;
+    return `立案後新考的近 ${x.n} 次平均 ≥ ${x.target}`;
+  }
+  function intakeQinfo(x, r) {
+    const sc = (x.scores || []).map((s) => `${mdOf(s.at)} ${s.v}`).join('、');
+    const q = x.qavg || [];
+    const o = { trigger: `近 ${x.n} 次${x.catName || '晨練'}有效平均 ${x.avg}（${sc}），低於 ${x.target}`, recent: String(x.avg), std: intakeStd(x, r) };
+    if (q[0] != null) o.q1 = q[0] + '%';
+    if (q[1] != null) o.q2 = q[1] + '%';
+    return o;
+  }
+  const intakeTitle = (x, u) => `測驗成績改善 · ${(u && u.name) || String(x.email).replace(/@.*/, '')} · ${dayKey(x.at || now())}`;
+  const intakeScenario = (x, r) => `${intakeQinfo(x, r).trigger}。期望${intakeStd(x, r)}。（由 RRTP 長期追蹤建議立案）`;
+  function summaryOf(c, us) {
+    const step = stepOf(c, c.step) || {};
+    const D_OPEN = ['open', 'correcting'];
+    return {
+      title: c.title, type: c.type, route: c.route, routeName: c.routeName, severity: c.severity, source: c.source, l2: c.l2 || [],
+      step: c.step, stepName: step.name || null, action: step.action || '', status: c.status, due: c.due || 0,
+      assignees: (c.assignees || []).map((a) => a.email), assigneeNames: (c.assignees || []).map((a) => (us[a.email] || {}).name || a.email),
+      rids: activeMembers(c).flatMap((m) => (m.rids || []).filter((x) => !x.removed).map((x) => x.rid)),
+      dWho: uniq((c.disputes || []).filter((d) => D_OPEN.includes(d.status)).flatMap((d) => d.who || [])), dOpen: (c.disputes || []).filter((d) => D_OPEN.includes(d.status)).length,
+      members: activeMembers(c).map((m) => m.email), memberNames: activeMembers(c).map((m) => (us[m.email] || {}).name || m.email),
+      initiator: c.initiator, initiatorName: (us[c.initiator] || {}).name || c.initiator,
+      viewers: c.viewers, createdAt: c.createdAt, updatedAt: c.updatedAt, closedAt: c.closedAt || 0, result: c.result || '',
+      batch: c.batch || '', batchN: c.batchN || 0,
+      retN: c.status === 'open' && c.retFlag === c.step ? ((c.retN || {})[c.step] || 1) : 0, extN: c.extN || 0, inBr: !!step.branch, termReason: c.termReason || null,
+    };
+  }
+  function viewersOf(c, us) {
+    const ms = activeMembers(c).map((m) => m.email);
+    return uniq([c.initiator].concat(ms, ms.map((e) => (us[e] || {}).sup), (c.assignees || []).map((a) => a.email), (c.disputes || []).flatMap((d) => (d.who || []).concat([d.by])), c.viewers || []));
+  }
+
+  /**
+   * 開單前的檢查和整張單（還沒有單號、還沒寫入）：照 RRACT in_create → c_create 的順序檢查
+   * by＝按確認立案的講師（成為啟案人）；x＝立案資料（和 intakes 同格式）；open＝這位專員進行中的測驗改善單號
+   * 失敗就丟出和 RRACT 一樣的錯誤訊息，什麼都不寫
+   */
+  function build({ cf, us, by, x, intakeId, open }) {
+    if (!us[x.email]) fail(`${x.email} 不在 RRACT 使用者名單，請先加入 / Not on the RRACT user list`);
+    if (open) fail(`${(us[x.email] || {}).name || x.email} 已有進行中的單：${open} / Already has an open case`);
+    const rk = Object.keys(cf.routes || {}).find((k) => cf.routes[k].type === 'QUIZ' && cf.routes[k].active) || fail('沒有啟用中的測驗成績改善路線 / No active quiz route');
+    const r = cf.routes[rk], ct = (cf.caseTypes || {}).QUIZ || fail('RRACT 沒有測驗成績改善這個案件類型 / Quiz case type not found');
+    const show = typeShow(ct);
+    const s1 = r.steps[0];
+    const unknown = (s1.groups || []).filter((g) => g !== 'QINFO' && !((((cf && cf.fields) || {})[g] || {}).deleted));
+    if (unknown.length) fail(`第 1 站有 RRTP 帶不進去的欄位組（${unknown.join('、')}），請到 RRACT 檢查第 1 站欄位設定 / Step 1 has groups RRTP cannot fill`);
+    const c = {
+      id: 'ACT-CHECK', type: 'QUIZ', route: rk, routeName: r.name, snap: JSON.parse(JSON.stringify(r)),
+      title: intakeTitle(x, us[x.email]), scenario: intakeScenario(x, r), kind: ct.kind || 'error', l2: [], severity: 'medium', source: show.source ? 'online' : '', sopNode: '',
+      initiator: by, createdAt: now(), status: 'open', result: '',
+      members: [{ id: 'm1', email: x.email, tlAtCreate: (us[x.email] || {}).sup || '', status: 'active', rids: [] }],
+      fields: { case: {}, m: {} }, done: {}, viewers: [], monitor: monSnapshot(r),
+      src: { from: 'rrtp', intake: intakeId, by, links: (x.scores || []).map((s) => ({ label: `${mdOf(s.at)} ${s.v}`, url: String(s.url || '') })) },
+    };
+    const qi = intakeQinfo(x, r);
+    (s1.groups || []).forEach((g) => { const G = groupOf(cf, g); if (!G) return;
+      c.fields.case[g] = {};
+      if (g !== 'QINFO') return;
+      const keep = {}; G.fields.filter((f) => f.lv === 'member').forEach((f) => { if (filled(qi[f.key])) keep[f.key] = String(qi[f.key]).trim(); });
+      if (Object.keys(keep).length) c.fields.m.m1 = { [g]: keep };
+    });
+    const miss = missingOf(c, s1, cf);
+    if (miss.length) fail(`第 1 站還有 ${miss.length} 個必填欄位 RRTP 帶不進去（${miss.map((m) => ((groupOf(cf, m.group).fields.find((f) => f.key === m.key) || {}).name || {}).zh || m.key).join('、')}），請到 RRACT 檢查第 1 站欄位設定 / ${miss.length} required field(s) missing`);
+    r.steps.forEach((st) => resolveStep(st, c, us, now(), cf));   // 每一站先試算處理人，找不到人就擋下
+    return c;
+  }
+  /** 配好單號後：進第 2 站、算摘要和看得到的人，回傳要寫的 [{ path, data }] */
+  function finish(c, id, us, cf) {
+    c.id = id;
+    enterStep(c, 2, us, cf);
+    c.updatedAt = now();
+    c.viewers = viewersOf(c, us);
+    return [
+      { path: 'cases/' + id, data: c },
+      { path: 'caseSummaries/' + id, data: summaryOf(c, us) },
+      { path: `cases/${id}/log/${logId()}`, data: { at: now(), by: c.initiator, actingFor: '', step: 1, note: '', act: 'create' } },
+    ];
+  }
+  const caseId = (yymm, n) => `ACT-${yymm}-${String(n).padStart(3, '0')}`;
+  const yymmOf = () => new Date().toISOString().slice(2, 7).replace('-', '');
+  return { build, finish, caseId, yymmOf };
+})();
+
+/**
+ * 確認立案：檢查 → 送立案申請（intakes，留紀錄；這位專員已有待建立的申請就沿用）→ 配單號 → 一次寫入案件、摘要、處理紀錄，申請改成 created
+ * 檢查沒過就什麼都不寫，把原因丟回 RRTP 畫面；申請送出但開單失敗時申請留著（pending），可以在 RRTP 再按一次確認立案，或照舊在 RRACT 確認畫面按「建立」
+ */
+async function rractOpen(by, intake) {
+  const email = intake.email;
+  if (PREVIEW) return pvRractOpen(by, intake);
+  if (!(await rractUser())) fail('請先登入 RRACT / Sign in to RRACT first');
+  const { db, F } = RA;
+  let cf, us, open = '', pend = [];
+  try {
+    const [a, u, cs, ins] = await Promise.all([
+      F.getDoc(F.doc(db, 'config/main')), F.getDoc(F.doc(db, 'config/users')),
+      F.getDocs(F.query(F.collection(db, 'caseSummaries'), F.where('type', '==', 'QUIZ'))),
+      F.getDocs(F.query(F.collection(db, 'intakes'), F.where('status', '==', 'pending'))),
+    ]);
+    if (!a.exists()) fail('RRACT 還沒有設定 / RRACT config not found');
+    cf = rractNorm(a.data()); us = (u.exists() && rractNorm(u.data()).items) || {};
+    const o = cs.docs.find((d) => { const v = d.data(); return v.status === 'open' && (v.members || []).includes(email); });
+    open = o ? o.id : '';
+    pend = ins.docs.map((d) => Object.assign({ id: d.id }, rractNorm(d.data()))).filter((v) => v.email === email).sort((p, q) => (q.at || 0) - (p.at || 0)).map((v) => v.id);
+  } catch (e) { rractFail(e); }
+  const intakeId = pend[0] || ('IN' + now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase());
+  const c = RK.build({ cf, us, by, x: intake, intakeId, open });
+  if (!pend.length) { try { await F.setDoc(F.doc(db, 'intakes/' + intakeId), intake); } catch (e) { rractFail(e); } }
+  let caseId = '', next = [];
+  try {
+    const yymm = RK.yymmOf(), key = 'case' + yymm;
+    const n = await F.runTransaction(db, async (tx) => {
+      const ref = F.doc(db, 'meta/counters'), s = await tx.get(ref);
+      const cur = s.exists() ? Number(s.data()[key] || 0) : 0;
+      tx.set(ref, { [key]: cur + 1 }, { merge: true });
+      return cur + 1;
+    });
+    caseId = RK.caseId(yymm, n);
+    const wb = F.writeBatch(db);
+    RK.finish(c, caseId, us, cf).forEach((w) => wb.set(F.doc(db, w.path), w.data));
+    (pend.length ? pend : [intakeId]).forEach((id) => wb.update(F.doc(db, 'intakes/' + id), { status: 'created', caseId, createdBy: by, createdAt: now() }));
+    await wb.commit();
+    next = (c.assignees || []).map((x) => (us[x.email] || {}).name || x.email);
+  } catch (e) {
+    console.error('RRACT 開單失敗', e);
+    fail(`立案申請已送到 RRACT，但開單沒有成功（${e && e.code === 'permission-denied' ? '沒有權限' : (e && e.message) || e}）。可以再按一次「確認立案」重試 / The case was not created, please try again`);
+  }
+  return { intake: intakeId, caseId, next };
+}
+// 預覽：用一份示範的 RRACT 設定跑同一套檢查和開單（處理人是示範帳號），開好的單放進預覽的 RRACT 假資料
+function pvRractConf(by, email) {
+  const st = (no, zh, en, action, assignee, groups, due, ret) => ({ no, name: { zh, en }, action, assignee, groups: groups || [], due: due || 0, returnTo: ret || [] });
+  const u = (name, unit, sup) => ({ name, unit, role: 'staff', sup: sup || '', delegates: [], leave: null, active: true });
+  const TL = 'preview.tl@shopeemobile-external.com';
+  return {
+    cf: { caseTypes: { QUIZ: { name: { zh: '測驗成績改善', en: 'Quiz improvement' }, active: true, kind: 'perf', split: true } },
+      units: { TWQA: { zh: 'TW QA', en: 'TW QA', ext: false }, TWBPO: { zh: 'TW BPO 管理', en: 'TW BPO Manager', ext: false }, BPO: { zh: 'BPO', en: 'BPO', ext: true }, BPO_MGMT: { zh: 'BPO 管理層', en: 'BPO Management', ext: true } },
+      routes: { QUIZ_STD: { type: 'QUIZ', name: { zh: '標準', en: 'Standard' }, version: 1, active: true, monDaysMin: 5, monDaysMax: 14, noDispute: true, noCorrection: true, extendMax: 1,
+        monitorItems: [{ id: 'quiz', type: 'score', name: { zh: '後續每日測驗', en: 'Daily quiz' }, target: 75, min: 70, max: 100, times: 3, extraMin: 2, extraMax: 5, required: true, judge: 'each', auto: true }],
+        steps: [st(1, '建立測驗改善單', 'Create', 'create', 'initiator', ['QINFO']), st(2, 'BPO TL 回覆 RCA 與複習計畫', 'BPO TL RCA & Plan', 'reply', 'member_tl', ['QRCA', 'QPLAN'], 1, [1]),
+          st(3, 'TW 管理單位審核', 'TW Review', 'review', 'unit:TWQA', ['QREV'], 1, [2]), st(4, '追蹤後續 X 次成績', 'Track next X scores', 'monitor', 'unit:BPO_MGMT', [], 7),
+          st(5, 'TW 管理單位結案', 'TW Close', 'close', 'unit:TWBPO', [], 1, [4]), Object.assign(st(6, '專員處置指示', 'Disposition order', 'reply', 'unit:TWBPO', ['DISP'], 2), { branch: 'disp' }),
+          Object.assign(st(7, 'TL 回覆處置完成', 'TL confirms disposition', 'reply', 'member_tl', ['DISP_DONE'], 3), { branch: 'disp' }), Object.assign(st(8, '確認處置並結案', 'Confirm and close', 'close', 'unit:TWBPO', [], 1, [7]), { branch: 'disp' })] } } },
+    us: { [by]: u('講師（預覽）', 'TWQA'), [TL]: u('BPO TL（預覽）', 'BPO', 'preview.mgr@shopeemobile-external.com'), 'preview.mgr@shopeemobile-external.com': u('BPO 管理層（預覽）', 'BPO_MGMT'),
+      'preview.twbpo@shopee.com': u('TW BPO 管理（預覽）', 'TWBPO'), [email]: Object.assign(u(email.replace(/@.*/, ''), 'BPO', TL), { role: 'agent' }) },
+  };
+}
+function pvRractOpen(by, intake) {
+  const d = pvRract(), email = intake.email;
+  const { cf, us } = pvRractConf(by, email);
+  const open = ((d.cases || []).find((c) => c.status === 'open' && (c.members || []).includes(email)) || {}).id || '';
+  const pend = Object.values(d.intakes).filter((v) => v.status === 'pending' && v.email === email).sort((p, q) => (q.at || 0) - (p.at || 0)).map((v) => v.id);
+  const intakeId = pend[0] || ('IN' + now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase());
+  const c = RK.build({ cf, us, by, x: intake, intakeId, open });
+  const yymm = RK.yymmOf(); d.counter = (d.counter || 0) + 1;
+  const caseId = RK.caseId(yymm, d.counter);
+  const ws = RK.finish(c, caseId, us, cf);
+  if (!pend.length) d.intakes[intakeId] = Object.assign({ id: intakeId }, intake);
+  (pend.length ? pend : [intakeId]).forEach((id) => Object.assign(d.intakes[id], { status: 'created', caseId, createdBy: by, createdAt: now() }));
+  const sm = ws[1].data;
+  d.cases.push({ id: caseId, members: sm.members, status: sm.status, result: '', closedAt: 0, createdAt: sm.createdAt, stepName: sm.stepName });
+  (d.full = d.full || {})[caseId] = c;   // 整張單（給測試看，sessionStorage 的 rrqp2:preview-rract）
+  pvRractSave(d);
+  return { intake: intakeId, caseId, next: (c.assignees || []).map((x) => (us[x.email] || {}).name || x.email) };
+}
+
 
 const LT_ACTIONS = {
   /** 長期追蹤・建議立案要用的資料：RRACT 連線狀態、達標分數、測驗改善單摘要、待建立的申請，加上 RRTP 的決定紀錄 */
@@ -4130,13 +4429,9 @@ const LT_ACTIONS = {
         target: Number(x.target), n: Number(x.n), avg: Number(x.avg), qavg: (x.qavg || []).map((v) => (v === null || v === undefined ? null : Number(v))),
         scores: (x.scores || []).slice(0, 20).map((s) => ({ sid: String(s.sid), at: Number(s.at), v: Number(s.v), url: String(s.url || '') })) };
       if (![intake.target, intake.n, intake.avg].every(Number.isFinite)) fail('建議資料不完整 / Bad suggestion data');
-      const id = 'IN' + now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
-      if (PREVIEW) { const d = pvRract(); d.intakes[id] = Object.assign({ id }, intake); pvRractSave(d); }
-      else {
-        if (!(await rractUser())) fail('請先登入 RRACT / Sign in to RRACT first');
-        try { await RA.F.setDoc(RA.F.doc(RA.db, 'intakes/' + id), intake); } catch (e) { rractFail(e); }
-      }
-      Object.assign(entry, { intake: id, avg: intake.avg });
+      // 12/21：直接在 RRACT 開單（講師是啟案人）；開單前的檢查沒過就丟回原因、什麼都不寫
+      const r = await rractOpen(m.email, intake);
+      Object.assign(entry, { intake: r.intake, caseId: r.caseId, avg: intake.avg, next: r.next });
     }
     if (act === 'reject') {
       // 待建立的申請一起失效（RRACT 那邊就不能按「建立」）
@@ -4152,7 +4447,7 @@ const LT_ACTIONS = {
     }
     const cur = (await S.get('x_lt/' + email)) || { email, log: [] };
     await S.set('x_lt/' + email, { email, log: (cur.log || []).concat([entry]).slice(-200), updatedAt: now() });
-    return { ok: true, intake: entry.intake || '', url: entry.intake ? `${(CFG.rract && CFG.rract.url) || ''}#/intake/${entry.intake}` : '' };
+    return { ok: true, intake: entry.intake || '', caseId: entry.caseId || '', next: entry.next || [], url: entry.caseId ? `${(CFG.rract && CFG.rract.url) || ''}#/case/${entry.caseId}` : '' };
   },
 };
 Object.assign(ACTIONS, LT_ACTIONS);

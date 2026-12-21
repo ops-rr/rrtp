@@ -2109,7 +2109,7 @@
         if (LTS.cur !== p.email) return '';
         const reasons = LTS.mode === 'reject' ? LT_REJ : LTS.mode === 'exclude' ? LT_EXC : null;
         return `<div class="lt-act">
-          <div class="row" style="gap:6px">${pend ? '' : `<button class="btn sm ${LTS.mode === 'apply' ? 'primary' : ''}" data-ltm="apply">確認立案</button>`}
+          <div class="row" style="gap:6px"><button class="btn sm ${LTS.mode === 'apply' ? 'primary' : ''}" data-ltm="apply">確認立案</button>
             <button class="btn sm ${LTS.mode === 'reject' ? 'primary' : ''}" data-ltm="reject">不立案</button>
             ${pend ? '' : `<button class="btn sm ${LTS.mode === 'exclude' ? 'primary' : ''}" data-ltm="exclude">排除勾選並重算</button>`}</div>
           ${reasons ? `<div class="lt-form"><select class="ed-in" id="ltR"><option value="">選原因</option>${reasons.map(([k, nm]) => `<option value="${k}">${esc(nm)}</option>`).join('')}</select>
@@ -2119,13 +2119,13 @@
       const card = (p, pend) => `<div class="lt-item ${LTS.cur === p.email ? 'on' : ''}">
         <div class="lt-top" data-ltp="${esc(p.email)}"><a href="#/agent/${encodeURIComponent(p.email)}" class="lt-who">${esc(short(p.email))}</a>
           <span class="small soft">${p.lastN.map((h) => h.v).join('、')}</span><span class="spacer"></span><b style="color:var(--err)">${p.avg}</b></div>
-        ${pend ? `<div class="small">已送出申請，等 RRACT 建立 · ${p.intakes.map((i) => `<a href="${esc(LTS.data.url)}#/intake/${esc(i.id)}" target="_blank" rel="noopener">前往 RRACT</a>`).join('、')}</div>` : ''}
+        ${pend ? `<div class="small">已送出申請，還沒開單（按「確認立案」直接開單，或到 RRACT ${p.intakes.map((i) => `<a href="${esc(LTS.data.url)}#/intake/${esc(i.id)}" target="_blank" rel="noopener">確認畫面</a>`).join('、')}按「建立」）</div>` : ''}
         ${LTS.cur === p.email ? `<div class="lt-hist">${p.recent.map((h) => histRow(p, h, LTS.mode === 'exclude')).join('')}</div>${lastDec(p)}` : ''}
         ${form(p, pend)}</div>`;
       el.innerHTML = `<div class="lt-head"><b>建議立案</b><span class="chip">待決定 ${lt.todo.length}</span><span class="spacer"></span><button class="btn sm ghost" data-ltc>關閉</button></div>
         <div class="small soft" style="padding:0 16px 8px">近 ${lt.n} 次有效平均 &lt; ${lt.target}、有效考試滿 ${lt.n} 次、沒有進行中的改善單（RRACT 路線：${esc(L(LTS.data.route.name))}）。點專員看明細和決定。</div>
         <div class="lt-body">${lt.todo.length ? lt.todo.map((p) => card(p, false)).join('') : '<div class="empty-state small">目前沒有待決定的專員</div>'}
-          ${lt.pending.length ? `<div class="small muted" style="margin:12px 0 6px">已送出申請 ${lt.pending.length} 人</div>${lt.pending.map((p) => card(p, true)).join('')}` : ''}
+          ${lt.pending.length ? `<div class="small muted" style="margin:12px 0 6px">已送出申請、還沒開單 ${lt.pending.length} 人</div>${lt.pending.map((p) => card(p, true)).join('')}` : ''}
           ${lt.open.length ? `<div class="small soft" style="margin-top:12px">不列入：進行中 ${lt.open.length} 人（${lt.open.map((p) => `${esc(short(p.email))} <a href="${esc(LTS.data.url)}#/case/${esc(p.caseId)}" target="_blank" rel="noopener">${esc(p.caseId)}</a>`).join('、')}）</div>` : ''}</div>`;
       el.querySelector('[data-ltc]').onclick = () => { LTS.open = false; ltDrawer(); };
       el.querySelectorAll('[data-ltp]').forEach((h) => h.addEventListener('click', (e) => {
@@ -2143,13 +2143,11 @@
         if (LTS.mode !== 'apply' && !reason) { err.textContent = '請選原因'; return; }
         if (LTS.mode !== 'apply' && reason === 'other' && !remark) { err.textContent = '原因選「其他」要寫 Remark'; return; }
         if (LTS.mode === 'exclude' && !LTS.checked.size) { err.textContent = '請勾選要排除的考試'; return; }
-        let win = null;
         if (LTS.mode === 'apply') {
-          const ok = await modal(`<h2>送出立案申請到 RRACT</h2><div><b>${esc(short(p.email))}</b> · 近 ${lt.n} 次有效平均 ${p.avg}（${p.lastN.map((h) => h.v).join('、')}）</div>
-            <div class="small muted">送出後會開新分頁到 RRACT 的確認畫面，在那裡按「建立」才會開單。</div>
-            <div class="row" style="justify-content:flex-end"><button class="btn" data-close="">取消</button><button class="btn primary" data-close="ok">送出並前往 RRACT</button></div>`);
+          const ok = await modal(`<h2>在 RRACT 開測驗改善單</h2><div><b>${esc(short(p.email))}</b> · 近 ${lt.n} 次有效平均 ${p.avg}（${p.lastN.map((h) => h.v).join('、')}）</div>
+            <div class="small muted">按「確認立案」就直接在 RRACT 開單，你是啟案人，單會直接進第 2 站。開單前會再檢查這位專員有沒有進行中的單、在不在 RRACT 名單、每一站找不找得到處理人，有問題會在這裡顯示原因，不會開單。</div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close="">取消</button><button class="btn primary" data-close="ok">確認立案</button></div>`);
           if (ok !== 'ok') return;
-          win = window.open('about:blank', '_blank');
         }
         go.disabled = true;
         try {
@@ -2157,11 +2155,10 @@
             voidIntakes: pend ? p.intakes.map((i) => i.id) : [],
             intake: LTS.mode === 'apply' ? { cat: cat.id, catName: cat.name, target: lt.target, n: lt.n, avg: p.avg, qavg: p.qavg,
               scores: p.lastN.map((h) => ({ sid: h.s.sessionId, at: h.s.startAt, v: h.v, url: ltUrl(h.s.sessionId, p.email) })) } : null });
-          if (r.url) { if (win) win.location.href = r.url; else window.open(r.url, '_blank'); }
-          toast(LTS.mode === 'apply' ? '已送出申請，請在 RRACT 按「建立」' : LTS.mode === 'reject' ? '已記錄不立案' : '已排除並重算');
+          toast(LTS.mode === 'apply' ? `已在 RRACT 開單 ${r.caseId}${r.next && r.next.length ? '，第 2 站：' + r.next.join('、') : ''}` : LTS.mode === 'reject' ? '已記錄不立案' : '已排除並重算');
           LTS.cur = ''; LTS.mode = ''; LTS.checked = new Set();
           await ltLoad();
-        } catch (e) { if (win) win.close(); err.textContent = e.message; go.disabled = false; }
+        } catch (e) { err.textContent = e.message; go.disabled = false; }
       };
     }
     const LT_RET = { improved: 1, disposed: 1 };
