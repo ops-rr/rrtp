@@ -121,7 +121,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-22c';
+const VERSION = 'V2-2026-12-22f';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -3167,9 +3167,15 @@ function xSummaryFp(s) {
   const str = JSON.stringify([(s.assignees || []).join(','), +s.endAt || 0, !!s.ended, !!s.released, s.minutes, (s.retakeLog || []).length, s.absence || {}, +s.notesAt || 0]);
   let h = 5381;
   for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
-  return 'v4:' + String(h >>> 0) + ':' + str.length;     // v2（2026-12-14c）：摘要多了每題正確率；v3（2026-12-21）：改依每個案件裡的題號；v4（2026-12-22）：多了錯誤註記（notesAt 變了就重算）
+  return 'v5:' + String(h >>> 0) + ':' + str.length;     // v2（2026-12-14c）：摘要多了每題正確率；v3（2026-12-21）：改依每個案件裡的題號；v4（2026-12-22）：多了錯誤註記（notesAt 變了就重算）；v5（2026-12-22f）：錯題多了 k、c、q（RRACT 排程對錯誤註記的題號用）
 }
 const xSummaryOk = (s, t) => (s.mode === 'practice' ? sessionState(s, t) === 'closed' : !!s.released);
+/** 存結果摘要（2026-12-22d 抽出共用）：公布成績、講師打開單場成績或歷史成績時存；存失敗不影響原本的操作，下次打開再存 */
+async function xSaveSummary(sid, s, r, t) {
+  // JSON 來回一次：拿掉 undefined（Firestore 不收）
+  const data = JSON.parse(JSON.stringify({ fp: xSummaryFp(s), at: t, stats: r.stats, rows: r.rows }));
+  await S.set(`v3sessions/${sid}/summary/main`, data).catch((e) => console.warn('summary', sid, e));
+}
 function xSessionOut(id, s, t) {
   return { sessionId: id, title: s.title || id, mode: s.mode || 'exam', review: s.review || '', startAt: s.startAt, endAt: s.endAt, minutes: s.minutes,
     state: sessionState(s, t), caseCount: s.caseCount || (s.caseIds || []).length, questionCount: s.questionCount || 0, points: s.points || 0,
@@ -3833,6 +3839,8 @@ const EXAM = {
     ops.push({ op: 'update', path: 'v3sessions/' + sid, data: { released: true, releasedAt: t } },
       { op: 'update', path: 'meta/v3SessionIndex', data: { ['items.' + sid + '.released']: true } });
     await S.batch(ops);
+    // 2026-12-22d：公布時就存結果摘要，RRACT 排程不用等講師打開歷史成績
+    try { const s2 = Object.assign({}, s, { released: true }); await xSaveSummary(sid, s2, await xResultsOf(sid, s2), t); } catch (e) { console.warn('summary', sid, e); }
     return { released: ops.length - 2 };
   },
 
@@ -4003,9 +4011,9 @@ async function xResultsOf(sid, s) {
     kc.forEach((c, i) => c.mods.forEach((m, qi) => {
       const got = r.detail[i + ':' + m.id];
       // 練習：逐題判定（所有題型共用 qRight），答錯的列進「錯在哪」、還沒判定的不列
-      if (practice) { if (qRight(m, (a.answers || {})[i], undefined) === false) wrong.push({ label: `案件${i + 1} 第${qi + 1}題` }); return; }
-      if (got === null) wrong.push({ label: `案件${i + 1} 第${qi + 1}題`, pending: true });
-      else if (got < m.points - 1e-9) wrong.push({ label: `案件${i + 1} 第${qi + 1}題`, partial: got > 0 });
+      if (practice) { if (qRight(m, (a.answers || {})[i], undefined) === false) wrong.push({ k: i + ':' + m.id, c: i + 1, q: qi + 1, label: `案件${i + 1} 第${qi + 1}題` }); return; }
+      if (got === null) wrong.push({ k: i + ':' + m.id, c: i + 1, q: qi + 1, label: `案件${i + 1} 第${qi + 1}題`, pending: true });
+      else if (got < m.points - 1e-9) wrong.push({ k: i + ':' + m.id, c: i + 1, q: qi + 1, label: `案件${i + 1} 第${qi + 1}題`, partial: got > 0 });
     }));
     const lv = track.lv || [], pct = r.total ? r2((r.score / r.total) * 100) : null;
     // 每題得分比例（長期追蹤的 Q1、Q2 用）：考試＝得分÷配分（待給分＝null）；練習＝答對 1、答錯 0、還沒判定 null
@@ -4104,7 +4112,7 @@ const LT_RET = { improved: 1, disposed: 1 };   // 這兩種結案：之後要累
 // ───────── 確認立案直接在 RRACT 開單（2026-12-21 Chris）─────────
 // 講師在長期追蹤看過成績、按「確認立案」就直接開出 RRACT 測驗改善單，不用再到 RRACT 確認畫面按「建立」。
 // 用講師自己的 RRACT 帳號寫入（和寫 intakes 同一個登入）：RRACT 規則本來就允許 TW 開單（cases、caseSummaries、log、meta/counters），規則不用改。
-// 下面照搬 RRACT db.js（RRACT-dev-2026-12-21b）的 c_create、in_create、resolveStep、enterStep、monSnapshot、summaryOf；
+// 下面照搬 RRACT db.js（RRACT-dev-2026-12-22a）的 c_create、in_create、resolveStep、enterStep、monSnapshot、summaryOf；
 // RRACT 改這幾段時要一起改這裡（Python 排程也照搬了 enterStep、resolveStep）。
 const RK = (() => {
   const DAY = 86400e3;
@@ -4236,7 +4244,7 @@ const RK = (() => {
   function intakeQinfo(x, r) {
     const sc = (x.scores || []).map((s) => `${mdOf(s.at)} ${s.v}`).join('、');
     const q = x.qavg || [];
-    const o = { trigger: `近 ${x.n} 次${x.catName || '晨練'}有效平均 ${x.avg}（${sc}），低於 ${x.target}`, recent: String(x.avg), std: intakeStd(x, r) };
+    const o = { trigger: `連續 ${x.n} 次${x.catName || '晨練'}未達標（${sc}），門檻 ${x.target}，平均 ${x.avg}`, recent: String(x.avg), std: intakeStd(x, r) };
     if (q[0] != null) o.q1 = q[0] + '%';
     if (q[1] != null) o.q2 = q[1] + '%';
     return o;
@@ -4259,9 +4267,10 @@ const RK = (() => {
       retN: c.status === 'open' && c.retFlag === c.step ? ((c.retN || {})[c.step] || 1) : 0, extN: c.extN || 0, inBr: !!step.branch, termReason: c.termReason || null,
     };
   }
+  // 12/22：成員本人不直接放進來，輪到他處理才看得到（和 RRACT 一樣）
   function viewersOf(c, us) {
     const ms = activeMembers(c).map((m) => m.email);
-    return uniq([c.initiator].concat(ms, ms.map((e) => (us[e] || {}).sup), (c.assignees || []).map((a) => a.email), (c.disputes || []).flatMap((d) => (d.who || []).concat([d.by])), c.viewers || []));
+    return uniq([c.initiator].concat(ms.map((e) => (us[e] || {}).sup), (c.assignees || []).map((a) => a.email), (c.disputes || []).flatMap((d) => (d.who || []).concat([d.by])), c.viewers || []));
   }
 
   /**
@@ -4503,8 +4512,7 @@ const EXAM_RESULTS = {
         if (sum && sum.fp === fp) return { session: xSessionOut(id, s, t), stats: sum.stats, rows: sum.rows };
       }
       const r = await xResultsOf(id, s);
-      // JSON 來回一次：拿掉 undefined（Firestore 不收）
-      if (ok && m.isTeacher) await S.set(`v3sessions/${id}/summary/main`, JSON.parse(JSON.stringify({ fp, at: t, stats: r.stats, rows: r.rows }))).catch((e) => console.warn('summary', id, e));
+      if (ok && m.isTeacher) await xSaveSummary(id, s, r, t);
       return r;
     }));
     const ok = list.filter(Boolean);
@@ -4513,11 +4521,16 @@ const EXAM_RESULTS = {
       rows: ok.flatMap((r) => r.rows.map((x) => Object.assign({ sessionId: r.session.sessionId, title: r.session.title, mode: r.session.mode, startAt: r.session.startAt }, x))) };
   },
   x_results: async (b) => {
-    await whoAmI();
+    const m = await whoAmI(), t = now();
     const [sid, s] = await xSessionDoc(b.sessionId);
     await needSessionReader(s);              // BPO 標註：組別有 BPO、已公布成績的才看得到（2026-12-22）
-    const [cats, errReasons] = await Promise.all([loadList('quizCats'), loadList('errReasons')]);
-    return Object.assign(await xResultsOf(sid, s), { reasons: await loadList('absReasons'), errReasons, noteOn: !!(cats.find((c) => c.id === s.cat) || {}).note });
+    const [cats, errReasons, r] = await Promise.all([loadList('quizCats'), loadList('errReasons'), xResultsOf(sid, s)]);
+    // 2026-12-22d：講師打開單場成績時，摘要還沒有或過期就順便存（練習沒有公布這一步，靠這裡）
+    if (m.isTeacher && xSummaryOk(s, t)) {
+      const sum = await S.get(`v3sessions/${sid}/summary/main`).catch(() => null);
+      if (!sum || sum.fp !== xSummaryFp(s)) await xSaveSummary(sid, s, r, t);
+    }
+    return Object.assign(r, { reasons: await loadList('absReasons'), errReasons, noteOn: !!(cats.find((c) => c.id === s.cat) || {}).note });
   },
   x_agentHistory: async (b) => {
     await needReader();
