@@ -196,9 +196,10 @@
       me = await api('me');
       if (!me.isReader && !me.isTagger && !store.get('rrqp2:lang')) { lang = 'en'; document.documentElement.lang = 'en'; } // 專員預設英文（BPO 標註和講師一樣預設中文，2026-12-22）
       if (me.isTeacher && (!location.hash || location.hash === '#/')) location.hash = '#/drafts';
-      if (me.isTL && !/^#\/(results|xresults|agent|xsession|sop)\b/.test(location.hash)) location.hash = '#/results';
+      // TL、BPO 標註也可能被指派考試：作答連結（#/x、#/s）不能導走（2026-12-22g）
+      if (me.isTL && !/^#\/(results|xresults|agent|xsession|sop|x|s)\b/.test(location.hash)) location.hash = '#/results';
       if (me.isQA && !/^#\/sop\b/.test(location.hash)) location.hash = '#/sop';
-      if (me.isTagger && !/^#\/(sessions|xsession|xresults|sop)\b/.test(location.hash)) location.hash = '#/sessions';
+      if (me.isTagger && !/^#\/(sessions|xsession|xresults|sop|x|s)\b/.test(location.hash)) location.hash = '#/sessions';
       route();
     } catch (e) {
       if (!auth) return;

@@ -301,7 +301,7 @@
     const absCell = (r) => {
       if (r.status === 'submitted' || !closed) return '';
       const a = r.absence, tip = a ? `${a.by} ${fmtDT(a.at)}${a.note ? '：' + a.note : ''}` : '';
-      if (ro && !tg) return a ? `<span class="chip" title="${esc(tip)}">${esc(rsName(a.r))}</span>` : `<span class="chip warn">${U('缺考', 'Absent')}</span>`;
+      if ((ro && !tg) || (tg && r.email === X.me.email)) return a ? `<span class="chip" title="${esc(tip)}">${esc(rsName(a.r))}</span>` : `<span class="chip warn">${U('缺考', 'Absent')}</span>`;
       return `<select data-abs="${esc(r.email)}" title="${esc(tip)}" style="height:30px;border:1px solid var(--line2);border-radius:6px"><option value="">${U('缺考（未標註）', 'Absent (not marked)')}</option>
         ${meta.reasons.filter((x) => x.active || (a && a.r === x.id)).map((x) => `<option value="${esc(x.id)}" ${a && a.r === x.id ? 'selected' : ''}>${esc(nmOf(x))}</option>`).join('')}</select>${a && a.note ? `<div class="small soft">${esc(a.note)}</div>` : ''}`;
     };
@@ -598,7 +598,7 @@
   /** 註記欄位：能改＝下拉＋Remark；不能改＝文字。line＝true 時排成一行（簡答、SOP、依專員用） */
   function noteHtml(d, email, k, n, line) {
     n = n || { r: '', t: '' };
-    if (!d.canNote) {
+    if (!d.canNote || (X.me.isTagger && email === X.me.email)) {     // BPO 標註不能標自己的（2026-12-22g）
       const txt = n.r ? `<b>${esc(errNm(d, n.r))}</b>${n.t ? `<span class="soft">　${esc(n.t)}</span>` : ''}` : `<span class="soft">${U('未註記', 'Not noted')}</span>`;
       return line ? `<div class="xnote"><span class="xnote-l">${U('錯誤主因', 'Error cause')}</span><span>${txt}</span></div>` : txt;
     }

@@ -121,7 +121,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-22f';
+const VERSION = 'V2-2026-12-22g';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -3159,6 +3159,8 @@ const TAG_GROUP = 'bpo';
 const tagOk = (s) => !!(s && s.released && (s.groups || []).includes(TAG_GROUP));
 async function needSessionReader(s) { const m = await whoAmI(); if (m.isReader || (m.isTagger && tagOk(s))) return m; fail('沒有權限看這場測驗 / No access to this quiz'); }
 async function needSessionNoter(s) { const m = await whoAmI(); if (m.isTeacher || (m.isTagger && tagOk(s))) return m; fail('沒有權限標註這場測驗 / No permission to mark this quiz'); }
+// BPO 標註自己也會被指派考試：不能標自己的缺考、錯誤註記（2026-12-22g；firestore.rules 也擋）
+const noSelfTag = (m, email) => { if (m.isTagger && email === m.email) fail('不能標註自己的考試，請講師處理 / You cannot mark your own quiz'); };
 const notesOf = (g) => { const n = (g && g.notes) || {}, o = {}; Object.keys(n).forEach((k) => { if (n[k] && n[k].r) o[k] = { r: String(n[k].r), t: String(n[k].t || '') }; }); return o; };
 // 這題可以註記：考試＝有分數且沒拿滿分（部分給分也算）；練習（配分 0）＝選擇題答錯
 const noteable = (m, got, a) => (m.points > 0 ? got !== null && got !== undefined && got < m.points - 1e-9 : m.type === 'mc' && !mcOk(m, ((a || {}).mc || {})[m.id]));
@@ -3647,6 +3649,7 @@ const EXAM = {
     const m = await needSessionNoter(s);     // BPO 標註也可以（2026-12-22）
     const email = String(b.email || '').trim().toLowerCase(), r = String(b.reason || '');
     if (!(s.assignees || []).includes(email)) fail('這位專員不在名單裡 / Not assigned');
+    noSelfTag(m, email);
     if (sessionState(s, t) === 'open' || sessionState(s, t) === 'scheduled') fail('測驗結束後才能標註缺考原因 / Mark absences after the quiz ends');
     const a = await S.get(`v3sessions/${sid}/attempts/${email}`).catch(() => null);
     if (a && a.submittedAt) fail('這位專員已經交卷 / Already submitted');
@@ -4553,6 +4556,7 @@ const EXAM_RESULTS = {
     Object.entries(b.notes || {}).forEach(([email, nn]) => {
       const e = String(email).toLowerCase();
       if (!(s.assignees || []).includes(e)) fail('這位專員不在名單裡 / Not assigned: ' + e);
+      noSelfTag(m, e);
       const notes = {};
       Object.entries(nn || {}).forEach(([k, v]) => {
         if (!/^\d+:[\w-]{1,20}$/.test(k)) return;
