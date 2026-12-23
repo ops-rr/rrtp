@@ -121,7 +121,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-23a';
+const VERSION = 'V2-2026-12-23b';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -4264,7 +4264,7 @@ const RK = (() => {
   function intakeQinfo(x, r) {
     const sc = (x.scores || []).map((s) => `${mdOf(s.at)} ${s.v}`).join('、');
     const q = x.qavg || [];
-    const o = { trigger: `連續 ${x.n} 次${x.catName || '晨練'}未達標（${sc}），門檻 ${x.target}，平均 ${x.avg}`, recent: String(x.avg), std: intakeStd(x, r) };
+    const o = { trigger: `近 ${x.n} 次${x.catName || '晨練'}平均未達標（${sc}），門檻 ${x.target}，平均 ${x.avg}`, recent: String(x.avg), std: intakeStd(x, r) };
     if (q[0] != null) o.q1 = q[0] + '%';
     if (q[1] != null) o.q2 = q[1] + '%';
     return o;

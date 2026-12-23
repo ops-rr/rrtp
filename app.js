@@ -2042,7 +2042,7 @@
     }
 
     /**
-     * 建議立案名單（2026-12-18，Kevin 定案版）：連續 n 次有效考試都 < 達標分數、沒有進行中的測驗改善單（2026-12-22e：原本看平均，改成每次都未達標）
+     * 建議立案名單（2026-12-18，Kevin 定案版）：近 n 次有效考試平均 < 達標分數、沒有進行中的測驗改善單（2026-12-23b：22e 改成每次都未達標，講師確認後改回看平均）
      *   有效＝交卷且有分數、沒被排除；n 和達標分數讀 RRACT 路線設定
      *   重新評估：RRACT 已改善／轉處置結案 → 結案日之後累積 n 次新的；不立案、RRACT 終止 → 之後有一次新考試就重新評估
      *   不看上方的組別、日期篩選（用這個類別所有已結束的測驗）
@@ -2081,8 +2081,8 @@
         const valid = hist.filter((h) => h.kind === 'v');
         if (valid.length < n) return;
         if (rejAt && !valid.some((h) => h.s.startAt > rejAt)) return;
-        const lastN = valid.slice(-n), avg = r1(lastN.reduce((a, h) => a + h.v, 0) / n);   // avg 只用來顯示和排序
-        if (!lastN.every((h) => h.v < target)) return;
+        const lastN = valid.slice(-n), mean = lastN.reduce((a, h) => a + h.v, 0) / n, avg = r1(mean);   // mean 判斷用、avg 顯示和排序用（四捨五入）
+        if (mean >= target) return;
         const qavg = QS.map((_, k) => { const v = lastN.map((h) => h.q[k]).filter((y) => y !== null && y !== undefined); return v.length ? Math.round(v.reduce((a, y) => a + y, 0) / v.length) : null; });
         const from = lastN[0].s.startAt;
         const item = { email, avg, lastN, qavg, recent: hist.filter((h) => h.s.startAt >= from || h.kind === 'ex').slice(-(n + 4)).reverse(), log };
@@ -2137,7 +2137,7 @@
         ${LTS.cur === p.email ? `<div class="lt-hist">${p.recent.map((h) => histRow(p, h, LTS.mode === 'exclude')).join('')}</div>${ltErr(p)}${lastDec(p)}` : ''}
         ${form(p, pend)}</div>`;
       el.innerHTML = `<div class="lt-head"><b>建議立案</b><span class="chip">待決定 ${lt.todo.length}</span><span class="spacer"></span><button class="btn sm ghost" data-ltc>關閉</button></div>
-        <div class="small soft" style="padding:0 16px 8px">連續 ${lt.n} 次有效考試都 &lt; ${lt.target}、沒有進行中的改善單（RRACT 路線：${esc(L(LTS.data.route.name))}）。點專員看明細和決定。</div>
+        <div class="small soft" style="padding:0 16px 8px">近 ${lt.n} 次有效考試平均 &lt; ${lt.target}、沒有進行中的改善單（RRACT 路線：${esc(L(LTS.data.route.name))}）。點專員看明細和決定。</div>
         <div class="lt-body">${lt.todo.length ? lt.todo.map((p) => card(p, false)).join('') : '<div class="empty-state small">目前沒有待決定的專員</div>'}
           ${lt.pending.length ? `<div class="small muted" style="margin:12px 0 6px">已送出申請、還沒開單 ${lt.pending.length} 人</div>${lt.pending.map((p) => card(p, true)).join('')}` : ''}
           ${lt.open.length ? `<div class="small soft" style="margin-top:12px">不列入：進行中 ${lt.open.length} 人（${lt.open.map((p) => `${esc(short(p.email))} <a href="${esc(LTS.data.url)}#/case/${esc(p.caseId)}" target="_blank" rel="noopener">${esc(p.caseId)}</a>`).join('、')}）</div>` : ''}</div>`;
@@ -2158,7 +2158,7 @@
         if (LTS.mode !== 'apply' && reason === 'other' && !remark) { err.textContent = '原因選「其他」要寫 Remark'; return; }
         if (LTS.mode === 'exclude' && !LTS.checked.size) { err.textContent = '請勾選要排除的考試'; return; }
         if (LTS.mode === 'apply') {
-          const ok = await modal(`<h2>在 RRACT 開測驗改善單</h2><div><b>${esc(short(p.email))}</b> · 連續 ${lt.n} 次未達標（${p.lastN.map((h) => h.v).join('、')}），平均 ${p.avg}</div>
+          const ok = await modal(`<h2>在 RRACT 開測驗改善單</h2><div><b>${esc(short(p.email))}</b> · 近 ${lt.n} 次平均未達標（${p.lastN.map((h) => h.v).join('、')}），平均 ${p.avg}</div>
             <div class="small muted">按「確認立案」就直接在 RRACT 開單，你是啟案人，單會直接進第 2 站。開單前會再檢查這位專員有沒有進行中的單、在不在 RRACT 名單、每一站找不找得到處理人，有問題會在這裡顯示原因，不會開單。</div>
             <div class="row" style="justify-content:flex-end"><button class="btn" data-close="">取消</button><button class="btn primary" data-close="ok">確認立案</button></div>`);
           if (ok !== 'ok') return;
@@ -2230,7 +2230,7 @@
         : !LTS.data.linked ? `<div class="kd">${esc(LTS.data.err || '第一次使用要登入 RRACT（同一個公司帳號）')}</div><button class="btn sm" data-lt="login" style="margin-top:4px">登入 RRACT</button>`
         : !lt ? '<div class="kd" style="color:var(--err)">RRACT 沒有啟用中的測驗成績改善路線</div>'
         : `<div class="kv" style="${lt.todo.length ? 'color:var(--err)' : ''}">${lt.todo.length} 人<span class="small soft" style="font-weight:400"> 待決定</span></div>
-           <div class="kd soft">連續 ${lt.n} 次 &lt; ${lt.target} · <a href="#" data-lt="open">查看並決定</a></div>`}</div>`;
+           <div class="kd soft">近 ${lt.n} 次平均 &lt; ${lt.target} · <a href="#" data-lt="open">查看並決定</a></div>`}</div>`;
       const ltOpenOf = lt ? lt.openBy : {};
       const kpi = !last ? '' : `<div class="tk-kpi">
         <div class="tk-k"><div class="small soft">應考</div><div class="kv">${due(last)}</div></div>
