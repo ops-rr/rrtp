@@ -121,7 +121,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-22g';
+const VERSION = 'V2-2026-12-23a';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -262,11 +262,16 @@ const ERR_DEFAULT = [{ id: 'miss', name: '漏看案件資訊', en: 'Missed case 
   { id: 'logic', name: '判斷邏輯錯誤', en: 'Wrong judgment' }, { id: 'q', name: '題目理解錯誤', en: 'Misread the question' }, { id: 'care', name: '粗心誤選', en: 'Careless pick' }, { id: 'other', name: '其他', en: 'Other' }];
 const LISTS = { quizCats: { path: 'settings/quizCats', def: QUIZ_CATS_DEFAULT, label: '測驗類別' }, absReasons: { path: 'settings/absReasons', def: ABS_DEFAULT, label: '缺考原因' },
   errReasons: { path: 'settings/errReasons', def: ERR_DEFAULT, label: '錯誤主因' } };
+// 打亂順序（2026-12-23 Chris）：opt＝選項、case＝案件順序、mod＝同一案件裡的考題順序。
+//   只改專員作答時看到的順序（cases.js shuffleCases、optOrder）；作答、足跡、成績一律存原本的編號
+const SHUFFLE_DEFAULT = { opt: true, case: true, mod: false };
+const shuffleIn = (v) => ({ opt: !!(v && v.opt), case: !!(v && v.case), mod: !!(v && v.mod) });
 async function loadList(k) {
   const d = await S.get(LISTS[k].path).catch(() => null);
   // qs：固定題目名稱（2026-12-14c，只有測驗類別用；例如晨練＝Q1 真實退貨原因判斷、Q2 協議判斷）
   // note：測驗類別有沒有開「錯誤註記」（2026-12-22）
-  return ((d && d.items) || LISTS[k].def).map((x) => ({ id: x.id, name: x.name, en: x.en || '', active: x.active !== false, qs: Array.isArray(x.qs) ? x.qs : [], note: x.note === true }));
+  // shuffle：這個類別的考試預設打亂哪些順序（2026-12-23）；沒設定過＝選項、案件順序
+  return ((d && d.items) || LISTS[k].def).map((x) => ({ id: x.id, name: x.name, en: x.en || '', active: x.active !== false, qs: Array.isArray(x.qs) ? x.qs : [], note: x.note === true, shuffle: shuffleIn(x.shuffle || SHUFFLE_DEFAULT) }));
 }
 async function loadGroups() {
   const d = await S.get('settings/groups').catch(() => null);
@@ -1355,7 +1360,8 @@ const ACTIONS = {
       // 英文名稱（2026-12-15，選填；目前缺考原因用，介面切成英文時顯示，沒填就顯示中文）
       const en = b.key === 'absReasons' || b.key === 'errReasons' ? String(x.en || '').trim().slice(0, 40) : '';
       const note = b.key === 'quizCats' && x.note === true;   // 錯誤註記（2026-12-22）
-      return Object.assign({ id, name, active: x.active !== false }, en ? { en } : {}, qs.length ? { qs } : {}, note ? { note } : {});
+      const shuffle = b.key === 'quizCats' ? shuffleIn(x.shuffle || SHUFFLE_DEFAULT) : null;   // 考試預設打亂的順序（2026-12-23）
+      return Object.assign({ id, name, active: x.active !== false }, en ? { en } : {}, qs.length ? { qs } : {}, note ? { note } : {}, shuffle ? { shuffle } : {});
     });
     if (!items.some((x) => x.active)) fail(`至少要有一個啟用中的${L.label} / Keep at least one active item`);
     await S.set(L.path, { items, updatedAt: now(), updatedBy: m.email });
@@ -3181,7 +3187,8 @@ async function xSaveSummary(sid, s, r, t) {
 function xSessionOut(id, s, t) {
   return { sessionId: id, title: s.title || id, mode: s.mode || 'exam', review: s.review || '', startAt: s.startAt, endAt: s.endAt, minutes: s.minutes,
     state: sessionState(s, t), caseCount: s.caseCount || (s.caseIds || []).length, questionCount: s.questionCount || 0, points: s.points || 0,
-    answersOpen: !!s.answersOpen, released: !!s.released, createdBy: s.createdBy || '', cat: s.cat || '', groups: s.groups || [] };
+    answersOpen: !!s.answersOpen, released: !!s.released, createdBy: s.createdBy || '', cat: s.cat || '', groups: s.groups || [],
+    shuffle: s.shuffle ? shuffleIn(s.shuffle) : null };      // null＝2026-12-23 以前發佈的，沒設定過
 }
 async function xSessionDoc(id) {
   const sid = String(id || '').trim().toUpperCase();
@@ -3588,7 +3595,7 @@ const EXAM = {
       await S.set(`v3sessions/${sid}/images/${id}`, { mime: im.mime || '', n: im.n || 0 });
     }
     const sess = { title, mode, review, startAt: S.ts(startAt), endAt: S.ts(endAt), minutes, graceMin: Number((settings.autoSubmitGraceMin || {}).value) || GRACE_MIN,
-      assignees, caseIds: ids, caseCount: ids.length, questionCount: qn, points: r2(pts), ended: false, released: false, answersOpen: false, createdBy: m.email, createdAt: t, cat, groups };
+      assignees, caseIds: ids, caseCount: ids.length, questionCount: qn, points: r2(pts), ended: false, released: false, answersOpen: false, createdBy: m.email, createdAt: t, cat, groups, shuffle: shuffleIn(b.shuffle) };
     const ops = [
       ...sopP.docs.map((x) => ({ op: 'set', path: `v3sessions/${sid}/sops/${x.tb}`, data: x.data })),
       { op: 'set', path: `v3sessions/${sid}/paper/public`, data: { cases: pub } },
@@ -3639,6 +3646,16 @@ const EXAM = {
     await S.batch(ids.map((id) => ({ op: 'update', path: 'v3sessions/' + id, data: Object.assign({ metaBy: m.email, metaAt: now() }, data) }))
       .concat({ op: 'update', path: 'meta/v3SessionIndex', data: idx }));
     return { updated: ids.length };
+  },
+  /** 打亂順序（2026-12-23 Chris）：發佈後、還沒有人開始作答前可以改；有人開始就鎖住，避免考到一半順序變掉 */
+  x_setShuffle: async (b) => {
+    await needTeacher();
+    const [sid, s] = await xSessionDoc(b.sessionId);
+    if (s.released) fail('成績已公布，不能改打亂順序 / Results already released');
+    if ((await S.list(`v3sessions/${sid}/attempts`)).length) fail('已經有人開始作答，不能改打亂順序 / Someone has already started');
+    const shuffle = shuffleIn(b.shuffle);
+    await S.update('v3sessions/' + sid, { shuffle });
+    return { shuffle };
   },
   /**
    * 缺考標註（2026-12-14 Chris）：測驗結束後，講師幫沒交卷的人標原因（請假、排休、離職…），統計時算免考、不算缺考。

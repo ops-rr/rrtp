@@ -237,7 +237,7 @@
     try { d = await X.api('c_get', { caseId: id }); } catch (e) { X.showError(e, main); return; }
     if (d.status === 'approved' || X.me.role !== 'tw') main = X.shell('bank', '');      // 導覽列亮在案件所在的頁面
     CUR = { caseId: d.caseId, copyOf: d.copyOf || '', status: d.status, title: d.title, rev: d.rev, notes: d.notes, priv: d.private || {}, canEdit: d.canEdit, canDelete: d.canDelete,
-      tx: Object.assign({ state: '', missed: [] }, d.tx),
+      tx: Object.assign({ state: '', missed: [] }, d.tx), txSec: d.txSec || {},
       updatedAt: d.updatedAt, updatedBy: d.updatedBy, approvedBy: d.approvedBy, groups: d.groups || [], topics: d.topics || [], tags: d.tags || [] };
     C = d.case;
     // 2026-12-10b：已上架的案件先不留原樣，按「下架修改」時再把上架版本當原樣（kind＝relist）
@@ -393,7 +393,8 @@
   function txrOpen() {
     MORE_OPEN = false;
     if (!txrCan()) return X.toast('只有使用對象「TW＋BPO」、已上架的案件才有英文對照');
-    TXR = { filter: 'all', edit: -1, busy: false };
+    // 改動紀錄（2026-12-10d）：sec／last 算檢查英文的實際時間（同編輯頁，間隔超過 5 分鐘不算）；changed＝這次有改過，關閉時寫一次統計
+    TXR = { filter: 'all', edit: -1, busy: false, caseId: CUR.caseId, title: CUR.title, sec: 0, last: Date.now(), changed: false, txSec: CUR.txSec || {} };
     let box = document.getElementById('txrBox');
     if (!box) { box = document.createElement('div'); box.id = 'txrBox'; document.body.appendChild(box); }
     document.addEventListener('keydown', txrKey);
@@ -401,10 +402,27 @@
     renderBar(); txrRender();
   }
   function txrClose() {
+    if (TXR && TXR.changed) txrLog(TXR);
     TXR = null;
     const box = document.getElementById('txrBox');
     if (box) box.remove();
     document.removeEventListener('keydown', txrKey);
+  }
+  /** 英文檢查的實際時間：每個動作和上一個動作間隔 5 分鐘內才算 */
+  function txrTick() {
+    if (!TXR) return;
+    const t = Date.now();
+    if (t - TXR.last <= ED_GAP) TXR.sec += (t - TXR.last) / 1000;
+    TXR.last = t;
+  }
+  /** 關閉英文對照、這次有改過：把句數和檢查時間寫進管理員的改動紀錄（1 次寫入）。失敗不影響講師 */
+  function txrLog(x) {
+    txrTick();
+    const count = { ok: 0, man: 0, un: 0, none: 0 };
+    (x.rows || []).forEach((r) => { if (r.st === 'ok' || r.st === 'man' || r.st === 'un') count[r.st]++; else if (r.st === 'none' || r.st === 'wait') count.none++; });
+    const txSec = Object.assign({}, x.txSec), me = X.me.email, add = Math.round(x.sec);
+    if (add > 0) txSec[me] = (Number(txSec[me]) || 0) + add;           // 最後一次存檔到關閉之間的時間也算
+    X.api('e_txLog', { caseId: x.caseId, title: x.title, count, txSec }).catch((e) => console.warn('e_txLog', e));
   }
   function txrKey(e) { if (e.key === 'Escape' && TXR && TXR.edit < 0) txrClose(); }
   function txrRender() {
@@ -447,8 +465,11 @@
   async function txrSave(items, msg) {
     if (!TXR || TXR.busy) return;
     TXR.busy = true; txrRender();
+    txrTick();
+    const add = Math.round(TXR.sec);
     try {
-      const r = await X.api('c_txSave', { caseId: CUR.caseId, items });
+      const r = await X.api('c_txSave', { caseId: CUR.caseId, items, addSec: add });
+      if (TXR) { TXR.sec = Math.max(0, TXR.sec - add); TXR.changed = true; if (r.txSec) TXR.txSec = CUR.txSec = r.txSec; }
       CUR.tx.edit = r.edit; CUR.tx.un = r.un; CUR.tx.state = r.txState || CUR.tx.state;
       const m = MAIN.i18n || (MAIN.i18n = {}), tx = m.tx || (m.tx = {});
       items.forEach((x) => { if (r.en[x.zh]) tx[x.zh] = r.en[x.zh]; else delete tx[x.zh]; });
@@ -460,8 +481,8 @@
   }
   window.CQTX = {
     open: txrOpen, close: txrClose,
-    filter: (k) => { TXR.filter = k; TXR.edit = -1; txrRender(); },
-    edit: (i) => { TXR.edit = i; txrRender(); },
+    filter: (k) => { txrTick(); TXR.filter = k; TXR.edit = -1; txrRender(); },
+    edit: (i) => { txrTick(); TXR.edit = i; txrRender(); },
     ok: (i) => txrSave([{ zh: TXR.rows[i].zh, k: 'ok' }], '已確認'),
     reset: (i) => txrSave([{ zh: TXR.rows[i].zh, k: '' }], TXR.rows[i].st === 'man' ? '已改回機器翻譯' : '已取消確認'),
     save: (i) => {
@@ -1417,13 +1438,14 @@
   function mcAgentHtml(md, no) {
     const picks = mcPicks(A.mc[md.id]), key = mcKey(md), multi = mcMulti(md);
     const showAns = A.submitted && reveal();
-    const opts = md.options.map((o, i) => {
+    const opts = optOrder(md).map((i, no) => {       // i＝原本第幾個選項（存檔用）、no＝畫面上第幾個
+      const o = md.options[i];
       let cls = 'copt' + (multi ? ' multi' : '');
       if (picks.includes(i)) cls += ' sel';
       if (showAns && key.includes(i)) cls += ' right';
       if (showAns && picks.includes(i) && !key.includes(i)) cls += ' wrong';
       const en = dmsLang() === 'en' && (md.optionsEn || [])[i];        // 套用選項範本的選項：用範本裡人寫的英文
-      return `<div class="${cls}" onclick="CQ.pickMc('${md.id}',${i},${multi ? 1 : 0})"><span class="l">${LETTERS[i]}</span><span>${en ? esc(en) : TE(o)}</span></div>`;
+      return `<div class="${cls}" onclick="CQ.pickMc('${md.id}',${i},${multi ? 1 : 0})"><span class="l">${LETTERS[no]}</span><span>${en ? esc(en) : TE(o)}</span></div>`;
     }).join('');
     return `<div class="mod qmod"><div class="mh">${no}. ${TQ(md)}${multi ? `<span class="mc-multi">${U('複選', 'Multiple answers')}</span>` : ''}<span class="sp"></span><span class="pts">${ptsLabel(md)}</span></div>
       ${multi && !A.submitted ? `<div class="hint">${U('選出所有正確的選項，全部選對才給分', 'Select all correct options; points are given only when all are correct')}</div>` : ''}${opts}
@@ -2642,6 +2664,52 @@
     return c;
   }
 
+  // ── 打亂順序（2026-12-23 Chris）──
+  // 只改專員看到的順序：EX.idx、選項編號、題目 ID 都還是原本的，存檔、批改、統計不用改。
+  // 順序由「測驗編號＋專員帳號」算出來，同一個人重新整理也不會變；看得到正解之後恢復原始順序。
+  const SHUFFLE_KEYS = ['opt', 'case', 'mod'];
+  function seedRandom(text) {
+    let h = 2166136261;
+    for (const ch of text) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
+    return () => {
+      h = (h + 0x6D2B79F5) | 0;
+      let t = Math.imul(h ^ (h >>> 15), 1 | h);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffleList(list, seed) {
+    const out = list.slice(), rand = seedRandom(seed);
+    for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+    return out;
+  }
+  const isShuffled = (key) => !!(EX && !EX.reveal && EX.session.shuffle && EX.session.shuffle[key]);
+  const shuffleSeed = (name) => [EX.sid, X.me.email, name].join('|');
+  /** 選項的顯示順序：[原本第幾個選項, …] */
+  function optOrder(md) {
+    const order = md.options.map((_, i) => i);
+    return isShuffled('opt') ? shuffleList(order, shuffleSeed('opt|' + md.id)) : order;
+  }
+  /** 考題順序：選擇題、簡答題在同一段裡互換；綁定的簡答跟著它的選擇題；情境說明、補充資訊、SOP 路徑題固定不動 */
+  function shuffleModules(mods, seed) {
+    const out = [];
+    let part = [];        // 這一段的考題，每一組＝[選擇題, 綁定的簡答…]
+    const flush = () => { shuffleList(part, seed + '|' + out.length).forEach((group) => out.push(...group)); part = []; };
+    mods.forEach((md) => {
+      if (md.type !== 'mc' && md.type !== 'short') { flush(); out.push(md); return; }
+      const owner = md.type === 'short' && md.bindTo && part.find((group) => group.some((x) => x.id === md.bindTo));
+      if (owner) owner.push(md); else part.push([md]);
+    });
+    flush();
+    return out;
+  }
+  /** 開啟考卷時排一次：EX.order＝案件的顯示順序 [原本第幾個案件, …] */
+  function shuffleCases() {
+    EX.order = EX.cases.map((_, i) => i);
+    if (isShuffled('case')) EX.order = shuffleList(EX.order, shuffleSeed('case'));
+    if (isShuffled('mod')) EX.cases.forEach((c, i) => { c.modules = shuffleModules(c.modules, shuffleSeed('mod|' + i)); });
+  }
+
   /** 作答畫面：d 來自 x_open / x_start（作答中）或 x_result（交卷後）；opt.result = 交卷後檢視 */
   function take(main, d, ctx, opt = {}) {
     X = ctx; CUR = null;
@@ -2662,6 +2730,7 @@
       track: Object.assign({ c: {}, lv: [], ed: {}, ps: {} }, d.track || {}), sops: null,
       offset: (d.serverNow || Date.now()) - Date.now(), startedAt: (d.attempt || {}).startedAt || Date.now(), deadline: (d.attempt || {}).deadline || 0,
       dirtyAns: false, dirtyTrack: false, lastSave: Date.now(), saving: false, saveErr: '', awayAt: null, submitting: false };
+    shuffleCases();
     mode = 'agent'; sideTab = 'quiz'; VIEW = -1;
     main.classList.add('cq-full');
     main.innerHTML = `<div class="cq" id="cq">
@@ -2690,7 +2759,7 @@
       X.api('x_sops', { sessionId: ex.sid }).then((r) => { ex.sops = r.sops || {}; }).catch((e) => { ex.sops = {}; X.toast(U('讀取 SOP 失敗：', 'Failed to load SOP: ') + e.message, 6000); })
         .then(() => { if (EX === ex && $('#cq')) { renderSide(); exBar(); } });
     }
-    exShow(0);
+    exShow(EX.order[0] || 0);
     if (!readOnly) {
       EX.tick = setInterval(exTick, 1000);
       X.setLeaveGuard(() => { exSave(true); return true; });
@@ -2724,7 +2793,7 @@
       : `<span class="sv">${U('已自動儲存', 'Saved')} ${new Date(EX.lastSave).toLocaleTimeString('sv-SE').slice(0, 5)}</span>`;
     $('#cqBar').innerHTML = `<a class="cbtn" href="${X.me.isTeacher ? '#/mine' : '#/'}">← ${U('我的測驗', 'My quizzes')}</a><span class="cid">${esc(s.sessionId)}</span><b>${esc(s.title)}</b>
       <span class="chipc ${EX.readOnly ? 'ok' : ''}">${s.mode === 'practice' ? U('練習', 'Practice') : U('考試', 'Exam')}${EX.readOnly ? U('・已交卷', ' · Submitted') : ''}</span>
-      <span class="exnav">${EX.cases.map((_, i) => `<button class="${i === EX.idx ? 'on' : ''}" onclick="CQ.exCase(${i})">${U('案件', 'Case')} ${i + 1}${!EX.readOnly && answeredAll(i) ? ' ✓' : ''}</button>`).join('')}</span>
+      <span class="exnav">${EX.order.map((i, no) => `<button class="${i === EX.idx ? 'on' : ''}" onclick="CQ.exCase(${i})">${U('案件', 'Case')} ${no + 1}${!EX.readOnly && answeredAll(i) ? ' ✓' : ''}</button>`).join('')}</span>
       <span style="flex:1"></span>
       ${EX.readOnly ? (EX.result ? `<span class="exscore">${U('成績', 'Score')} <b>${EX.result.score}</b> / ${EX.result.total}</span>` : '')
         : `${sv}<span class="extimer ${left < 300000 ? 'warn' : ''}" id="cqTimer">${U('剩餘', 'Time left')} ${mm}:${String(ss).padStart(2, '0')}</span>
@@ -2734,7 +2803,7 @@
     box.className = 'pv';
     const s = EX.session;
     box.innerHTML = EX.readOnly
-      ? `<span>${EX.reveal ? U('已顯示正解與詳解。', 'Answers and explanations are shown.') : s.mode === 'practice' ? U('講師公布解答後，這裡會顯示正解與詳解。', 'Answers and explanations will appear here after the trainer releases them.') : U('講師公布成績後，這裡會顯示分數與正解。', 'Your score and the answers will appear here after the trainer releases the results.')}</span>`
+      ? `<span>${EX.reveal ? U('已顯示正解與詳解。', 'Answers and explanations are shown.') + (SHUFFLE_KEYS.some((k) => (s.shuffle || {})[k]) ? U('題目已恢復原始順序，編號可能和作答時不同。', ' Everything is back in the original order, so numbers and letters may differ from what you saw during the quiz.') : '') : s.mode === 'practice' ? U('講師公布解答後，這裡會顯示正解與詳解。', 'Answers and explanations will appear here after the trainer releases them.') : U('講師公布成績後，這裡會顯示分數與正解。', 'Your score and the answers will appear here after the trainer releases the results.')}</span>`
       : `<span>${U('作答過程會記錄：瀏覽的區塊與分頁、開啟的照片與影片、離開考試頁面的時間（講師看得到）。作答會自動儲存。', 'Your activity is recorded: sections and tabs you view, photos and videos you open, and time spent away from the quiz page (visible to the trainer). Answers are saved automatically.')}</span>`;
   }
   function exResultHtml() {
@@ -2867,7 +2936,7 @@
   async function exSubmit(auto) {
     if (!EX || EX.readOnly || EX.submitting) return;
     if (!auto) {
-      const miss = EX.cases.map((_, i) => i).filter((i) => !answeredAll(i)).map((i) => U('案件 ', 'Case ') + (i + 1));
+      const miss = EX.order.map((i, no) => (answeredAll(i) ? '' : U('案件 ', 'Case ') + (no + 1))).filter(Boolean);
       if (!confirm((miss.length ? U(`還有沒作答完的題目：${miss.join('、')}\n`, `Unanswered questions remain: ${miss.join(', ')}\n`) : '') + U('確定交卷？交卷後不能再修改。', 'Submit now? You cannot change your answers after submitting.'))) return;
     }
     EX.submitting = true;

@@ -122,6 +122,12 @@
     };
   }
 
+  // 打亂順序（2026-12-23）：新增測驗、單場頁共用的三個勾選
+  const SHUFFLE_NAMES = [['opt', '選項', 'Options'], ['case', '案件順序', 'Case order'], ['mod', '考題順序', 'Question order']];
+  const SHUFFLE_HINT = '每位專員看到的順序不同，成績和統計照原本的順序；公布成績（解答）後恢復原始順序。題目有「承上題」這種前後關係時，不要勾考題順序。';
+  const shuffleBoxes = (name, v) => `<div class="tags">${SHUFFLE_NAMES.map(([k, zh, en]) => `<label class="tag-opt ${v && v[k] ? 'on' : ''}"><input type="checkbox" name="${name}" value="${k}" ${v && v[k] ? 'checked' : ''}> ${U(zh, en)}</label>`).join('')}</div>`;
+  const shuffleRead = (name) => Object.fromEntries($$(`input[name=${name}]`).map((x) => [x.value, x.checked]));
+  const shuffleTxt = (v) => SHUFFLE_NAMES.filter(([k]) => v && v[k]).map(([, zh, en]) => U(zh, en)).join(U('、', ', '));
   // copyId：複製測驗（2026-11-27）——沿用名稱、類型、作答時間、案件順序與分數；開放時間、專員由講師重填。案件用題庫現在的版本，下架或不能用的不放進來
   async function createForm(box, copyId) {
     box.innerHTML = '<div class="card pad"><span class="spin"></span></div>';
@@ -143,6 +149,7 @@
           <label class="tag-opt on"><input type="radio" name="x_mode" value="exam" checked> 考試（限時、講師批改後公布成績）</label>
           <label class="tag-opt"><input type="radio" name="x_mode" value="instant"> 練習・隨時檢討（交卷後馬上看詳解）</label>
           <label class="tag-opt"><input type="radio" name="x_mode" value="unified"> 練習・統一檢討（講師公布後才看得到詳解）</label></div>
+        <span class="k">打亂順序</span><div>${shuffleBoxes('x_shuf', null)}<div class="small muted">${SHUFFLE_HINT}考試會依類別帶入預設，練習預設不打亂。</div></div>
         <label class="k" for="x_s">開放時間</label><div class="row"><input type="datetime-local" id="x_s" value="${toLocal(start)}"> – <input type="datetime-local" id="x_e" value="${toLocal(end)}"></div>
         <label class="k" for="x_min">作答時間</label><div class="row"><input type="number" id="x_min" min="1" max="600" value="30"> 分鐘<span class="small muted">（整場；從專員按「開始作答」起算，開放時間結束也會截止）</span></div>
         <label class="k" for="x_em">指派專員</label><div>${rosterPick(meta.rosters, 'x_ro')}<textarea id="x_em" rows="4" style="width:min(520px,100%);border:1px solid var(--line2);border-radius:8px;padding:8px" placeholder="一行一個 email，或用逗號分隔"></textarea>
@@ -163,7 +170,17 @@
     const modeOf = () => ($('input[name=x_mode]:checked') || {}).value || 'exam';
     // 類別、組別（2026-12-14）：選了就亮起來
     const tagOn = (name) => $$(`input[name=${name}]`).forEach((r) => r.addEventListener('change', () => $$(`input[name=${name}]`).forEach((x) => x.parentElement.classList.toggle('on', x.checked))));
-    tagOn('x_cat'); tagOn('x_grp');
+    tagOn('x_cat'); tagOn('x_grp'); tagOn('x_shuf');
+    // 打亂順序的預設：考試跟著類別、練習不打亂；講師自己勾過就不再改
+    let shufTouched = false;
+    const setShuffle = (v) => $$('input[name=x_shuf]').forEach((x) => { x.checked = !!(v && v[x.value]); x.parentElement.classList.toggle('on', x.checked); });
+    const defShuffle = () => {
+      if (shufTouched) return;
+      const cat = meta.cats.find((c) => c.id === ($('input[name=x_cat]:checked') || {}).value);
+      setShuffle(modeOf() === 'exam' && cat ? cat.shuffle : null);
+    };
+    $$('input[name=x_shuf]').forEach((x) => x.addEventListener('change', () => { shufTouched = true; }));
+    $$('input[name=x_cat], input[name=x_mode]').forEach((x) => x.addEventListener('change', defShuffle));
     rosterBind(meta.rosters, 'x_ro', $('#x_em'), () => $('#x_em').dispatchEvent(new Event('change')));
     const drawPool = () => {
       const exam = modeOf() === 'exam', q = st.f.q.trim().toLowerCase();
@@ -236,6 +253,8 @@
       // 複製：類別、組別也帶入（2026-12-14）
       $$('input[name=x_cat]').forEach((x) => { x.checked = x.value === s.cat; x.parentElement.classList.toggle('on', x.checked); });
       $$('input[name=x_grp]').forEach((x) => { x.checked = (s.groups || []).includes(x.value); x.parentElement.classList.toggle('on', x.checked); });
+      // 打亂順序：原本設定過就沿用，舊測驗用類別的預設
+      if (s.shuffle) { setShuffle(s.shuffle); shufTouched = true; } else defShuffle();
       (src.key.cases || []).forEach((k) => {
         const c = all.find((x) => x.caseId === k.caseId), any = d.cases.find((x) => x.caseId === k.caseId);
         if (!c) { out.push(`${k.caseId} ${k.title || ''}（${any ? '已下架' : '已刪除'}）`); return; }
@@ -263,7 +282,7 @@
       try {
         const r = await X.api('x_create', { title: $('#x_title').value, mode: m === 'exam' ? 'exam' : 'practice', review: m === 'exam' ? '' : m,
           startAt: new Date($('#x_s').value).getTime(), endAt: new Date($('#x_e').value).getTime(), minutes: Number($('#x_min').value), assignees: emails(), caseIds: st.picked,
-          weights: Object.fromEntries(st.picked.map((id) => [id, Number(st.w[id]) || 0])), cat, groups: $$('input[name=x_grp]:checked').map((x) => x.value) });
+          weights: Object.fromEntries(st.picked.map((id) => [id, Number(st.w[id]) || 0])), cat, groups: $$('input[name=x_grp]:checked').map((x) => x.value), shuffle: shuffleRead('x_shuf') });
         X.toast('已發佈 ' + r.sessionId);
         location.hash = '#/xsession/' + r.sessionId;
       } catch (err) { $('#x_err').textContent = err.message; $('#x_err').hidden = false; btn.disabled = false; }
@@ -311,13 +330,14 @@
     const href = (v, b) => `#/xsession/${esc(s.sessionId)}?view=${v}${b ? '&by=' + b : ''}`;
     main.innerHTML = `<div class="row">${ro && !tg ? `<a href="#/xresults/${esc(s.sessionId)}">← 成績與分析</a>` : '<a href="#/sessions">← 測驗管理</a>'}<h1>${esc(s.sessionId)} ${esc(s.title)}</h1><span class="chip">${MODE(s)}</span>${stChip(s.state)}
         ${s.cat ? `<span class="chip">${esc(catName(s.cat))}</span>` : `<span class="chip warn">${U('未分類', 'Uncategorized')}</span>`}${(s.groups || []).map((g) => `<span class="chip">${esc(grpName(g))}</span>`).join('')}
-        ${s.answersOpen ? '<span class="chip ok">已公布解答</span>' : ''}<span class="spacer"></span>
+        ${shuffleTxt(s.shuffle) ? `<span class="chip">${U('打亂', 'Shuffled')}：${esc(shuffleTxt(s.shuffle))}</span>` : ''}${s.answersOpen ? '<span class="chip ok">已公布解答</span>' : ''}<span class="spacer"></span>
         <button class="btn icon" id="xr" type="button" title="重新整理" aria-label="重新整理">${REFRESH_SVG}</button>
         ${ro ? `${s.released || !exam ? '' : '<span class="chip warn">尚未公布，分數可能還會調整</span>'}` : `${!s.released ? '<button class="btn" id="xAdd">加入專員</button><button class="btn" id="xMin">延長作答時間</button><button class="btn" id="xExt">延長結束時間</button>' : ''}
         ${s.state === 'open' || s.state === 'scheduled' ? '<button class="btn danger" id="xEnd">提前結束</button>' : ''}
         ${!exam && s.review === 'unified' ? `<button class="btn ${s.answersOpen ? '' : 'brand'}" id="xOpen">${s.answersOpen ? '收回解答' : '公布解答'}</button>` : ''}
         ${exam && s.state === 'closed' ? '<button class="btn brand" id="xRel">公布成績</button>' : ''}
         <button class="btn" id="xCat" type="button">類別</button>
+        ${!s.released && s.state !== 'closed' && d.roster.every((r) => r.status === 'not_started') ? '<button class="btn" id="xShuf" type="button">打亂順序</button>' : ''}
         <a class="btn" href="#/sessions?copy=${esc(s.sessionId)}" title="用同樣的案件與設定建立新的測驗" style="display:inline-grid;place-items:center;text-decoration:none">複製</a>
         ${X.me.can && X.me.can.session ? '<button class="btn ghost danger" id="xDel">刪除</button>' : ''}`}</div>
       <div id="xPanel"></div>
@@ -395,6 +415,14 @@
         X.toast('已更新類別'); session(id, ctx);
       });
       ['xp_cat', 'xp_grp'].forEach((n) => $$(`input[name=${n}]`).forEach((r) => r.addEventListener('change', () => $$(`input[name=${n}]`).forEach((x) => x.parentElement.classList.toggle('on', x.checked)))));
+    });
+    // 打亂順序（2026-12-23）：還沒有人開始作答才能改；伺服器再檢查一次
+    act('#xShuf', () => {
+      panel(`<b>打亂順序</b>${shuffleBoxes('xp_shuf', s.shuffle)}<div class="small muted">${SHUFFLE_HINT}有人開始作答後就不能再改。</div>`, async () => {
+        await X.api('x_setShuffle', { sessionId: s.sessionId, shuffle: shuffleRead('xp_shuf') });
+        X.toast('已更新打亂順序'); session(id, ctx);
+      });
+      $$('input[name=xp_shuf]').forEach((x) => x.addEventListener('change', () => x.parentElement.classList.toggle('on', x.checked)));
     });
     // 缺考標註（2026-12-14）：選「其他」要填備註；標「離職」會問要不要從常用名單移除
     $$('[data-abs]').forEach((sel) => sel.addEventListener('change', async () => {
@@ -987,6 +1015,7 @@
         <span>${U('內容', 'Content')}</span><span>${U(`${s.caseCount} 個案件・${s.questionCount} 題`, `${s.caseCount} case(s) · ${s.questionCount} question(s)`)}</span></div>
       <div class="banner">${U('畫面和 DMS 一樣，右側「考題」分頁作答，上方可以切換案件。作答會自動儲存；作答過程會記錄瀏覽的區塊、開啟的照片與影片、離開考試頁面的時間，講師看得到。',
         'The screen works like DMS: answer in the Questions tab on the right, and switch cases at the top. Answers are saved automatically. Your activity (sections viewed, photos and videos opened, time away from the page) is recorded and visible to the trainer.')}</div>
+      ${shuffleTxt(s.shuffle) ? `<div class="small muted">${U(`每位專員看到的順序不同（${shuffleTxt(s.shuffle)}）。`, `The order is different for each person (${shuffleTxt(s.shuffle).toLowerCase()}).`)}</div>` : ''}
       ${msg ? `<div class="banner warn">${esc(msg)}</div>` : `<div class="row"><button class="btn brand" id="xGo">${U('開始作答', 'Start')}</button></div>`}</div>`;
     const go = $('#xGo');
     if (go) go.onclick = async () => {

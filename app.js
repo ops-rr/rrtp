@@ -3840,7 +3840,7 @@
     const box = $('#grpBox', outer);
     if (window.RRQP_EXAM) {
       const xm = await api('x_meta');
-      listEditor($('#catList', outer), { key: 'quizCats', title: '測驗類別', hint: '發佈 DMS 考題測驗時必選一個，歷史成績的長期追蹤依類別看。停用的類別不能再選，已經用在測驗上的保留。「固定題目」是每場都考同樣題目的類別（例如晨練），依題目順序填名稱，長期追蹤會多出各題正確率；不是固定題目就留空。勾「錯誤註記」的類別，閱卷批改時沒拿滿分的人可以註記錯誤主因和 Remark。', items: xm.cats, add: '新增類別', qs: true, note: true });
+      listEditor($('#catList', outer), { key: 'quizCats', title: '測驗類別', hint: '發佈 DMS 考題測驗時必選一個，歷史成績的長期追蹤依類別看。停用的類別不能再選，已經用在測驗上的保留。「固定題目」是每場都考同樣題目的類別（例如晨練），依題目順序填名稱，長期追蹤會多出各題正確率；不是固定題目就留空。勾「錯誤註記」的類別，閱卷批改時沒拿滿分的人可以註記錯誤主因和 Remark。「考試預設打亂」是新增考試時自動帶入的打亂順序，講師可以單場再改；已經發佈的測驗不受影響。', items: xm.cats, add: '新增類別', qs: true, note: true, shuffle: true });
       // 錯誤主因（2026-12-22）：講師、BPO 標註在閱卷批改時選；所有開啟錯誤註記的類別共用
       listEditor($('#errList', outer), { key: 'errReasons', title: '錯誤主因', hint: '閱卷批改時註記沒拿滿分的原因，所有開啟錯誤註記的類別共用。停用的原因不能再選，已經註記的保留。「其他」要寫 Remark。英文名稱給英文介面用。', items: xm.errReasons || [], add: '新增原因', en: true });
       listEditor($('#absList', outer), { key: 'absReasons', title: '缺考原因', hint: '測驗結束後，講師在單場頁的「作答進度」幫沒交卷的人標註；有標註的算免考，不算缺考。「離職」標了會問要不要從常用名單移除，「其他」要填備註。', items: xm.reasons, add: '新增原因', en: true });
@@ -3883,7 +3883,8 @@
         <table class="list"><thead><tr><th>名稱</th><th style="text-align:center">啟用</th>${cfg.note ? '<th style="text-align:center">錯誤註記</th>' : ''}<th></th></tr></thead><tbody>
         ${items.map((x, i) => `<tr><td><input type="text" data-ln="${i}" value="${esc(x.name)}" maxlength="30" style="width:100%;height:34px;border:1px solid var(--line2);border-radius:8px;padding:0 10px">
           ${cfg.en ? `<input type="text" data-le="${i}" value="${esc(x.en || '')}" placeholder="English name (optional)" maxlength="40" style="width:100%;height:30px;margin-top:4px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;font-size:13px">` : ''}
-          ${cfg.qs ? `<input type="text" data-lq="${i}" value="${esc((x.qs || []).join('、'))}" placeholder="固定題目（選填，依順序用、分隔）：真實退貨原因判斷、協議判斷" style="width:100%;height:30px;margin-top:4px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;font-size:13px">` : ''}</td>
+          ${cfg.qs ? `<input type="text" data-lq="${i}" value="${esc((x.qs || []).join('、'))}" placeholder="固定題目（選填，依順序用、分隔）：真實退貨原因判斷、協議判斷" style="width:100%;height:30px;margin-top:4px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;font-size:13px">` : ''}
+          ${cfg.shuffle ? `<div class="row small" style="gap:12px;margin-top:6px"><span class="muted">考試預設打亂</span>${[['opt', '選項'], ['case', '案件順序'], ['mod', '考題順序']].map(([sk, nm]) => `<label style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" data-ls="${i}" data-lsk="${sk}" ${(x.shuffle || {})[sk] ? 'checked' : ''}>${nm}</label>`).join('')}</div>` : ''}</td>
           <td style="text-align:center"><input type="checkbox" data-la="${i}" ${x.active ? 'checked' : ''}></td>${cfg.note ? `<td style="text-align:center"><input type="checkbox" data-lnote="${i}" ${x.note ? 'checked' : ''} aria-label="錯誤註記"></td>` : ''}
           <td style="text-align:right;white-space:nowrap"><button class="btn sm ghost" data-lu="${i}" ${i ? '' : 'disabled'}>↑</button><button class="btn sm ghost" data-ld="${i}" ${i < items.length - 1 ? '' : 'disabled'}>↓</button>
             ${x.id ? '' : `<button class="btn sm ghost danger" data-lx="${i}">${esc(t('del'))}</button>`}</td></tr>`).join('')}</tbody></table>
@@ -3893,13 +3894,14 @@
       $$('[data-ln]', box).forEach((el) => el.addEventListener('input', () => { items[+el.dataset.ln].name = el.value; touch(); }));
       $$('[data-la]', box).forEach((el) => el.addEventListener('change', () => { items[+el.dataset.la].active = el.checked; touch(); }));
       $$('[data-lnote]', box).forEach((el) => el.addEventListener('change', () => { items[+el.dataset.lnote].note = el.checked; touch(); }));
+      $$('[data-ls]', box).forEach((el) => el.addEventListener('change', () => { const x = items[+el.dataset.ls]; x.shuffle = Object.assign({}, x.shuffle, { [el.dataset.lsk]: el.checked }); touch(); }));
       $$('[data-le]', box).forEach((el) => el.addEventListener('input', () => { items[+el.dataset.le].en = el.value; touch(); }));
       $$('[data-lq]', box).forEach((el) => el.addEventListener('input', () => { items[+el.dataset.lq].qs = el.value.split(/[、,，;；\n]+/).map((q) => q.trim()).filter(Boolean); touch(); }));
       const move = (i, d) => { const x = items.splice(i, 1)[0]; items.splice(i + d, 0, x); dirty = true; draw(); };
       $$('[data-lu]', box).forEach((el) => el.addEventListener('click', () => move(+el.dataset.lu, -1)));
       $$('[data-ld]', box).forEach((el) => el.addEventListener('click', () => move(+el.dataset.ld, 1)));
       $$('[data-lx]', box).forEach((el) => el.addEventListener('click', () => { items.splice(+el.dataset.lx, 1); dirty = true; draw(); }));
-      $('[data-ladd]', box).onclick = () => { items.push({ id: '', name: '', active: true }); dirty = true; draw(); const ins = $$('[data-ln]', box); ins[ins.length - 1].focus(); };
+      $('[data-ladd]', box).onclick = () => { items.push(Object.assign({ id: '', name: '', active: true }, cfg.shuffle ? { shuffle: { opt: true, case: true, mod: false } } : {})); dirty = true; draw(); const ins = $$('[data-ln]', box); ins[ins.length - 1].focus(); };
       sv.onclick = async () => {
         sv.disabled = true;
         try { const r = await api('ad_saveList', { key: k, items }); items = r.items.map((x) => Object.assign({}, x)); dirty = false; leaveGuard = null; toast('已儲存' + cfg.title); draw(); }
