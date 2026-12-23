@@ -121,7 +121,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-23b';
+const VERSION = 'V2-2026-12-23c';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -4388,8 +4388,11 @@ async function rractOpen(by, intake) {
     console.error('RRACT 開單失敗', e);
     fail(`立案申請已送到 RRACT，但開單沒有成功（${e && e.code === 'permission-denied' ? '沒有權限' : (e && e.message) || e}）。可以再按一次「確認立案」重試 / The case was not created, please try again`);
   }
+  // 2026-12-23c：請 RRACT 發 SeaTalk 通知。這裡只說「開了新單」，發給誰由 RRACT 的 Apps Script 判斷；寫不進去不影響開單
+  try { await F.setDoc(F.doc(db, 'notifyQ/' + caseId + '_new'), rractNew(c, by)); } catch (e) { console.error('RRACT 通知沒有排進去', e); }
   return { intake: intakeId, caseId, next };
 }
+const rractNew = (c, by) => ({ kind: 'new', caseId: c.id, step: c.step, stepAt: c.stepAt || 0, at: now(), made: now(), st: 'wait', tries: 0, by: String(by).toLowerCase() });
 // 預覽：用一份示範的 RRACT 設定跑同一套檢查和開單（處理人是示範帳號），開好的單放進預覽的 RRACT 假資料
 function pvRractConf(by, email) {
   const st = (no, zh, en, action, assignee, groups, due, ret) => ({ no, name: { zh, en }, action, assignee, groups: groups || [], due: due || 0, returnTo: ret || [] });
@@ -4422,6 +4425,7 @@ function pvRractOpen(by, intake) {
   (pend.length ? pend : [intakeId]).forEach((id) => Object.assign(d.intakes[id], { status: 'created', caseId, createdBy: by, createdAt: now() }));
   const sm = ws[1].data;
   d.cases.push({ id: caseId, members: sm.members, status: sm.status, result: '', closedAt: 0, createdAt: sm.createdAt, stepName: sm.stepName });
+  (d.notify = d.notify || []).push(rractNew(c, by));
   (d.full = d.full || {})[caseId] = c;   // 整張單（給測試看，sessionStorage 的 rrqp2:preview-rract）
   pvRractSave(d);
   return { intake: intakeId, caseId, next: (c.assignees || []).map((x) => (us[x.email] || {}).name || x.email) };
