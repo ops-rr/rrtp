@@ -121,7 +121,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-23c';
+const VERSION = 'V2-2026-12-23d';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -4123,7 +4123,7 @@ const PV_RRACT_KEY = 'rrqp2:preview-rract';
 function pvRract() {
   let d = null;
   try { d = JSON.parse(sessionStorage.getItem(PV_RRACT_KEY) || 'null'); } catch (_) { /* */ }
-  if (!d) d = { route: { key: 'QUIZ_STD', name: { zh: '標準' }, target: 75, n: 3 }, cases: [], intakes: {} };
+  if (!d) d = { routes: pvRractConf('', 'x@x').cf.routes, units: {}, cases: [], intakes: {} };
   return d;
 }
 const pvRractSave = (d) => { try { sessionStorage.setItem(PV_RRACT_KEY, JSON.stringify(d)); } catch (_) { /* */ } };
@@ -4132,7 +4132,7 @@ const LT_RET = { improved: 1, disposed: 1 };   // 這兩種結案：之後要累
 // ───────── 確認立案直接在 RRACT 開單（2026-12-21 Chris）─────────
 // 講師在長期追蹤看過成績、按「確認立案」就直接開出 RRACT 測驗改善單，不用再到 RRACT 確認畫面按「建立」。
 // 用講師自己的 RRACT 帳號寫入（和寫 intakes 同一個登入）：RRACT 規則本來就允許 TW 開單（cases、caseSummaries、log、meta/counters），規則不用改。
-// 下面照搬 RRACT db.js（RRACT-dev-2026-12-22a）的 c_create、in_create、resolveStep、enterStep、monSnapshot、summaryOf；
+// 下面照搬 RRACT db.js（RRACT-dev-2026-12-22a；12/23h 加 quizRoute、代理人、關注人）的 c_create、in_create、resolveStep、enterStep、monSnapshot、summaryOf；
 // RRACT 改這幾段時要一起改這裡（Python 排程也照搬了 enterStep、resolveStep）。
 const RK = (() => {
   const DAY = 86400e3;
@@ -4163,6 +4163,23 @@ const RK = (() => {
     for (const d of u.delegates || []) if (us[d] && us[d].active !== false && !onLeave(us[d], t) && !avoid.includes(d)) return { email: d, actingFor: email };
     if (u.sup && !avoid.includes(u.sup)) return { email: u.sup, actingFor: email };
     return { email, actingFor: '' };
+  }
+  // 2026-12-23d：RRACT 12/23h 的代理人（隨時可以代為處理）和關注人（路徑設定，只能看）
+  function deputiesOf(c, us) {
+    const as = c.assignees || [], ms = activeMembers(c).map((m) => m.email), out = [];
+    as.forEach((a) => {
+      const p = a.actingFor || a.email, mid = a.mid || '';
+      ((us[p] || {}).delegates || []).forEach((d) => {
+        if (!us[d] || us[d].active === false || ms.includes(d) || as.some((x) => x.email === d && (!x.mid || x.mid === mid)) || out.some((x) => x.email === d && x.mid === mid)) return;
+        out.push({ email: d, for: p, mid });
+      });
+    });
+    return out;
+  }
+  function watchersOf(c, us) {
+    const ms = activeMembers(c).map((m) => m.email), sup = (e) => (us[e] || {}).sup;
+    return ((c.snap || {}).watch || []).flatMap((r) => (r === 'initiator' ? [c.initiator] : r === 'initiator_sup' ? [sup(c.initiator)] : r === 'member_tl' ? ms.map(sup) : r === 'tl_sup' ? ms.map((e) => sup(sup(e)))
+      : r.startsWith('unit:') ? Object.keys(us).filter((e) => us[e].unit === r.slice(5)) : [])).filter((e) => e && us[e] && us[e].active !== false && !ms.includes(e));
   }
   function conflictSet(c, us) { const ms = activeMembers(c).map((m) => m.email); return uniq(ms.concat(ms.map((e) => (us[e] || {}).sup))); }
   function resolveStep(step, c, us, t, cf) {
@@ -4278,6 +4295,7 @@ const RK = (() => {
       title: c.title, type: c.type, route: c.route, routeName: c.routeName, severity: c.severity, source: c.source, l2: c.l2 || [],
       step: c.step, stepName: step.name || null, action: step.action || '', status: c.status, due: c.due || 0,
       assignees: (c.assignees || []).map((a) => a.email), assigneeNames: (c.assignees || []).map((a) => (us[a.email] || {}).name || a.email),
+      dlg: (c.dlg || []).map((a) => a.email), dlgFor: (c.dlg || []).map((a) => (us[a.for] || {}).name || a.for),
       rids: activeMembers(c).flatMap((m) => (m.rids || []).filter((x) => !x.removed).map((x) => x.rid)),
       dWho: uniq((c.disputes || []).filter((d) => D_OPEN.includes(d.status)).flatMap((d) => d.who || [])), dOpen: (c.disputes || []).filter((d) => D_OPEN.includes(d.status)).length,
       members: activeMembers(c).map((m) => m.email), memberNames: activeMembers(c).map((m) => (us[m.email] || {}).name || m.email),
@@ -4290,7 +4308,8 @@ const RK = (() => {
   // 12/22：成員本人不直接放進來，輪到他處理才看得到（和 RRACT 一樣）
   function viewersOf(c, us) {
     const ms = activeMembers(c).map((m) => m.email);
-    return uniq([c.initiator].concat(ms.map((e) => (us[e] || {}).sup), (c.assignees || []).map((a) => a.email), (c.disputes || []).flatMap((d) => (d.who || []).concat([d.by])), c.viewers || []));
+    c.dlg = deputiesOf(c, us);
+    return uniq([c.initiator].concat(watchersOf(c, us), c.dlg.map((a) => a.email), ms.map((e) => (us[e] || {}).sup), (c.assignees || []).map((a) => a.email), (c.disputes || []).flatMap((d) => (d.who || []).concat([d.by])), c.viewers || []));
   }
 
   /**
@@ -4301,7 +4320,7 @@ const RK = (() => {
   function build({ cf, us, by, x, intakeId, open }) {
     if (!us[x.email]) fail(`${x.email} 不在 RRACT 使用者名單，請先加入 / Not on the RRACT user list`);
     if (open) fail(`${(us[x.email] || {}).name || x.email} 已有進行中的單：${open} / Already has an open case`);
-    const rk = Object.keys(cf.routes || {}).find((k) => cf.routes[k].type === 'QUIZ' && cf.routes[k].active) || fail('沒有啟用中的測驗成績改善路線 / No active quiz route');
+    const rk = quizRoute(cf.routes, us[x.email].unit, x.cat, x.catName) || fail('沒有適用這位專員和這個測驗類別的路徑，請到 RRACT 檢查路徑設定的「適用單位」「測驗類別」 / No active quiz route fits this agent and quiz category');
     const r = cf.routes[rk], ct = (cf.caseTypes || {}).QUIZ || fail('RRACT 沒有測驗成績改善這個案件類型 / Quiz case type not found');
     const show = typeShow(ct);
     const s1 = r.steps[0];
@@ -4339,9 +4358,15 @@ const RK = (() => {
       { path: `cases/${id}/log/${logId()}`, data: { at: now(), by: c.initiator, actingFor: '', step: 1, note: '', act: 'create' } },
     ];
   }
+  /**
+   * 用哪一條路徑（2026-12-23d）：啟用中、適用單位有這位專員的單位、測驗類別對得上。和 RRACT db.js 的 quizRoute 一樣，要一起改
+   * units 沒設＝不限單位；quizCats 沒設＝名稱有「晨練」的類別
+   */
+  const catHit = (r, cat, name) => ((r.quizCats || []).length ? r.quizCats.includes(cat) : !cat && !name ? true : /晨練/.test(name || '') || cat === 'morning');
+  const quizRoute = (routes, unit, cat, name) => Object.keys(routes || {}).find((k) => { const r = routes[k]; return r.type === 'QUIZ' && r.active && (!(r.units || []).length || r.units.includes(unit)) && catHit(r, cat, name); }) || '';
   const caseId = (yymm, n) => `ACT-${yymm}-${String(n).padStart(3, '0')}`;
   const yymmOf = () => new Date().toISOString().slice(2, 7).replace('-', '');
-  return { build, finish, caseId, yymmOf };
+  return { build, finish, caseId, yymmOf, quizRoute, catHit };
 })();
 
 /**
@@ -4414,6 +4439,8 @@ function pvRractConf(by, email) {
 function pvRractOpen(by, intake) {
   const d = pvRract(), email = intake.email;
   const { cf, us } = pvRractConf(by, email);
+  if (d.routes) cf.routes = d.routes;
+  if ((d.units || {})[email]) us[email].unit = d.units[email];
   const open = ((d.cases || []).find((c) => c.status === 'open' && (c.members || []).includes(email)) || {}).id || '';
   const pend = Object.values(d.intakes).filter((v) => v.status === 'pending' && v.email === email).sort((p, q) => (q.at || 0) - (p.at || 0)).map((v) => v.id);
   const intakeId = pend[0] || ('IN' + now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase());
@@ -4432,6 +4459,13 @@ function pvRractOpen(by, intake) {
 }
 
 
+/** 長期追蹤要用的路徑資料：啟用中的測驗路徑，每條自己的達標分數、近幾次、適用單位、測驗類別 */
+function ltRoutes(routes) {
+  return Object.keys(routes || {}).filter((k) => routes[k].type === 'QUIZ' && routes[k].active).map((k) => {
+    const r = routes[k], it = (r.monitorItems || []).find((x) => x.type === 'score');
+    return it ? { key: k, type: 'QUIZ', active: true, name: r.name, units: r.units || [], quizCats: r.quizCats || [], target: Number(it.target), n: it.judge === 'avg' ? Number(it.n || 3) : Number(it.times || 3) } : null;
+  }).filter(Boolean);
+}
 const LT_ACTIONS = {
   /** 長期追蹤・建議立案要用的資料：RRACT 連線狀態、達標分數、測驗改善單摘要、待建立的申請，加上 RRTP 的決定紀錄 */
   x_ltLoad: async () => {
@@ -4441,26 +4475,20 @@ const LT_ACTIONS = {
     const base = { decisions, url: (CFG.rract && CFG.rract.url) || '' };
     if (PREVIEW) {
       const d = pvRract();
-      return Object.assign(base, { linked: true, rractEmail: currentEmail, route: d.route, cases: d.cases, pending: Object.values(d.intakes).filter((x) => x.status === 'pending') });
+      return Object.assign(base, { linked: true, rractEmail: currentEmail, routes: ltRoutes(d.routes), units: d.units || {}, cases: d.cases, pending: Object.values(d.intakes).filter((x) => x.status === 'pending') });
     }
     let u;
     try { u = await rractUser(); } catch (e) { return Object.assign(base, { linked: false, err: friendly(e) }); }
     if (!u) return Object.assign(base, { linked: false });
     const { db, F } = RA;
     try {
-      const [cf, cs, ins] = await Promise.all([
-        F.getDoc(F.doc(db, 'config/main')),
+      const [cf, ud, cs, ins] = await Promise.all([
+        F.getDoc(F.doc(db, 'config/main')), F.getDoc(F.doc(db, 'config/users')),
         F.getDocs(F.query(F.collection(db, 'caseSummaries'), F.where('type', '==', 'QUIZ'))),
         F.getDocs(F.query(F.collection(db, 'intakes'), F.where('status', '==', 'pending'))),
       ]);
-      const routes = (cf.exists() && cf.data().routes) || {};
-      const rk = Object.keys(routes).find((k) => routes[k].type === 'QUIZ' && routes[k].active);
-      let route = null;
-      if (rk) {
-        const it = (routes[rk].monitorItems || []).find((x) => x.type === 'score');
-        if (it) route = { key: rk, name: routes[rk].name, target: Number(it.target), n: it.judge === 'avg' ? Number(it.n || 3) : Number(it.times || 3) };
-      }
-      return Object.assign(base, { linked: true, rractEmail: u.email, route,
+      const people = (ud.exists() && ud.data().items) || {};
+      return Object.assign(base, { linked: true, rractEmail: u.email, routes: ltRoutes((cf.exists() && cf.data().routes) || {}), units: Object.fromEntries(Object.keys(people).map((e) => [e, people[e].unit || ''])),
         cases: cs.docs.map((x) => { const v = rractNorm(x.data()); return { id: x.id, members: v.members || [], status: v.status, result: v.result || '', closedAt: v.closedAt || 0, createdAt: v.createdAt || 0, stepName: v.stepName || null }; }),
         pending: ins.docs.map((x) => Object.assign({ id: x.id }, rractNorm(x.data()))) });
     } catch (e) { if (e && e.code === 'permission-denied') return Object.assign(base, { linked: false, err: '你的帳號在 RRACT 沒有 TW 權限，請 RRACT 管理員把你加進使用者名單 / No TW access in RRACT' }); throw e; }
@@ -4626,6 +4654,7 @@ async function api(action, payload = {}) {
     return;
   }
   window.RRQP_DB = {
+    quizRoute: RK.quizRoute, catHit: RK.catHit,   // 長期追蹤：每位專員用 RRACT 的哪一條路徑
     preview: PREVIEW,
     api,
     signIn: async () => {

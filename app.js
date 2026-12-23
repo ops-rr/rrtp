@@ -1998,7 +1998,7 @@
     // 錯誤註記（2026-12-22）：rows 的 notes＝[{ k, label, r, t }]；errTop＝原因依次數排序
     const errNm = (id) => { const it = (x.errReasons || []).find((y) => y.id === id); return it ? (lang === 'en' && it.en ? it.en : it.name) : id; };
     const errTop = (rows) => { const c = {}; rows.forEach((r) => (r && r.notes || []).forEach((n) => { c[n.r] = (c[n.r] || 0) + 1; })); return Object.entries(c).sort((a, b) => b[1] - a[1]); };
-    // 建議立案（2026-12-18）：類別是晨練、講師才有；名單用這裡的成績即時算，排除 RRACT 進行中的人
+    // 建議立案（2026-12-18；12-23d 起類別看 RRACT 路徑設定，不只晨練）：講師才有；名單用這裡的成績即時算，排除 RRACT 進行中的人
     const LTS = { data: null, err: '', busy: false, open: false, cur: '', mode: '', checked: new Set() };
     const ltLoad = async () => {
       LTS.busy = true; LTS.err = '';
@@ -2043,14 +2043,15 @@
 
     /**
      * 建議立案名單（2026-12-18，Kevin 定案版）：近 n 次有效考試平均 < 達標分數、沒有進行中的測驗改善單（2026-12-23b：22e 改成每次都未達標，講師確認後改回看平均）
-     *   有效＝交卷且有分數、沒被排除；n 和達標分數讀 RRACT 路線設定
+     *   有效＝交卷且有分數、沒被排除；n 和達標分數讀 RRACT 路線設定（12-23d：依專員的單位和這個類別，各自用自己的路徑；沒有適用路徑的人列在 none）
      *   重新評估：RRACT 已改善／轉處置結案 → 結案日之後累積 n 次新的；不立案、RRACT 終止 → 之後有一次新考試就重新評估
      *   不看上方的組別、日期篩選（用這個類別所有已結束的測驗）
      */
     function ltCalc(cat) {
       const D = LTS.data;
-      if (!D || !D.linked || !D.route) return null;
-      const n = D.route.n || 3, target = D.route.target;
+      if (!D || !D.linked) return null;
+      const R = Object.fromEntries((D.routes || []).map((r) => [r.key, r]));
+      if (!Object.values(R).some((r) => DB().catHit(r, cat.id, cat.name))) return null;
       const all = ended.filter((s) => s.cat === cat.id).sort((a, b) => a.startAt - b.startAt);
       const ids = new Set(all.map((s) => s.sessionId)), byS = {};
       x.rows.filter((r) => ids.has(r.sessionId)).forEach((r) => { (byS[r.sessionId] = byS[r.sessionId] || {})[r.email] = r; });
@@ -2063,8 +2064,12 @@
       }));
       (D.pending || []).forEach((i) => { (pendBy[i.email] = pendBy[i.email] || []).push(i); });
       const emails = [...new Set(x.rows.filter((r) => ids.has(r.sessionId)).map((r) => r.email))];
-      const out = { n, target, openBy, todo: [], pending: [], open: [] };
+      const out = { rules: [], openBy, todo: [], pending: [], open: [], none: [] };
       emails.forEach((email) => {
+        const rt = R[DB().quizRoute(R, (D.units || {})[email] || '', cat.id, cat.name)];
+        if (!rt) { out.none.push(email); return; }
+        if (!out.rules.includes(rt)) out.rules.push(rt);
+        const n = rt.n || 3, target = rt.target;
         const log = (D.decisions || {})[email] || [];
         const excl = new Set(log.filter((d) => d.act === 'exclude').flatMap((d) => d.sessions || []));
         const rejAt = Math.max(0, cancelAt[email] || 0, ...log.filter((d) => d.act === 'reject').map((d) => d.at));
@@ -2085,7 +2090,7 @@
         if (mean >= target) return;
         const qavg = QS.map((_, k) => { const v = lastN.map((h) => h.q[k]).filter((y) => y !== null && y !== undefined); return v.length ? Math.round(v.reduce((a, y) => a + y, 0) / v.length) : null; });
         const from = lastN[0].s.startAt;
-        const item = { email, avg, lastN, qavg, recent: hist.filter((h) => h.s.startAt >= from || h.kind === 'ex').slice(-(n + 4)).reverse(), log };
+        const item = { email, n, target, avg, lastN, qavg, recent: hist.filter((h) => h.s.startAt >= from || h.kind === 'ex').slice(-(n + 4)).reverse(), log };
         if (openBy[email]) out.open.push(Object.assign(item, { caseId: openBy[email] }));
         else if (pendBy[email]) out.pending.push(Object.assign(item, { intakes: pendBy[email] }));
         else out.todo.push(item);
@@ -2137,10 +2142,11 @@
         ${LTS.cur === p.email ? `<div class="lt-hist">${p.recent.map((h) => histRow(p, h, LTS.mode === 'exclude')).join('')}</div>${ltErr(p)}${lastDec(p)}` : ''}
         ${form(p, pend)}</div>`;
       el.innerHTML = `<div class="lt-head"><b>建議立案</b><span class="chip">待決定 ${lt.todo.length}</span><span class="spacer"></span><button class="btn sm ghost" data-ltc>關閉</button></div>
-        <div class="small soft" style="padding:0 16px 8px">近 ${lt.n} 次有效考試平均 &lt; ${lt.target}、沒有進行中的改善單（RRACT 路線：${esc(L(LTS.data.route.name))}）。點專員看明細和決定。</div>
+        <div class="small soft" style="padding:0 16px 8px">${lt.rules.map((r) => `${esc(L(r.name))}：近 ${r.n} 次有效考試平均 &lt; ${r.target}`).join('；') || '這個類別目前沒有適用的專員'}。已排除有進行中改善單的人。點專員看明細和決定。</div>
         <div class="lt-body">${lt.todo.length ? lt.todo.map((p) => card(p, false)).join('') : '<div class="empty-state small">目前沒有待決定的專員</div>'}
           ${lt.pending.length ? `<div class="small muted" style="margin:12px 0 6px">已送出申請、還沒開單 ${lt.pending.length} 人</div>${lt.pending.map((p) => card(p, true)).join('')}` : ''}
-          ${lt.open.length ? `<div class="small soft" style="margin-top:12px">不列入：進行中 ${lt.open.length} 人（${lt.open.map((p) => `${esc(short(p.email))} <a href="${esc(LTS.data.url)}#/case/${esc(p.caseId)}" target="_blank" rel="noopener">${esc(p.caseId)}</a>`).join('、')}）</div>` : ''}</div>`;
+          ${lt.open.length ? `<div class="small soft" style="margin-top:12px">不列入：進行中 ${lt.open.length} 人（${lt.open.map((p) => `${esc(short(p.email))} <a href="${esc(LTS.data.url)}#/case/${esc(p.caseId)}" target="_blank" rel="noopener">${esc(p.caseId)}</a>`).join('、')}）</div>` : ''}
+          ${lt.none.length ? `<div class="small soft" style="margin-top:12px">沒有適用的 RRACT 路徑 ${lt.none.length} 人（${lt.none.map((e) => `${esc(short(e))}${(LTS.data.units || {})[e] === undefined ? ' 不在 RRACT 名單' : ''}`).join('、')}）。請到 RRACT 檢查使用者名單，或路徑設定的「適用單位」「測驗類別」。</div>` : ''}</div>`;
       el.querySelector('[data-ltc]').onclick = () => { LTS.open = false; ltDrawer(); };
       el.querySelectorAll('[data-ltp]').forEach((h) => h.addEventListener('click', (e) => {
         if (e.target.closest('a')) return;
@@ -2158,7 +2164,7 @@
         if (LTS.mode !== 'apply' && reason === 'other' && !remark) { err.textContent = '原因選「其他」要寫 Remark'; return; }
         if (LTS.mode === 'exclude' && !LTS.checked.size) { err.textContent = '請勾選要排除的考試'; return; }
         if (LTS.mode === 'apply') {
-          const ok = await modal(`<h2>在 RRACT 開測驗改善單</h2><div><b>${esc(short(p.email))}</b> · 近 ${lt.n} 次平均未達標（${p.lastN.map((h) => h.v).join('、')}），平均 ${p.avg}</div>
+          const ok = await modal(`<h2>在 RRACT 開測驗改善單</h2><div><b>${esc(short(p.email))}</b> · 近 ${p.n} 次平均未達標（${p.lastN.map((h) => h.v).join('、')}），平均 ${p.avg}</div>
             <div class="small muted">按「確認立案」就直接在 RRACT 開單，你是啟案人，單會直接進第 2 站。開單前會再檢查這位專員有沒有進行中的單、在不在 RRACT 名單、每一站找不找得到處理人，有問題會在這裡顯示原因，不會開單。</div>
             <div class="row" style="justify-content:flex-end"><button class="btn" data-close="">取消</button><button class="btn primary" data-close="ok">確認立案</button></div>`);
           if (ok !== 'ok') return;
@@ -2167,7 +2173,7 @@
         try {
           const r = await api('x_ltDecide', { email: p.email, act: LTS.mode, reason, remark, sessions: [...LTS.checked],
             voidIntakes: pend ? p.intakes.map((i) => i.id) : [],
-            intake: LTS.mode === 'apply' ? { cat: cat.id, catName: cat.name, target: lt.target, n: lt.n, avg: p.avg, qavg: p.qavg,
+            intake: LTS.mode === 'apply' ? { cat: cat.id, catName: cat.name, target: p.target, n: p.n, avg: p.avg, qavg: p.qavg,
               scores: p.lastN.map((h) => ({ sid: h.s.sessionId, at: h.s.startAt, v: h.v, url: ltUrl(h.s.sessionId, p.email) })) } : null });
           toast(LTS.mode === 'apply' ? `已在 RRACT 開單 ${r.caseId}${r.next && r.next.length ? '，第 2 站：' + r.next.join('、') : ''}` : LTS.mode === 'reject' ? '已記錄不立案' : '已排除並重算');
           LTS.cur = ''; LTS.mode = ''; LTS.checked = new Set();
@@ -2221,16 +2227,18 @@
       const delta = (a, b, unit) => (a === null || b === null || b === undefined ? '' : a === b ? '<div class="kd soft">和前一場一樣</div>'
         : `<div class="kd" style="color:${a - b > 0 ? 'var(--ok)' : 'var(--err)'}">比前一場 ${a - b > 0 ? '+' : ''}${r1(a - b)}${unit}</div>`);
       const low = people.filter((p) => p.r3 !== null && p.r3 < LINE).length;
-      const ltOn = !!(me && me.isTeacher && catObj && /晨練/.test(catObj.name || ''));
-      if (ltOn && !LTS.data && !LTS.busy && !LTS.err) ltLoad();
+      const ltMay = !!(me && me.isTeacher && catObj);
+      if (ltMay && !LTS.data && !LTS.busy && !LTS.err) ltLoad();
+      // 晨練一定有；其他類別要有 RRACT 路徑用到才出現
+      const ltOn = ltMay && (/晨練/.test(catObj.name || '') || !!(LTS.data && LTS.data.linked && (LTS.data.routes || []).some((r) => DB().catHit(r, catObj.id, catObj.name))));
       const lt = ltOn ? ltCalc(catObj) : null;
       const ltCard = !ltOn ? '' : `<div class="tk-k lt-card"><div class="small soft">建議立案</div>${
         LTS.busy || (!LTS.data && !LTS.err) ? '<div class="kv soft">…</div><div class="kd soft">讀取 RRACT 中</div>'
         : LTS.err ? `<div class="kd" style="color:var(--err)">${esc(LTS.err)}</div><button class="btn sm" data-lt="reload" style="margin-top:4px">重新讀取</button>`
         : !LTS.data.linked ? `<div class="kd">${esc(LTS.data.err || '第一次使用要登入 RRACT（同一個公司帳號）')}</div><button class="btn sm" data-lt="login" style="margin-top:4px">登入 RRACT</button>`
-        : !lt ? '<div class="kd" style="color:var(--err)">RRACT 沒有啟用中的測驗成績改善路線</div>'
+        : !lt ? '<div class="kd" style="color:var(--err)">RRACT 沒有適用這個類別的測驗改善路徑</div>'
         : `<div class="kv" style="${lt.todo.length ? 'color:var(--err)' : ''}">${lt.todo.length} 人<span class="small soft" style="font-weight:400"> 待決定</span></div>
-           <div class="kd soft">近 ${lt.n} 次平均 &lt; ${lt.target} · <a href="#" data-lt="open">查看並決定</a></div>`}</div>`;
+           <div class="kd soft">${lt.rules.length === 1 ? `近 ${lt.rules[0].n} 次平均 &lt; ${lt.rules[0].target}` : `${lt.rules.length} 條路徑`} · <a href="#" data-lt="open">查看並決定</a></div>`}</div>`;
       const ltOpenOf = lt ? lt.openBy : {};
       const kpi = !last ? '' : `<div class="tk-kpi">
         <div class="tk-k"><div class="small soft">應考</div><div class="kv">${due(last)}</div></div>
