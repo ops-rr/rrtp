@@ -617,3 +617,11 @@ input.sc { width: 64px; height: 34px; border: 1px solid var(--line2); border-rad
 .modal .form input + .small.soft, .modal .form .small.soft { margin-top: 4px; }
 
 table.list th { word-break: keep-all; }
+
+/* 長期追蹤：最新一場／區間 分組標題（2026-12-24b） */
+.tk-sec { display: flex; align-items: baseline; gap: 10px; min-width: 0; min-height: 27px; }
+.tk-sec h2 { white-space: nowrap; margin: 0; }
+.tk-sec .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-two { display: grid; grid-template-columns: var(--cols); gap: 12px; }
+.tk-two > div { display: grid; gap: 8px; align-content: start; min-width: 0; }
+@media (max-width: 1100px) { .tk-two { grid-template-columns: minmax(0, 1fr); } }
