@@ -21,9 +21,9 @@
   let lang = store.get('rrqp2:lang') === 'en' ? 'en' : 'zh';
   const I18N = {
     zh: {
-      appSub: 'RR 部門線上測驗平台', signIn: '請使用公司 Google 帳號登入', signInGoogle: '使用 Google 帳號登入', navSettings: '主題設定', navAdmin: '管理', navSop: 'SOP 路徑圖', signOut: '登出', teacherPortal: '講師後台',
+      appSub: 'RR 部門線上測驗平台', signIn: '請使用公司 Google 帳號登入', signInGoogle: '使用 Google 帳號登入', navSettings: '設定', navAdmin: '管理', navSop: 'SOP 路徑圖', signOut: '登出', teacherPortal: '講師後台',
       reLogin: '登入已失效，請重新登入', noConfig: '尚未設定 config.js（firebase）', loading: '載入中…',
-      guide: '使用說明', navLibrary: '案件匯入', navDrafts: '題庫生成', navSessions: '測驗管理', navGrading: '閱卷發佈', navResults: '歷史成績', soon: '即將推出',
+      guide: '使用說明', navLibrary: '案件匯入', navDrafts: '題庫生成', navSessions: '測驗管理', navResults: '歷史成績', soon: '即將推出',
       drafts: '題庫生成', newDraft: '建立草稿', name: '草稿名稱', topic: '主題', tags: '重點標籤', tagsHint: '不選代表涵蓋全部', target: '題數',
       mix: '題型配比', typeA: 'A 選擇', typeB: 'B 選擇＋原因', typeC: 'C 文字', typeG: 'G 題組', mixSum: '合計 {n} 題', create: '建立', cancel: '取消',
       created: '草稿 {id} 已建立', cmdHint: '複製下面的指令，到 SeaTalk @RRTP Assistant 貼上，Agent 會開始生成題目。',
@@ -37,7 +37,7 @@
       markReviewed: '確認並標記已校對', unmarkReviewed: '取消已校對', reviewedTag: '已校對', notReviewed: '未校對',
       noChat: '（買賣雙方沒有聊聊）', editJson: '編輯 JSON', apply: '套用', jsonBad: 'JSON 格式錯誤：', del: '刪除', delRefill: '刪除並請 Agent 補一題', delOnly: '刪除，題數減 1',
       delConfirm: '確定刪除 {id}？', delRefillDone: '已刪除。請到 SeaTalk 再傳一次「{cmd}」補題。', delDone: '已刪除',
-      unsaved: '這題有未儲存的修改，要放棄嗎？', trAll: '全部送翻譯（{n}）', trAllDone: '已送翻譯 {n} 題，排程下次執行時翻好', revAll: '全部確認（{n}）', revAllHint: '把可以確認的題目一次標記為已校對（略過格式錯誤、正解未設定、英文待翻譯的題目）', revAllConfirm: '將 {n} 題標記為已校對？{s} 題因格式錯誤、正解未設定或英文待翻譯而略過。建議先抽看幾題。', revAllDone: '已確認 {n} 題', dStCheck: '檢查內容', dStLocks: '有 {n} 處來自範例鎖定區域（底色標示），請確認意思沒變', dStRead: '讀一遍案件，確認內容合理', dStKey: '正解與判斷重點', dStNoKey: '正解未設定', dStKeySeed: '沿用範例 {id}', dStKeyAi: 'AI 判斷（請確認）', dStRev: '確認校對', dStConfirm: '確認', dStFixFirst: '先修正格式錯誤或設定正解', dStEnLater: '英文翻好後才能加入題庫', dStNext: '確認後自動跳到下一題', more: '更多', stKey: '正解與判斷重點', stKeyOk: '已填好', stKeyHow: '在下方題組點選正解、在範例資訊填判斷重點', stLock: '鎖定判斷依據', stLockNone: '尚未鎖定', stLockHow: '在下方案件內容點 🔓', stCheck: '審核前確認', stCheckNone: '沒有需要確認的事項', stTr: '英文翻譯', stTrN: '{n} 個欄位待翻譯', stTrOk: '英文已完成', stTrWait: '翻譯中，排程下次執行時完成', stTrAfter: '先完成第 1 步', stTrWhich: '哪些欄位', trSendShort: '送翻譯', stAppr: '核准', stApproved: '已核准', stApprReady: '可以核准', stApprNoLock: '可以核准；但沒有鎖定的範例不能拿來出題', stApprSave: '先儲存修改', stApprWait: '完成第 1、3、4 步後才能核准', unsavedDropped: '剛才未儲存的修改已放棄', saveHintOn: '有未儲存的修改', saveHintOff: '沒有需要儲存的修改', discard: '放棄修改', keep: '繼續編輯', sfTitle: '變化設定', sfHint: 'AI 改寫時用的設定：範例 → 這一題。數量、金額改了，聊聊和照片區塊要跟著對上', sfCol: '項目', sfS: '範例', sfV: '這一題', sfK_order: '訂單商品', sfK_request: '申退商品', sfK_scope: '申退範圍', sfK_deduction: '折抵', sfK_amount: '申請金額', sfRefs: 'AI 的標註（範例中哪些字、照片和設定有關）', sfNoRefs: '沒有標註',
+      unsaved: '這題有未儲存的修改，要放棄嗎？', trAll: '全部送翻譯（{n}）', trAllDone: '已送翻譯 {n} 題，排程下次執行時翻好', revAll: '全部確認（{n}）', revAllHint: '把可以確認的題目一次標記為已校對（略過格式錯誤、正解未設定、英文待翻譯的題目）', revAllConfirm: '將 {n} 題標記為已校對？{s} 題因格式錯誤、正解未設定或英文待翻譯而略過。建議先抽看幾題。', revAllDone: '已確認 {n} 題', dStCheck: '檢查內容', dStLocks: '有 {n} 處來自範例鎖定區域（底色標示），請確認意思沒變', dStRead: '讀一遍案件，確認內容合理', dStKey: '正解與判斷重點', dStNoKey: '正解未設定', dStKeySeed: '沿用範例 {id}', dStKeyAi: 'AI 判斷（請確認）', dStRev: '確認校對', dStConfirm: '確認', dStFixFirst: '先修正格式錯誤或設定正解', dStEnLater: '英文翻好後才能加入題庫', dStNext: '確認後自動跳到下一題', more: '更多', stKey: '正解與判斷重點', stKeyOk: '已填好', stKeyHow: '在下方題組點選正解、在範例資訊填判斷重點', stLock: '鎖定判斷依據', stLockNone: '尚未鎖定', stLockHow: '在下方案件內容點「鎖定」', stCheck: '審核前確認', stCheckNone: '沒有需要確認的事項', stTr: '英文翻譯', stTrN: '{n} 個欄位待翻譯', stTrOk: '英文已完成', stTrWait: '翻譯中，排程下次執行時完成', stTrAfter: '先完成第 1 步', stTrWhich: '哪些欄位', trSendShort: '送翻譯', stAppr: '核准', stApproved: '已核准', stApprReady: '可以核准', stApprNoLock: '可以核准；但沒有鎖定的範例不能拿來出題', stApprSave: '先儲存修改', stApprWait: '完成第 1、3、4 步後才能核准', unsavedDropped: '剛才未儲存的修改已放棄', saveHintOn: '有未儲存的修改', saveHintOff: '沒有需要儲存的修改', discard: '放棄修改', keep: '繼續編輯', sfTitle: '變化設定', sfHint: 'AI 改寫時用的設定：範例 → 這一題。數量、金額改了，聊聊和照片區塊要跟著對上', sfCol: '項目', sfS: '範例', sfV: '這一題', sfK_order: '訂單商品', sfK_request: '申退商品', sfK_scope: '申退範圍', sfK_deduction: '折抵', sfK_amount: '申請金額', sfRefs: 'AI 的標註（範例中哪些字、照片和設定有關）', sfNoRefs: '沒有標註',
       answerHint: '點選項可改正解', correct: '正解', setAnswer: '設為正解',
       prompt: '題目', buyer: '買家', seller: '賣家', chat: '聊聊', drc: 'DRC', drcBuyer: '買家 → 蝦皮', drcSeller: '賣家 → 蝦皮',
       request: '退貨退款申請', deduction: '折抵（折價券 / 蝦幣）', solution: '方案', amount: '金額', reason: '原因', remark: '備註', reqItems: '申退商品', orderItems: '訂單商品',
@@ -49,7 +49,7 @@
     en: {
       appSub: 'RR online quiz platform', signIn: 'Sign in with your company Google account', signInGoogle: 'Sign in with Google', navSettings: 'Settings', navAdmin: 'Admin', navSop: 'SOP Map', signOut: 'Sign out', teacherPortal: 'Trainer Console',
       reLogin: 'Your session expired. Please sign in again.', noConfig: 'config.js is not set (firebase)', loading: 'Loading…',
-      guide: 'Guide', navLibrary: 'Case import', navDrafts: 'Generate', navSessions: 'Quizzes', navGrading: 'Grading', navResults: 'History', soon: 'Coming soon',
+      guide: 'Guide', navLibrary: 'Case import', navDrafts: 'Generate', navSessions: 'Quizzes', navResults: 'History', soon: 'Coming soon',
       drafts: 'Question Builder', newDraft: 'New draft', name: 'Draft name', topic: 'Topic', tags: 'Focus tags', tagsHint: 'Leave empty to cover all', target: 'Questions',
       mix: 'Type mix', typeA: 'A Choice', typeB: 'B Choice + reason', typeC: 'C Written', typeG: 'G Question set', mixSum: 'Total {n}', create: 'Create', cancel: 'Cancel',
       created: 'Draft {id} created', cmdHint: 'Copy this command and send it to @RRTP Assistant in SeaTalk to start generating.',
@@ -63,7 +63,7 @@
       markReviewed: 'Confirm & mark reviewed', unmarkReviewed: 'Unmark reviewed', reviewedTag: 'Reviewed', notReviewed: 'Not reviewed',
       noChat: '(No chat between buyer and seller)', editJson: 'Edit JSON', apply: 'Apply', jsonBad: 'Invalid JSON: ', del: 'Delete', delRefill: 'Delete and let the agent add one', delOnly: 'Delete, reduce count by 1',
       delConfirm: 'Delete {id}?', delRefillDone: 'Deleted. Send "{cmd}" in SeaTalk again to add a replacement.', delDone: 'Deleted',
-      unsaved: 'This question has unsaved changes. Discard them?', trAll: 'Translate all ({n})', trAllDone: '{n} question(s) sent for translation', revAll: 'Confirm all ({n})', revAllHint: 'Mark every question that can be confirmed as reviewed (skips format errors, missing answers and English pending)', revAllConfirm: 'Mark {n} question(s) as reviewed? {s} skipped because of format errors, missing answers or English pending. Spot-check a few first.', revAllDone: '{n} question(s) confirmed', dStCheck: 'Check content', dStLocks: '{n} part(s) come from the sample’s locked areas (highlighted); check their meaning', dStRead: 'Read the case and check it makes sense', dStKey: 'Answer & key point', dStNoKey: 'No answer set', dStKeySeed: 'Copied from sample {id}', dStKeyAi: 'Judged by AI (please check)', dStRev: 'Confirm', dStConfirm: 'Confirm', dStFixFirst: 'Fix format errors or set the answer first', dStEnLater: 'Can be added to the bank once English is done', dStNext: 'Moves to the next question after confirming', more: 'More', stKey: 'Answer & key point', stKeyOk: 'Done', stKeyHow: 'Pick the answers in the question set below and fill in the key point', stLock: 'Lock the evidence', stLockNone: 'Nothing locked yet', stLockHow: 'Click 🔓 in the case below', stCheck: 'Check before approving', stCheckNone: 'Nothing to check', stTr: 'English', stTrN: '{n} field(s) to translate', stTrOk: 'English done', stTrWait: 'Translating on the next scheduler run', stTrAfter: 'Finish step 1 first', stTrWhich: 'Which fields', trSendShort: 'Translate', stAppr: 'Approve', stApproved: 'Approved', stApprReady: 'Ready to approve', stApprNoLock: 'Ready; but samples without locks cannot be used to generate questions', stApprSave: 'Save your changes first', stApprWait: 'Finish steps 1, 3 and 4 first', unsavedDropped: 'Your unsaved changes were discarded', saveHintOn: 'You have unsaved changes', saveHintOff: 'Nothing to save', discard: 'Discard', keep: 'Keep editing', sfTitle: 'Variation settings', sfHint: 'What the AI changed: sample → this question. When quantities or amounts change, the chat and photo blocks must match', sfCol: 'Item', sfS: 'Sample', sfV: 'This question', sfK_order: 'Order items', sfK_request: 'Return items', sfK_scope: 'Return scope', sfK_deduction: 'Deduction', sfK_amount: 'Request amount', sfRefs: 'AI annotations (words and photos in the sample linked to the settings)', sfNoRefs: 'No annotations',
+      unsaved: 'This question has unsaved changes. Discard them?', trAll: 'Translate all ({n})', trAllDone: '{n} question(s) sent for translation', revAll: 'Confirm all ({n})', revAllHint: 'Mark every question that can be confirmed as reviewed (skips format errors, missing answers and English pending)', revAllConfirm: 'Mark {n} question(s) as reviewed? {s} skipped because of format errors, missing answers or English pending. Spot-check a few first.', revAllDone: '{n} question(s) confirmed', dStCheck: 'Check content', dStLocks: '{n} part(s) come from the sample’s locked areas (highlighted); check their meaning', dStRead: 'Read the case and check it makes sense', dStKey: 'Answer & key point', dStNoKey: 'No answer set', dStKeySeed: 'Copied from sample {id}', dStKeyAi: 'Judged by AI (please check)', dStRev: 'Confirm', dStConfirm: 'Confirm', dStFixFirst: 'Fix format errors or set the answer first', dStEnLater: 'Can be added to the bank once English is done', dStNext: 'Moves to the next question after confirming', more: 'More', stKey: 'Answer & key point', stKeyOk: 'Done', stKeyHow: 'Pick the answers in the question set below and fill in the key point', stLock: 'Lock the evidence', stLockNone: 'Nothing locked yet', stLockHow: 'Click Lock in the case below', stCheck: 'Check before approving', stCheckNone: 'Nothing to check', stTr: 'English', stTrN: '{n} field(s) to translate', stTrOk: 'English done', stTrWait: 'Translating on the next scheduler run', stTrAfter: 'Finish step 1 first', stTrWhich: 'Which fields', trSendShort: 'Translate', stAppr: 'Approve', stApproved: 'Approved', stApprReady: 'Ready to approve', stApprNoLock: 'Ready; but samples without locks cannot be used to generate questions', stApprSave: 'Save your changes first', stApprWait: 'Finish steps 1, 3 and 4 first', unsavedDropped: 'Your unsaved changes were discarded', saveHintOn: 'You have unsaved changes', saveHintOff: 'Nothing to save', discard: 'Discard', keep: 'Keep editing', sfTitle: 'Variation settings', sfHint: 'What the AI changed: sample → this question. When quantities or amounts change, the chat and photo blocks must match', sfCol: 'Item', sfS: 'Sample', sfV: 'This question', sfK_order: 'Order items', sfK_request: 'Return items', sfK_scope: 'Return scope', sfK_deduction: 'Deduction', sfK_amount: 'Request amount', sfRefs: 'AI annotations (words and photos in the sample linked to the settings)', sfNoRefs: 'No annotations',
       answerHint: 'Click an option to change the answer', correct: 'Answer', setAnswer: 'Set as answer',
       prompt: 'Question', buyer: 'Buyer', seller: 'Seller', chat: 'Chat', drc: 'DRC', drcBuyer: 'Buyer → Shopee', drcSeller: 'Seller → Shopee',
       request: 'Return / refund request', deduction: 'Deduction (voucher / coins)', solution: 'Solution', amount: 'Amount', reason: 'Reason', remark: 'Remark', reqItems: 'Requested items', orderItems: 'Order items',
@@ -83,7 +83,9 @@
       window.RRQP_CASES.relang();
       return;
     }
-    if (leaveGuard && !leaveGuard()) return; leaveGuard = null; lang = l; store.set('rrqp2:lang', l); document.documentElement.lang = l === 'zh' ? 'zh-Hant' : 'en'; route();
+    const go = () => { leaveGuard = null; lang = l; store.set('rrqp2:lang', l); document.documentElement.lang = l === 'zh' ? 'zh-Hant' : 'en'; route(); };
+    const g = guardNow();
+    if (g) UI.leaveBox(g).then((ok) => { if (ok) { if (g.onLeave) g.onLeave(); go(); } }); else go();
   }
 
   // ───────── toast & modal ─────────
@@ -92,22 +94,8 @@
     const el = $('#toast'); el.textContent = msg; el.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, ms);
   }
-  function modal(html, { wide = false, onMount } = {}) {
-    return new Promise((resolve) => {
-      const bg = document.createElement('div');
-      bg.className = 'modal-bg';
-      bg.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">${html}</div>`;
-      document.body.appendChild(bg);
-      const close = (v) => { bg.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
-      const onKey = (e) => { if (e.key === 'Escape') close(null); };
-      document.addEventListener('keydown', onKey);
-      bg.addEventListener('click', (e) => { if (e.target === bg) close(null); const b = e.target.closest('[data-close]'); if (b) close(b.dataset.close); });
-      if (onMount) onMount(bg.firstElementChild, close);
-    });
-  }
-  const confirmBox = (msg, okLabel, cancelLabel = t('cancel'), danger = false) => modal(
-    `<div>${esc(msg)}</div><div class="row" style="justify-content:flex-end"><button class="btn" data-close="">${esc(cancelLabel)}</button><button class="btn ${danger ? 'brand' : 'primary'}" data-close="ok">${esc(okLabel)}</button></div>`,
-  ).then((v) => v === 'ok');
+  // 視窗、日期、記住篩選都在 ui.js（2026-12-24）
+  const UI = window.RRQP_UI, { modal, confirmBox, dt, dtFull, dtH, rangeH, keep } = UI;
   async function copyText(s) {
     try { await navigator.clipboard.writeText(s); } catch (_) {
       const ta = document.createElement('textarea'); ta.value = s; document.body.appendChild(ta); ta.select();
@@ -133,16 +121,24 @@
     catch (e) { if (/Not signed in/.test(e.message || '')) expired(); throw e; }
   }
 
+  Object.assign(I18N.zh, { libAddTag: '新增標籤' });
+  Object.assign(I18N.en, { libAddTag: 'Add tag' });
+  Object.assign(I18N.zh, { unsavedTitle: '還有修改沒儲存', notSavedYet: '還沒儲存', leaveTitle: '還沒交卷', leaveGo: '離開，稍後再繼續', sessListNote: '點整列開啟：進行中的進到作答進度，待批改的直接進到閱卷批改。「待批改」＝考試已結束、還沒公布成績。' });
+  Object.assign(I18N.en, { unsavedTitle: 'You have unsaved changes', notSavedYet: 'Not saved yet', leaveTitle: 'Not submitted yet', leaveGo: 'Leave and continue later', sessListNote: 'Click a row to open it. "To grade" means the exam has ended and the results are not released yet.' });
+
   // ───────── layout ─────────
   const app = () => $('#app');
   function langSeg() {
-    return `<div class="seg" role="group" aria-label="Language"><button type="button" data-lang="zh" class="${lang === 'zh' ? 'on' : ''}">中文</button><button type="button" data-lang="en" class="${lang === 'en' ? 'on' : ''}">EN</button></div>`;
+    return `<span class="langsw" role="group" aria-label="Language"><button type="button" data-lang="zh" class="${lang === 'zh' ? 'on' : ''}">中文</button>／<button type="button" data-lang="en" class="${lang === 'en' ? 'on' : ''}">EN</button></span>`;
   }
   function bindCommon(root) {
     $$('[data-lang]', root).forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
     const so = $('[data-signout]', root); if (so) so.addEventListener('click', signOut);
   }
+  // 瀏覽器分頁名稱：列表頁＝頁面名稱；單場、案件這些頁面載入後再用 UI.title 換成「X041 閱卷批改」（2026-12-24）
+  const PAGE_NAME = { library: 'navLibrary', drafts: 'navDrafts', bank: 'navBank', sessions: 'navSessions', results: 'navResults', settings: 'navSettings', sop: 'navSop', mine: 'myQuizzes' };
   function shell(active, inner) {
+    UI.title(PAGE_NAME[active] ? t(PAGE_NAME[active]) : '');
     const teacher = me && me.isTeacher;
     // TL（2026-11-25）：只有「歷史成績」；SOP 路徑圖（2026-11-30）大家都有。專員的選單＝我的測驗＋SOP 路徑圖，只在這兩頁出現（測驗頁維持沒有選單）
     // 2026-12-02：SOP 路徑圖看權限設定（教學場景、SOP 全圖有一個勾就有選單）；QA 只有 SOP 路徑圖
@@ -153,27 +149,34 @@
         <a href="#/drafts" class="${active === 'drafts' ? 'on' : ''}">${esc(t('navDrafts'))}</a>
         <a href="#/bank" class="${active === 'bank' ? 'on' : ''}">${esc(t('navBank'))}</a>
         <a href="#/sessions" class="${active === 'sessions' ? 'on' : ''}">${esc(t('navSessions'))}</a>
-        <a href="#/grading" class="${active === 'grading' ? 'on' : ''}">${esc(t('navGrading'))}</a>
-        <a href="#/results" class="${active === 'results' ? 'on' : ''}">${esc(t('navResults'))}</a>${sopNav}${me.role === 'tw' ? `<a href="#/settings" class="${active === 'settings' ? 'on' : ''}">${esc(t('navSettings'))}</a>` : ''}${me.isAdmin ? `<a href="#/admin" class="${active === 'admin' ? 'on' : ''}">${esc(t('navAdmin'))}</a>` : ''}</nav>`
+        <a href="#/results" class="${active === 'results' ? 'on' : ''}">${esc(t('navResults'))}</a>${sopNav}${me.role === 'tw' || me.isAdmin ? `<a href="#/settings" class="${active === 'settings' ? 'on' : ''}">${esc(t('navSettings'))}</a>` : ''}</nav>`
       : me && sopNav && (active === 'mine' || active === 'sop') ? `<nav class="nav"><a href="#/mine" class="${active === 'mine' ? 'on' : ''}">${esc(t('myQuizzes'))}</a>${sopNav}</nav>` : '';
     app().innerHTML = `<header class="top">
-        <div class="brandmark"><span class="logo" aria-hidden="true">S</span><span>RR AI Training Platform</span><span class="chip brand" style="font-weight:700">V2</span></div>
+        <div class="brandmark">RR AI Training Platform</div>
         ${nav}
-        <div class="right">${me ? `<a class="btn sm guide-link" href="guide.html#${teacher || (me && (me.isTL || me.isQA)) ? 'trainer' : 'agent'}-${lang}" target="_blank" rel="noopener">${esc(t('guide'))}</a>` : ''}${langSeg()}<span class="muted hide-sm hdr-email">${esc(me ? me.email : '')}</span><button class="btn sm ghost" data-signout title="${esc(me ? me.email : '')}">${esc(t('signOut'))}</button></div>
+        <div class="right">${me ? `<a href="guide.html#${teacher || (me && (me.isTL || me.isQA)) ? 'trainer' : 'agent'}-${lang}" target="_blank" rel="noopener">${esc(t('guide'))}</a>` : ''}${langSeg()}<button class="out" type="button" data-signout title="${esc(me ? me.email : '')}">${esc(t('signOut'))}</button></div>
       </header><main id="main">${inner}</main>`;
     bindCommon(app());
     return $('#main');
   }
   function showError(e, where) {
     const el = where || $('#main') || app();
-    el.innerHTML = `<div class="banner err"><b>${esc(t('errTitle'))}</b><br>${esc(e.message || e)}</div>`;
+    el.innerHTML = `<div class="banner err failbox"><div><b>${esc(t('errTitle'))}</b><div>${esc(e.message || e)}</div></div><button class="btn" type="button" data-rl>${lang === 'zh' ? '重新載入' : 'Reload'}</button></div>`;
+    $('[data-rl]', el).onclick = () => route();
+  }
+
+  /** 資料沒讀到：清楚說不是沒有資料，附重新載入（2026-12-24） */
+  function loadError(e, el, again) {
+    if (!el) return;
+    el.innerHTML = UI.loadFail(lang === 'zh' ? '資料載入失敗' : 'Could not load the data', `${lang === 'zh' ? '可能是網路不穩，請重新載入。' : 'This is likely a network problem. Please reload.'}${e && e.message ? `（${e.message}）` : ''}`, 'lfAgain');
+    $('#lfAgain', el).onclick = () => { el.innerHTML = '<div class="empty-state"><span class="spin"></span></div>'; again(); };
   }
 
   // ───────── login ─────────
   function renderLogin(msg) {
     app().innerHTML = `<div class="login"><div class="card">
         <span class="logo" aria-hidden="true">S</span>
-        <h1>RR AI Training Platform <span class="chip brand">V2</span></h1>
+        <h1>RR AI Training Platform</h1>
         <div class="muted">${esc(t('appSub'))}</div>
         ${msg ? `<div class="banner warn" style="width:100%">${esc(msg)}</div>` : ''}
         <div class="small muted" style="margin-top:8px">${esc(t('signIn'))}</div>
@@ -210,10 +213,13 @@
   // ───────── router ─────────
   /** 給 cases.js 用的共用工具（V3 DMS 考題的畫面在另一個檔案） */
   const caseCtx = () => ({ me, api, shell, toast, confirmBox, DB, downloadCsv, showError: (e, el) => showError(e, el),
-    setLeaveGuard: (fn) => { leaveGuard = fn; }, setLive: (off) => { if (liveOff) liveOff(); liveOff = off; } });
+    setLeaveGuard: (fn) => { leaveGuard = fn; }, setLive: (off) => { if (liveOff) liveOff(); liveOff = off; }, title: (s) => UI.title(s), route });
   let pollTimer = null;
   let liveOff = null;   // 即時監聽的取消函式（換頁時取消）
-  let leaveGuard = null; // 回傳 true 表示可以離開
+  // 回傳 true 表示可以離開；還有東西沒存＝{ title, body, save, onLeave }，站內換頁跳 ui.js 的 leaveBox，F5、關分頁跳瀏覽器自己的提醒（2026-12-24）
+  let leaveGuard = null;
+  const guardNow = () => { const g = leaveGuard && leaveGuard(); return g && g !== true ? g : null; };
+  window.addEventListener('beforeunload', (e) => { if (guardNow()) { e.preventDefault(); e.returnValue = ''; } });
   function route() {
     clearInterval(pollTimer); pollTimer = null;
     if (liveOff) { liveOff(); liveOff = null; }
@@ -256,13 +262,13 @@
     if (me.isTeacher && page === 'bank' && arg) return viewBankItem(decodeURIComponent(arg));
     if (me.isTeacher && page === 'bank') return viewBank();
     if (me.isTeacher && page === 'grading' && arg) return viewGrading(decodeURIComponent(arg));
-    if (me.isTeacher && page === 'grading') return viewGradingList();
+    if (me.isTeacher && page === 'grading') { location.replace('#/sessions?st=todo'); return; }      // 閱卷發佈併入測驗管理（2026-12-24），舊連結導到「待批改」
     if (me.isTeacher && page === 'xresults' && arg && window.RRQP_EXAM) return window.RRQP_EXAM.results(decodeURIComponent(arg), caseCtx());   // V3 DMS 考題測驗的成績
     if (me.isTeacher && page === 'results' && arg) return viewSessionResults(decodeURIComponent(arg));
     if (me.isTeacher && page === 'results') return viewResults();
     if (me.isTeacher && page === 'agent' && arg) return viewAgentHistory(decodeURIComponent(arg));
-    if (me.isAdmin && page === 'admin') return viewAdmin();
-    if (me.role === 'tw' && page === 'settings') return viewSettings();
+    if (me.isAdmin && page === 'admin') { location.replace('#/settings' + (location.hash.includes('?') ? '?' + location.hash.split('?')[1] : '?tab=roles')); return; }   // 管理併入設定（2026-12-24）
+    if ((me.role === 'tw' || me.isAdmin) && page === 'settings') return viewSettings();
     if (me.isTeacher && (page === 'drafts' || page === '')) return viewDrafts();
     return viewMyQuizzes();
   }
@@ -272,7 +278,13 @@
   }
   let lastHash = location.hash;
   window.addEventListener('hashchange', () => {
-    if (leaveGuard && !leaveGuard()) { history.replaceState(null, '', lastHash || '#/'); return; }   // 留在原頁：網址改回來，否則下次點同一個連結不會觸發
+    const g = guardNow();
+    if (g) {
+      const to = location.hash;
+      history.replaceState(null, '', lastHash || '#/');   // 先留在原頁：網址改回來，否則下次點同一個連結不會觸發
+      setTimeout(() => UI.leaveBox(g).then((ok) => { if (!ok) return; if (g.onLeave) g.onLeave(); leaveGuard = null; if (location.hash === to) route(); else location.hash = to; }));
+      return;
+    }
     lastHash = location.hash; leaveGuard = null; route();
   });
 
@@ -280,7 +292,6 @@
   let topicsCache = null;
   async function getTopics() { if (!topicsCache) { topicsCache = await api('t_topics'); dmsRules = topicsCache.dms || dmsRules; } return topicsCache; }
   const statusChip = (s) => `<span class="chip ${s === 'ready' || s === 'banked' ? 'ok' : s === 'generating' ? 'info' : 'warn'}">${s === 'generating' ? '<span class="spin" style="width:10px;height:10px;border-width:1.5px"></span> ' : ''}${esc(t('st_' + s))}</span>`;
-  const fmtTime = (iso) => { if (!iso) return ''; const d = new Date(iso); if (isNaN(d)) return iso; const p = (n) => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
   function progressCell(d) {
     if (d.status === 'generating') {
       const pct = d.target ? Math.round((d.imported / d.target) * 100) : 0;
@@ -292,7 +303,7 @@
 
   async function viewDrafts(createdCmd) {
     const main = shell('drafts', `<div class="row"><h1>${esc(t('drafts'))}</h1><span class="spacer"></span>
-        ${refreshBtn('refresh')}<button class="btn brand" id="newBtn">+ ${esc(t('newDraft'))}</button></div>
+        ${refreshBtn('refresh')}<button class="btn brand" id="newBtn">${esc(t('newDraft'))}</button></div>
       <div id="createBox"></div><div id="cmdBox"></div>
       <div class="card scroll-x" id="listBox"><div class="empty-state"><span class="spin"></span> ${esc(t('loading'))}</div></div>`);
     $('#newBtn').onclick = () => openCreate();
@@ -317,7 +328,7 @@
           drafts.map((d) => `<tr class="click" data-open="${esc(d.draftId)}">
             <td><b>${esc(d.draftId)}</b> ${esc(d.name)}<div class="small soft">${d.tags.map(esc).join(' · ')}</div></td>
             <td>${esc(topicName(d.topicId))}</td><td>${progressCell(d)}</td><td>${statusChip(d.status)}</td>
-            <td class="hide-sm small muted">${esc(d.createdBy)}</td><td class="hide-sm small muted">${esc(fmtTime(d.updatedAt))}</td>
+            <td class="hide-sm small muted">${esc(d.createdBy)}</td><td class="hide-sm small muted">${dtH(d.updatedAt)}</td>
             <td style="text-align:right;white-space:nowrap">${d.status === 'generating' ? `<button class="btn sm" data-copy="生成考題 ${esc(d.draftId)}">${esc(t('copyCmd'))}</button>` : `<button class="btn sm">${esc(t('open'))}</button>`}
               ${me.can.draft ? `<button class="btn sm ghost danger" data-del="${esc(d.draftId)}" data-banked="${d.status === 'banked' ? 1 : 0}" title="${esc(t('delDraft'))}">${esc(t('del'))}</button>` : ''}</td></tr>`).join('')
         }</tbody></table>`;
@@ -367,9 +378,9 @@
         if (!seedMode) return;
         $('#f_seeds').innerHTML = `<span class="spin"></span>`;
         try { seedRows = (await api('tw_seedOptions', { topicId: $('#f_topic').value })).samples; } catch (e) { $('#f_seeds').textContent = e.message; return; }
-        $('#f_seeds').innerHTML = seedRows.length ? `<table class="list"><thead><tr><th></th><th>${esc(t('colSample'))}</th><th>${esc(t('point'))}</th><th>${esc(t('answer'))}</th><th>🔒</th><th>${esc(t('spBanked'))}</th><th>${esc(t('spCount'))}</th></tr></thead><tbody>${
+        $('#f_seeds').innerHTML = seedRows.length ? `<table class="list"><thead><tr><th></th><th>${esc(t('colSample'))}</th><th>${esc(t('point'))}</th><th>${esc(t('answer'))}</th><th>${lang === 'zh' ? '鎖定' : 'Locked'}</th><th>${esc(t('spBanked'))}</th><th>${esc(t('spCount'))}</th></tr></thead><tbody>${
           seedRows.map((x) => `<tr ${x.locks ? '' : `title="${esc(t('spNoLock'))}" style="opacity:.5"`}><td><input type="checkbox" data-seed="${esc(x.sampleId)}" ${x.locks ? '' : 'disabled'}></td>
-            <td><b>${esc(x.sampleId)}</b>${x.fromSample ? ` <span class="chip">⧉ ${esc(x.fromSample)}</span>` : ''}</td><td class="small">${esc(x.pointZh)}</td><td class="small">${esc(x.answer)}</td>
+            <td><b>${esc(x.sampleId)}</b>${x.fromSample ? ` <span class="chip">${lang === 'zh' ? '複製自' : 'From'} ${esc(x.fromSample)}</span>` : ''}</td><td class="small">${esc(x.pointZh)}</td><td class="small">${esc(x.answer)}</td>
             <td class="small">${x.locks || `<span class="chip warn">${esc(t('spNoLockShort'))}</span>`}</td><td class="small">${x.banked}</td>
             <td><input type="number" data-seedn="${esc(x.sampleId)}" min="1" max="20" value="5" style="width:64px" ${x.locks ? '' : 'disabled'}></td></tr>`).join('')}</tbody></table>` : `<div class="empty-state small">${esc(t('spNone'))}</div>`;
         $$('#f_seeds input').forEach((c) => c.addEventListener('input', sum));
@@ -386,7 +397,7 @@
         $('#f_grp').hidden = !g; $('#f_mix').hidden = !!g;
         if (g) { $('#f_grp').innerHTML = `<span class="chip info">${esc(t('grpTopicOnly', { n: g.length }))}</span>`; const n0 = +$('#f_target').value || 0; $('#f_go').disabled = n0 < 1 || n0 > 50; return; }
         const n = +$('#f_target').value || 0, s = (+$('#f_A').value || 0) + (+$('#f_B').value || 0) + (+$('#f_C').value || 0);
-        $('#f_sum').innerHTML = s === n ? `<span class="chip ok">${esc(t('mixSum', { n: s }))} ✓</span>` : `<span class="chip warn">${esc(t('mixSum', { n: s }))} ≠ ${n}</span>`;
+        $('#f_sum').innerHTML = s === n ? `<span class="chip ok">${esc(t('mixSum', { n: s }))}</span>` : `<span class="chip warn">${esc(t('mixSum', { n: s }))} ≠ ${n}</span>`;
         $('#f_go').disabled = s !== n || n < 1 || n > 50;
       };
       $('#f_target').addEventListener('input', () => { // 題數改變時自動調整 B
@@ -425,13 +436,13 @@
   /** 照片／影片區塊；lk === 'edit' 時顯示描述輸入框（data-desc = 題目內路徑） */
   function mediaPh(x, path, lk) {
     const d = L(x.desc), zh = (x.desc && x.desc.zh) || '';
-    return `<div class="ph"><span class="ph-k">${x.kind === 'video' ? '🎬' : '📷'} ${esc(t(x.kind === 'video' ? 'phVideo' : 'phPhoto'))}</span>${lk === 'edit' ? '' : `<div class="ph-d ${d ? '' : 'empty'}">${d ? esc(d) : esc(t('phNoDesc'))}</div>`}
+    return `<div class="ph"><span class="ph-k">${esc(t(x.kind === 'video' ? 'phVideo' : 'phPhoto'))}</span>${lk === 'edit' ? '' : `<div class="ph-d ${d ? '' : 'empty'}">${d ? esc(d) : esc(t('phNoDesc'))}</div>`}
       ${lk === 'edit' ? `<textarea class="ph-in" data-desc="${esc(path)}" placeholder="${esc(t('phDescPh'))}">${esc(zh)}</textarea>` : ''}</div>`;
   }
   /** 鎖定區域的鎖頭（V2.3）：lk = 'edit' 講師可點選；'show' 只標出已鎖定；其他不顯示 */
   function lockBtn(lk, key, on) {
-    if (lk === 'edit') return `<button type="button" class="lockbtn ${on ? 'on' : ''}" data-lock="${esc(key)}" title="${esc(t(on ? 'lkOn' : 'lkOff'))}" aria-pressed="${on}">${on ? '🔒' : '🔓'}</button>`;
-    return lk === 'show' && on ? `<span class="lockbtn on" title="${esc(t('lkOn'))}">🔒</span>` : '';
+    if (lk === 'edit') return `<button type="button" class="lockbtn ${on ? 'on' : ''}" data-lock="${esc(key)}" title="${esc(t(on ? 'lkOn' : 'lkOff'))}" aria-pressed="${on}">${on ? (lang === 'zh' ? '已鎖定' : 'Locked') : lang === 'zh' ? '鎖定' : 'Lock'}</button>`;
+    return lk === 'show' && on ? `<span class="lockbtn on" title="${esc(t('lkOn'))}">${lang === 'zh' ? '已鎖定' : 'Locked'}</span>` : '';
   }
   function itemTable(items, lk, pre) {
     if (!items || !items.length) return `<div class="soft">${t('none')}</div>`;
@@ -450,7 +461,7 @@
     }
     else if (m.type === 'sticker') inner = `<span class="sticker" title="${esc(t('sticker'))}: ${esc(m.sticker)}">${m.sticker === 'thanks' ? '🙏' : '👌'}</span>`;
     else if (m.type === 'media' || m.type === 'image') inner = mediaPh(m, `chat.${i}.desc`, lk);
-    else if (m.type === 'card') inner = `<div class="ph"><span class="ph-k">${m.kind === 'card' ? '🛍️ ' + esc(t('phCard')) : '💬 ' + esc(t('phOther'))}</span>${lk && m.kind !== 'card' ? `<div class="ph-d">${esc(t('phOtherHint', { n: m.code ?? '?' }))}</div>` : ''}</div>`;
+    else if (m.type === 'card') inner = `<div class="ph"><span class="ph-k">${m.kind === 'card' ? esc(t('phCard')) : esc(t('phOther'))}</span>${lk && m.kind !== 'card' ? `<div class="ph-d">${esc(t('phOtherHint', { n: m.code ?? '?' }))}</div>` : ''}</div>`;
     else inner = esc(L(m.text));
     const who = m.from === 'seller' ? 'seller' : 'buyer';
     return `<div class="msg ${who} ${m.lock && lk ? 'locked' : ''}"><div class="t">${lk ? lockBtn(lk, 'chat.' + i, !!m.lock) : ''}${esc(t(who))} · ${esc(m.t)}</div>${inner}</div>`;
@@ -482,7 +493,7 @@
       <div class="box kv"><span>${esc(t('solution'))}</span><span><b>${esc(r.solution)}</b></span><span>${esc(t('amount'))}</span><span><b>$${esc(r.amount)}</b></span>
       ${r.deduction ? `<span>${esc(t('deduction'))}</span><span>−$${esc(r.deduction)}</span>` : ''}
       <span>${esc(t('reason'))}</span><span>${esc(reasonLabel(r.reason))}</span><span>${lockBtn(lk, 'request.remark', !!r.remarkLock)}${esc(t('remark'))}</span><span class="${r.remarkLock && lk ? 'locked' : ''}">${L(r.remark) ? esc(L(r.remark)) : '<span class="soft">—</span>'}</span></div>
-      ${lk === 'edit' ? `<div class="small soft" style="margin-top:4px">🔒 ${esc(t('lkReqFixed'))}</div>` : ''}
+      ${lk === 'edit' ? `<div class="small soft" style="margin-top:4px">${esc(t('lkReqFixed'))}</div>` : ''}
       ${(r.media || []).length ? `<h4>${esc(t('reqMedia', { n: r.media.length }))}</h4><div class="phs">${r.media.map((x, i) => `<div class="${x.lock && lk ? 'locked' : ''}">${lockBtn(lk, 'request.media.' + i, !!x.lock)}${mediaPh(x, 'request.media.' + i + '.desc', lk)}</div>`).join('')}</div>` : ''}
       ${r.items ? `<h4>${esc(t('reqItems'))}</h4>${itemTable(r.items, lk, 'request.items')}` : ''}`;
     return { left, req };
@@ -495,7 +506,7 @@
     grpConvert: '轉成題組', grpTitle: '題組（{n} 小題）', grpKeyHint: '點選每個小題的正解', grpNoAns: '未設定正解', grpScoring: '計分：全對得滿分，否則每答對一小題得 滿分 ÷（2 × {n}）',
     grpMine: '你的答案', grpKey: '正解', grpOkN: '答對 {a} / {b} 小題', grpTopicOnly: '這個主題使用題組：全部出 G 題（{n} 小題）', qeTypeG: 'G：題組',
     grpToG: '改成題組後，原本的選項、正解、參考答案與評分標準會移除，請重新點選每個小題的正解。', grpNone: '這個主題沒有題組範本',
-    grpTopic: '題組範本', grpTopicHint: '可以直接修改每個小題的選項（中英文都要填），按下方「儲存」生效。選項代碼 a、b、c… 依順序重新編；判斷標準、出題規則、判斷關鍵裡提到選項的地方要一起改。已經出好的題目保留原本的選項，不受影響。', grpOptAdd: '＋ 新增選項', grpOptDel: '刪除這個選項',
+    grpTopic: '題組範本', grpTopicHint: '可以直接修改每個小題的選項（中英文都要填），按下方「儲存」生效。選項代碼 a、b、c… 依順序重新編；判斷標準、出題規則、判斷關鍵裡提到選項的地方要一起改。已經出好的題目保留原本的選項，不受影響。', grpOptAdd: '新增選項', grpOptDel: '刪除這個選項',
     blindSubs: 'AI 沒看答案時，以下小題和正解不同：', tImportUpdate: '已經有主題「{n}」。要用檔案內容更新它嗎？判斷標準有改時版本號會 +1 並保留舊版；已有的標籤不會被修改。', tUpdated: '已更新主題 {n}',
   });
   Object.assign(I18N.en, {
@@ -504,7 +515,7 @@
     grpConvert: 'Convert to question set', grpTitle: 'Question set ({n} parts)', grpKeyHint: 'Pick the correct answer for each part', grpNoAns: 'No answer set', grpScoring: 'Scoring: all correct = full points; otherwise each correct part earns full ÷ (2 × {n})',
     grpMine: 'Your answer', grpKey: 'Correct', grpOkN: '{a} / {b} parts correct', grpTopicOnly: 'This topic uses question sets: all questions are type G ({n} parts)', qeTypeG: 'G: Question set',
     grpToG: 'Switching to a question set removes the options, answer, model answer and rubric. Pick the answer for each part again.', grpNone: 'This topic has no question set template',
-    grpTopic: 'Question set template', grpTopicHint: 'Edit each sub-question’s options here (both languages), then Save. Option ids a, b, c… follow the order; update the criteria, generation rules and key factors that mention them. Existing questions keep their own options.', grpOptAdd: '+ Add option', grpOptDel: 'Delete this option',
+    grpTopic: 'Question set template', grpTopicHint: 'Edit each sub-question’s options here (both languages), then Save. Option ids a, b, c… follow the order; update the criteria, generation rules and key factors that mention them. Existing questions keep their own options.', grpOptAdd: 'Add option', grpOptDel: 'Delete this option',
     blindSubs: 'Without seeing the key, the AI answered these parts differently: ', tImportUpdate: 'Topic "{n}" already exists. Update it with this file? If the criteria changed, the version goes up and the old version is kept. Existing tags are not changed.', tUpdated: 'Topic {n} updated',
   });
   const topicGroup = (meta, topicId) => { const x = ((meta && meta.topics) || []).find((y) => y.topicId === topicId); return (x && x.group) || null; };
@@ -527,8 +538,8 @@
       }
       return `<div class="grp-sub">${head}<div class="grp-opts">${x.options.map((o) => {
         const on = key[x.id] === o.id;
-        return mode === 'key' ? `<button type="button" class="opt sm ${on ? 'correct' : ''}" data-subkey="${esc(x.id)}" data-val="${esc(o.id)}" ${disabled ? 'disabled' : ''}>${esc(L(o.text))}${on ? `<span class="hint">✓ ${esc(t('correct'))}</span>` : ''}</button>`
-          : `<div class="opt sm ${on ? 'correct' : ''}">${esc(L(o.text))}${on ? `<span class="hint">✓ ${esc(t('correct'))}</span>` : ''}</div>`;
+        return mode === 'key' ? `<button type="button" class="opt sm ${on ? 'correct' : ''}" data-subkey="${esc(x.id)}" data-val="${esc(o.id)}" ${disabled ? 'disabled' : ''}>${esc(L(o.text))}${on ? `<span class="hint">${esc(t('correct'))}</span>` : ''}</button>`
+          : `<div class="opt sm ${on ? 'correct' : ''}">${esc(L(o.text))}${on ? `<span class="hint">${esc(t('correct'))}</span>` : ''}</div>`;
       }).join('')}</div></div>`;
     }).join('')}</div>`;
   }
@@ -543,15 +554,15 @@
   Object.assign(I18N.zh, {
     qeApplied: '已套用，記得按「儲存」', qeTitle: '編輯題目內容', qeOpen: '編輯題目內容', qeApply: '套用', qeCancel: '取消', qeJsonAdv: '進階：編輯 JSON',
     qeParties: '買家與賣家', qeBuyer: '買家帳號', qeSeller: '賣家帳號', qeId: 'ID',
-    qeOrder: '訂單商品', qeName: '商品名稱', qeVar: '規格', qeQty: '數量', qePrice: '單價', qeAddItem: '＋ 新增商品',
+    qeOrder: '訂單商品', qeName: '商品名稱', qeVar: '規格', qeQty: '數量', qePrice: '單價', qeAddItem: '新增商品',
     qePayment: '付款', qeMethod: '付款方式', qePayStatus: '付款狀態',
-    qeLogistics: '物流', qeCarrier: '物流商', qeEvents: '物流時間軸', qeAddEvent: '＋ 新增物流紀錄', qeTime: '時間', qeEvStatus: '狀態',
-    qeChat: '聊聊', qeAddMsg: '＋ 新增訊息', qeFrom: '誰說的', qeType: '類型', qeText: '文字', qeSticker: '貼圖', qeMedia: '照片 / 影片', qeKind: '種類', qeImage: '照片', qeVideo: '影片', qeDesc: '畫面描述',
+    qeLogistics: '物流', qeCarrier: '物流商', qeEvents: '物流時間軸', qeAddEvent: '新增物流紀錄', qeTime: '時間', qeEvStatus: '狀態',
+    qeChat: '聊聊', qeAddMsg: '新增訊息', qeFrom: '誰說的', qeType: '類型', qeText: '文字', qeSticker: '貼圖', qeMedia: '照片 / 影片', qeKind: '種類', qeImage: '照片', qeVideo: '影片', qeDesc: '畫面描述',
     qeStickerOk: 'OK（同意）', qeStickerThanks: '謝謝',
-    qeDrc: 'DRC', qeAddDrc: '＋ 新增', qeOffer: '提案', qeDrcText: '文字', qeDrcSync: '買家 DRC 第一筆固定是申請時的提案（System Info），方案與金額自動和下方申請一致；文字訊息提到的金額、原因也要和申請相同。',
+    qeDrc: 'DRC', qeAddDrc: '新增', qeOffer: '提案', qeDrcText: '文字', qeDrcSync: '買家 DRC 第一筆固定是申請時的提案（System Info），方案與金額自動和下方申請一致；文字訊息提到的金額、原因也要和申請相同。',
     qeRequest: '退貨退款申請', qeSolution: '方案', qeReason: '退貨原因', qeRemark: '申請備註', qeDeduction: '折抵（折價券 / 蝦幣）', qeReqItems: '申退商品', qeAmount: '申請金額',
     qeAmountAuto: '依申退商品「單價 × 數量」加總，再扣掉折抵，自動計算；買家無法自行調整金額。',
-    qeQuestion: '題目與解析', qePrompt: '題目問句', qeQType: '題型', qeTypeA: 'A：選擇', qeTypeB: 'B：選擇 + 原因', qeTypeC: 'C：文字作答', qeOptions: '選項（點圓圈設為正解）', qeAddOpt: '＋ 新增選項',
+    qeQuestion: '題目與解析', qePrompt: '題目問句', qeQType: '題型', qeTypeA: 'A：選擇', qeTypeB: 'B：選擇 + 原因', qeTypeC: 'C：文字作答', qeOptions: '選項（點圓圈設為正解）', qeAddOpt: '新增選項',
     qePoint: '判斷重點', qeModel: '參考答案', qeRubric: '評分標準', qeExpl: '解析',
     qeUp: '上移', qeDown: '下移', qeDel: '刪除', qeErrors: '還有以下問題需要修正：', qeOrderHint: '申退商品要從訂單商品中挑選，名稱與規格需完全相同、單價相同。',
     qeSolOnly: 'DMS 規則：此原因只能申請 {s}', ruleErrTitle: '不符合目前的規則', ruleErrHint: '（可能是規則加入前生成的題目）。請用「編輯題目內容」修正，修正前不能標記已校對或加入題庫。', qeCutoff: '判斷時點（資訊截至）', qeCutoffHint: '題目只呈現到這個時間；聊聊、DRC、物流都不能晚於此時間。空白表示不截斷。',
@@ -560,15 +571,15 @@
   Object.assign(I18N.en, {
     qeApplied: 'Applied. Remember to press Save.', qeTitle: 'Edit question content', qeOpen: 'Edit content', qeApply: 'Apply', qeCancel: 'Cancel', qeJsonAdv: 'Advanced: edit JSON',
     qeParties: 'Buyer & seller', qeBuyer: 'Buyer username', qeSeller: 'Seller username', qeId: 'ID',
-    qeOrder: 'Order items', qeName: 'Item name', qeVar: 'Variation', qeQty: 'Qty', qePrice: 'Unit price', qeAddItem: '＋ Add item',
+    qeOrder: 'Order items', qeName: 'Item name', qeVar: 'Variation', qeQty: 'Qty', qePrice: 'Unit price', qeAddItem: 'Add item',
     qePayment: 'Payment', qeMethod: 'Method', qePayStatus: 'Status',
-    qeLogistics: 'Logistics', qeCarrier: 'Carrier', qeEvents: 'Timeline', qeAddEvent: '＋ Add event', qeTime: 'Time', qeEvStatus: 'Status',
-    qeChat: 'Chat', qeAddMsg: '＋ Add message', qeFrom: 'From', qeType: 'Type', qeText: 'Text', qeSticker: 'Sticker', qeMedia: 'Photo / video', qeKind: 'Kind', qeImage: 'Photo', qeVideo: 'Video', qeDesc: 'What it shows',
+    qeLogistics: 'Logistics', qeCarrier: 'Carrier', qeEvents: 'Timeline', qeAddEvent: 'Add event', qeTime: 'Time', qeEvStatus: 'Status',
+    qeChat: 'Chat', qeAddMsg: 'Add message', qeFrom: 'From', qeType: 'Type', qeText: 'Text', qeSticker: 'Sticker', qeMedia: 'Photo / video', qeKind: 'Kind', qeImage: 'Photo', qeVideo: 'Video', qeDesc: 'What it shows',
     qeStickerOk: 'OK (agree)', qeStickerThanks: 'Thanks',
-    qeDrc: 'DRC', qeAddDrc: '＋ Add', qeOffer: 'Offer', qeDrcText: 'Text', qeDrcSync: "The buyer's first DRC entry is always the request offer (System Info); its solution and amount follow the request below. Amounts or reasons mentioned in messages should match the request too.",
+    qeDrc: 'DRC', qeAddDrc: 'Add', qeOffer: 'Offer', qeDrcText: 'Text', qeDrcSync: "The buyer's first DRC entry is always the request offer (System Info); its solution and amount follow the request below. Amounts or reasons mentioned in messages should match the request too.",
     qeRequest: 'Return / refund request', qeSolution: 'Solution', qeReason: 'Reason', qeRemark: 'Remark', qeDeduction: 'Deduction (voucher / coins)', qeReqItems: 'Requested items', qeAmount: 'Amount',
     qeAmountAuto: 'Calculated from the requested items (price × qty) minus the deduction; buyers cannot edit the amount.',
-    qeQuestion: 'Question & explanation', qePrompt: 'Prompt', qeQType: 'Type', qeTypeA: 'A: Choice', qeTypeB: 'B: Choice + reason', qeTypeC: 'C: Written', qeOptions: 'Options (click the circle to set the answer)', qeAddOpt: '＋ Add option',
+    qeQuestion: 'Question & explanation', qePrompt: 'Prompt', qeQType: 'Type', qeTypeA: 'A: Choice', qeTypeB: 'B: Choice + reason', qeTypeC: 'C: Written', qeOptions: 'Options (click the circle to set the answer)', qeAddOpt: 'Add option',
     qePoint: 'Key point', qeModel: 'Model answer', qeRubric: 'Rubric', qeExpl: 'Explanation',
     qeUp: 'Up', qeDown: 'Down', qeDel: 'Delete', qeErrors: 'Please fix the following:', qeOrderHint: 'Requested items must come from the order items, with the same name, variation and unit price.',
     qeSolOnly: 'DMS rule: this reason only allows {s}', ruleErrTitle: 'Does not meet the current rules', ruleErrHint: ' (possibly generated before the rule existed). Fix it with Edit content; it cannot be marked reviewed or added to the bank until fixed.', qeCutoff: 'Information cutoff', qeCutoffHint: 'The case only shows information up to this time; chat, DRC and logistics cannot be later. Leave blank for no cutoff.',
@@ -587,16 +598,16 @@
   // 只改中文（英文欄位改過後列入待翻譯，按「送翻譯」由排程翻譯）；鎖定的部分唯讀，要先解鎖
   Object.assign(I18N.zh, {
     ceBar: '編輯中：直接修改下方內容。只改中文，改過的欄位英文會列入待翻譯。按「儲存」存檔並結束編輯，按「取消」全部還原。',
-    ceBarLock: '🔒 已鎖定的部分唯讀，點 🔒 解鎖後才能修改。', ceLockedRO: '已鎖定：解鎖後才能修改', ceIns: '＋ 在這裡插入訊息', ceInsDrc: '＋ 新增 DRC 訊息',
-    ceAddItem: '＋ 新增商品', ceAddReqItem: '＋ 新增申退商品', ceAddEv: '＋ 新增物流事件', ceAddPhoto: '＋ 照片', ceAddVideo: '＋ 影片', ceAddOpt: '＋ 新增選項',
+    ceBarLock: '已鎖定的部分唯讀，點「已鎖定」解鎖後才能修改。', ceLockedRO: '已鎖定：解鎖後才能修改', ceIns: '在這裡插入訊息', ceInsDrc: '新增 DRC 訊息',
+    ceAddItem: '新增商品', ceAddReqItem: '新增申退商品', ceAddEv: '新增物流事件', ceAddPhoto: '照片', ceAddVideo: '影片', ceAddOpt: '新增選項',
     ceText: '文字', ceSticker: '貼圖（OK）', ceStickerTy: '貼圖（謝謝）', ceStk: '貼圖', ceImage: '照片', ceVideo: '影片', ceAmtAuto: '＝申退小計 − 折抵，自動計算',
     ceGrpNote: '題組的小題與選項來自主題設定，不在這裡改；正解請在結束編輯後點選。', ceErrs: '還有以下問題，修正後才能儲存：', ceEdit: '編輯題目',
     ceOffer: '提案', ceIdPh: 'ID', ceUserPh: '帳號', ceDesc: '描述（講師填寫）', ceStkDesc: '貼圖說明（選填）', ceOptPh: '選項文字',
   });
   Object.assign(I18N.en, {
     ceBar: 'Editing: change the content below. Edit Chinese only; changed fields are queued for English translation. Save to finish, Cancel to discard.',
-    ceBarLock: '🔒 Locked parts are read-only; click 🔒 to unlock first.', ceLockedRO: 'Locked: unlock to edit', ceIns: '＋ Insert message here', ceInsDrc: '＋ Add DRC message',
-    ceAddItem: '＋ Add item', ceAddReqItem: '＋ Add requested item', ceAddEv: '＋ Add event', ceAddPhoto: '＋ Photo', ceAddVideo: '＋ Video', ceAddOpt: '＋ Add option',
+    ceBarLock: 'Locked parts are read-only; click Locked to unlock first.', ceLockedRO: 'Locked: unlock to edit', ceIns: 'Insert message here', ceInsDrc: 'Add DRC message',
+    ceAddItem: 'Add item', ceAddReqItem: 'Add requested item', ceAddEv: 'Add event', ceAddPhoto: 'Photo', ceAddVideo: 'Video', ceAddOpt: 'Add option',
     ceText: 'Text', ceSticker: 'Sticker (OK)', ceStickerTy: 'Sticker (Thanks)', ceStk: 'Sticker', ceImage: 'Photo', ceVideo: 'Video', ceAmtAuto: '= requested subtotal − deduction (auto)',
     ceGrpNote: 'Sub-questions and options come from the topic settings; pick the answers after you finish editing.', ceErrs: 'Please fix the following before saving:', ceEdit: 'Edit question',
     ceOffer: 'Offer', ceIdPh: 'ID', ceUserPh: 'Username', ceDesc: 'Description (trainer)', ceStkDesc: 'Sticker meaning (optional)', ceOptPh: 'Option text',
@@ -626,7 +637,7 @@
       : `<input class="ce-in" data-z="${p}" value="${esc(zv(p))}" placeholder="${esc(ph || '')}" ${ro ? 'disabled' : ''}>`;
     const fv = (p, ph, w, num, ro) => `<input class="ce-in" data-p="${p}" ${num ? 'data-num="1" type="number" step="any" min="0"' : ''} value="${esc(getP(q, p) ?? '')}" placeholder="${esc(ph || '')}" style="${w ? 'width:' + w : ''}" ${ro ? 'disabled' : ''}>`;
     const fs = (p, list, ro) => `<select class="ce-in" data-p="${p}" ${ro ? 'disabled' : ''}>${list.map(([v, l]) => `<option value="${esc(v)}" ${String(getP(q, p) ?? '') === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
-    const tools = (arr, i, n, ro) => `<span class="ce-tools">${i > 0 ? `<button type="button" data-act="up" data-arr="${arr}" data-i="${i}" title="${esc(t('qeUp'))}">↑</button>` : ''}${i < n - 1 ? `<button type="button" data-act="down" data-arr="${arr}" data-i="${i}" title="${esc(t('qeDown'))}">↓</button>` : ''}${ro ? '' : `<button type="button" class="x" data-act="del" data-arr="${arr}" data-i="${i}" title="${esc(t('qeDel'))}">✕</button>`}</span>`;
+    const tools = (arr, i, n, ro) => `<span class="ce-tools">${i > 0 ? `<button type="button" data-act="up" data-arr="${arr}" data-i="${i}" title="${esc(t('qeUp'))}">↑</button>` : ''}${i < n - 1 ? `<button type="button" data-act="down" data-arr="${arr}" data-i="${i}" title="${esc(t('qeDown'))}">↓</button>` : ''}${ro ? '' : `<button type="button" class="x" data-act="del" data-arr="${arr}" data-i="${i}" title="${esc(t('qeDel'))}">${esc(t('qeDel'))}</button>`}</span>`;
     const insBtn = (arr, i, label) => `<button type="button" class="ce-ins" data-act="ins" data-arr="${arr}" data-i="${i}">${esc(label)}</button>`;
     const roNote = (ro) => (ro ? `<div class="ce-ro">${esc(t('ceLockedRO'))}</div>` : '');
     const solOpts = [['Refund Only', 'Refund Only'], ['Return and Refund', 'Return and Refund']];
@@ -663,10 +674,10 @@
         let body;
         if (ro) body = chatMsg(m, i, 'show').replace(/^[\s\S]*?<\/div>/, '').replace(/<\/div>$/, '');   // 鎖定：照原樣顯示
         else if (m.type === 'text') body = fz(`chat.${i}.text`, '', 3);
-        else if (m.type === 'media') body = `<div class="ph"><span class="ph-k">${m.kind === 'video' ? '🎬' : '📷'} ${esc(t(m.kind === 'video' ? 'phVideo' : 'phPhoto'))}</span>${fz(`chat.${i}.desc`, t('phDescPh'), 2)}</div>`;
+        else if (m.type === 'media') body = `<div class="ph"><span class="ph-k">${esc(t(m.kind === 'video' ? 'phVideo' : 'phPhoto'))}</span>${fz(`chat.${i}.desc`, t('phDescPh'), 2)}</div>`;
         else if (m.type === 'sticker' && m.pack) body = `<img class="stk" src="${esc(DB().stickerUrl(m))}" alt="${esc(t('stickerFail'))}" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'stk-fail',textContent:this.alt}))">${fz(`chat.${i}.desc`, t('stickerDescPh'))}`;
         else if (m.type === 'sticker') body = `<span class="sticker">${m.sticker === 'thanks' ? '🙏' : '👌'}</span>`;
-        else body = `<div class="ph"><span class="ph-k">${m.kind === 'card' ? '🛍️ ' + esc(t('phCard')) : '💬 ' + esc(t('phOther'))}</span>${m.kind !== 'card' ? `<div class="ph-d">${esc(t('phOtherHint', { n: m.code ?? '?' }))}</div>` : ''}</div>`;
+        else body = `<div class="ph"><span class="ph-k">${m.kind === 'card' ? esc(t('phCard')) : esc(t('phOther'))}</span>${m.kind !== 'card' ? `<div class="ph-d">${esc(t('phOtherHint', { n: m.code ?? '?' }))}</div>` : ''}</div>`;
         return `${insBtn('chat', i, t('ceIns'))}<div class="msg ${who} ${ro ? 'locked' : ''} ce-msg">${head}${body}${roNote(ro)}</div>`;
       }).join('') + insBtn('chat', n, t('ceIns'));
     };
@@ -686,7 +697,7 @@
     const mediaHtml = () => {
       const list = q.request.media || [];
       return `<h4>${esc(t('reqMedia', { n: list.length }))}</h4><div class="phs">${list.map((x, i) => { const ro = isL('request.media.' + i);
-        return `<div class="${ro ? 'locked' : ''}"><div class="row" style="gap:4px">${lk('request.media.' + i)}${tools('request.media', i, list.length, ro)}</div><div class="ph"><span class="ph-k">${x.kind === 'video' ? '🎬' : '📷'} ${esc(t(x.kind === 'video' ? 'phVideo' : 'phPhoto'))}</span>${fz(`request.media.${i}.desc`, t('phDescPh'), 2, ro)}</div>${roNote(ro)}</div>`; }).join('')}</div>
+        return `<div class="${ro ? 'locked' : ''}"><div class="row" style="gap:4px">${lk('request.media.' + i)}${tools('request.media', i, list.length, ro)}</div><div class="ph"><span class="ph-k">${esc(t(x.kind === 'video' ? 'phVideo' : 'phPhoto'))}</span>${fz(`request.media.${i}.desc`, t('phDescPh'), 2, ro)}</div>${roNote(ro)}</div>`; }).join('')}</div>
         <div class="row" style="gap:6px;margin-top:4px"><button type="button" class="ce-ins" data-act="addmedia" data-kind="image">${esc(t('ceAddPhoto'))}</button><button type="button" class="ce-ins" data-act="addmedia" data-kind="video">${esc(t('ceAddVideo'))}</button></div>`;
     };
     const qPartHtml = () => {
@@ -711,7 +722,7 @@
         <h4>${esc(t('chat'))}</h4><div class="chat">${chatHtml()}</div>
         <h4>${esc(t('drc'))}</h4><div class="drc"><div class="box"><b class="small">${esc(t('drcBuyer'))}</b>${drcHtml('buyer')}</div><div class="box"><b class="small">${esc(t('drcSeller'))}</b>${drcHtml('seller')}</div></div>`;
       const right = `<h4>${esc(t('request'))}</h4>
-        <div class="box ce-kv"><span>${esc(t('solution'))}</span>${fs('request.solution', solOpts.map(([v, l]) => [v, a.includes(v) ? l : l + ' ✕']))}
+        <div class="box ce-kv"><span>${esc(t('solution'))}</span>${fs('request.solution', solOpts.map(([v, l]) => [v, a.includes(v) ? l : `${l}（${lang === 'zh' ? '不能選' : 'not allowed'}）`]))}
           <span>${esc(t('amount'))}</span><span><b id="ce_amt">$${esc(fmtAmt(r.amount))}</b> <span class="small soft">（${esc(t('ceAmtAuto'))}）</span></span>
           <span>${esc(t('deduction'))}</span>${fv('request.deduction', '0', '120px', true)}
           <span>${esc(t('reason'))}</span>${fs('request.reason', reasonList())}
@@ -882,7 +893,7 @@
     const bad = !stale && (r.verdict === 'issues' || (m.blind && m.blind.rev === m.rev && m.blind.match === false));
     return `<div class="rvbox ${bad ? 'bad' : ''}"><div class="row"><b>${esc(t('rvTitle'))}</b>
         <span class="chip ${r.verdict === 'ok' ? 'ok' : 'warn'}">${esc(r.verdict === 'ok' ? t('rvOk') : t('rvIssues', { n: (r.items || []).length }))}</span>
-        <span class="small soft">${esc(fmtDT(r.at))}</span>${stale ? `<span class="chip">${esc(t('rvStale'))}</span>` : ''}<span class="spacer"></span>${ask}</div>
+        <span class="small soft">${esc(dt(r.at))}</span>${stale ? `<span class="chip">${esc(t('rvStale'))}</span>` : ''}<span class="spacer"></span>${ask}</div>
       ${r.summary ? `<div class="small" style="margin-top:4px">${esc(r.summary)}</div>` : ''}
       ${blindHtml(m, q)}
       ${(r.items || []).map((x) => `<div class="rvitem"><span class="chip lv-${esc(x.level)}">${esc(t('lv_' + x.level))}</span><div><b class="small">${esc(x.where || '')}</b> <span class="small">${esc(x.issue)}</span>${x.fix ? `<div class="small muted">→ ${esc(x.fix)}</div>` : ''}</div></div>`).join('')}</div>`;
@@ -921,8 +932,8 @@
         ${!busy && draft.status !== 'banked' ? `<button class="btn" id="trAll" ${nTr ? '' : 'disabled'} title="${esc(t('trHint2'))}">${esc(t('trAll', { n: nTr }))}</button>
         <button class="btn" id="revAll" ${nRev ? '' : 'disabled'} title="${esc(t('revAllHint'))}">${esc(t('revAll', { n: nRev }))}</button>
         <button class="btn ok" id="bankAdd" ${toBank ? '' : 'disabled'} title="${toBank ? '' : esc(t('readyNeed', { n: notRev }))}">${esc(t('addToBank', { n: toBank }))}</button>` : ''}
-        ${draft.status === 'banked' ? `<a class="btn" style="display:inline-grid;place-items:center;text-decoration:none" href="#/bank?tab=q">${esc(t('goBank'))} →</a>` : ''}
-        ${draft.status !== 'deleted' && me.can.draft ? `<details class="mmenu"><summary class="btn" title="${esc(t('more'))}">⋯</summary><div class="mmenu-pop"><button class="btn ghost danger" id="delDraft">${esc(t('delDraft'))}</button></div></details>` : ''}
+        ${draft.status === 'banked' ? `<a class="btn" href="#/bank?tab=q">${esc(t('goBank'))} →</a>` : ''}
+        ${draft.status !== 'deleted' && me.can.draft ? `<details class="mmenu"><summary class="btn" >${esc(t('more'))}</summary><div class="mmenu-pop"><button class="btn ghost danger" id="delDraft">${esc(t('delDraft'))}</button></div></details>` : ''}
       </div>
       ${draft.status === 'deleted' ? `<div class="banner warn">${esc(t('deletedNote'))}</div>` : ''}
       ${draft.status === 'generating' ? `<div class="banner info row"><span>${esc(t('genBanner', { a: draft.imported, b: draft.target }))}</span>
@@ -932,9 +943,9 @@
       return questions.map((q, i) => {
         const opt = (q.options || []).find((o) => o.id === q.answer);
         return `<div class="qitem ${i === idx ? 'on' : ''}" data-i="${i}" role="button" tabindex="0">
-          <span class="dot ${q.reviewed ? 'on' : ''}" title="${esc(q.reviewed ? t('reviewedTag') : t('notReviewed'))}">${q.reviewed ? '✓' : ''}</span>
+          <span class="dot ${q.reviewed ? 'on' : ''}" title="${esc(q.reviewed ? t('reviewedTag') : t('notReviewed'))}"></span>
           <span class="id">${esc(q.id.split('-').pop())}</span><span class="chip" style="padding:0 7px">${esc(q.type)}</span>
-          <span class="ans">${esc(q.type === 'G' ? grpSummary(q) : opt ? L(opt.text) : L(q.point))}</span>${metaOf(q).enPending.length ? `<span class="chip warn mk" title="${esc(t('enPendingTitle'))}">${esc(t('mkEn'))}</span>` : ''}${(() => { const m = metaOf(q), r = m.review; if (!r || r.rev !== m.rev) return ''; const ok = r.verdict === 'ok' && !(m.blind && m.blind.rev === m.rev && m.blind.match === false); return `<span class="chip ${ok ? 'ok' : 'warn'} mk" title="${esc(t('rvTitle'))}">${esc(t('mkRv'))}${ok ? '✓' : '!'}</span>`; })()}${q.bankedAs ? `<span class="chip ok" style="padding:0 6px" title="${esc(t('bankedAs', { id: q.bankedAs }))}">${esc(q.bankedAs)}</span>` : ''}${ruleErrs(q).length ? `<span class="wmark" style="color:var(--err)" title="${esc(t('ruleErrTitle'))}">!</span>` : q.warnings && q.warnings.length ? '<span class="wmark" title="warnings">!</span>' : ''}</div>`;
+          <span class="ans">${esc(q.type === 'G' ? grpSummary(q) : opt ? L(opt.text) : L(q.point))}</span>${metaOf(q).enPending.length ? `<span class="chip warn mk" title="${esc(t('enPendingTitle'))}">${esc(t('mkEn'))}</span>` : ''}${(() => { const m = metaOf(q), r = m.review; if (!r || r.rev !== m.rev) return ''; const ok = r.verdict === 'ok' && !(m.blind && m.blind.rev === m.rev && m.blind.match === false); return `<span class="chip ${ok ? 'ok' : 'warn'} mk" title="${esc(t('rvTitle'))}">${esc(t('mkRv'))}</span>`; })()}${q.bankedAs ? `<span class="chip ok" style="padding:0 6px" title="${esc(t('bankedAs', { id: q.bankedAs }))}">${esc(q.bankedAs)}</span>` : ''}${ruleErrs(q).length ? `<span class="wmark" style="color:var(--err)" title="${esc(t('ruleErrTitle'))}">!</span>` : q.warnings && q.warnings.length ? '<span class="wmark" title="warnings">!</span>' : ''}</div>`;
       }).join('');
     }
     /** 判斷重點、參考答案、評分標準、解析：唯讀顯示，按「編輯題目」修改（V2.3：只改中文） */
@@ -971,7 +982,7 @@
       const keyTxt = q.type === 'G' ? grpSummary(q) : (() => { const o = (q.options || []).find((x) => x.id === q.answer); return o ? o.id + '. ' + L(o.text) : ''; })();
       const noKey = q.type === 'G' ? (q.group || []).some((x) => !(q.subAnswers || {})[x.id]) : q.type !== 'C' && !q.answer;
       const step = (n, state, title, body, act) => `<div class="st ${state}"><div class="n"><i>${n}</i><span>${esc(title)}</span>${act ? `<span class="act">${act}</span>` : ''}</div><div class="d">${body}</div></div>`;
-      const s1 = [(m0.seedLocks || []).length ? `🔒 ${esc(t('dStLocks', { n: m0.seedLocks.length }))}` : esc(t('dStRead')),
+      const s1 = [(m0.seedLocks || []).length ? `${esc(t('dStLocks', { n: m0.seedLocks.length }))}` : esc(t('dStRead')),
         errs.length ? `<b>${esc(t('ruleErrTitle'))}</b><br>${errs.slice(0, 5).map(esc).join('<br>')}` : '',
         warns.length ? warns.slice(0, 4).map((w) => '・' + esc(w)).join('<br>') : ''].filter(Boolean).join('<br>');
       const s2 = noKey ? `<b>${esc(t('dStNoKey'))}</b><br>${esc(t('grpKeyHint'))}` : `${esc(keyTxt)}${L(q.point) ? `<br>${esc(t('point'))}：${esc(L(q.point))}` : ''}<br><span class="soft">${esc(m0.seedId ? t('dStKeySeed', { id: m0.seedId }) : t('dStKeyAi'))}</span>`;
@@ -981,7 +992,7 @@
           <details class="soft"><summary style="cursor:pointer">${esc(t('stTrWhich'))}</summary>${m0.enPending.map((p) => esc(pathLabel(p))).join('、')}</details>`
         : esc(t('stTrOk'));
       const s4 = src.bankedAs ? `${esc(t('bankedNote', { id: src.bankedAs }))}<br><a href="#/bank/${esc(src.bankedAs)}">${esc(t('goBank'))} →</a>`
-        : src.reviewed ? `✓ ${esc(t('reviewedTag'))}`
+        : src.reviewed ? `${esc(t('reviewedTag'))}`
         : `<span class="soft">${esc(t(errs.length || noKey ? 'dStFixFirst' : nEn || trw ? 'dStEnLater' : 'dStNext'))}</span>`;
       const a4 = src.bankedAs ? '' : src.reviewed ? `<button class="btn sm" id="unrev" ${editable ? '' : 'disabled'}>${esc(t('unmarkReviewed'))}</button>`
         : `<button class="btn sm ok" id="rev" ${editable && !errs.length && !noKey ? '' : 'disabled'}>${esc(t('dStConfirm'))}</button>`;
@@ -993,7 +1004,7 @@
           <span class="spacer"></span>
           <button class="btn sm" id="prev" ${idx === 0 ? 'disabled' : ''}>${esc(t('prev'))}</button>
           <button class="btn sm" id="next" ${idx === questions.length - 1 ? 'disabled' : ''}>${esc(t('next'))}</button>
-          ${me.can.draftQ && editable ? `<details class="mmenu"><summary class="btn sm" title="${esc(t('more'))}">⋯</summary><div class="mmenu-pop"><button class="btn ghost danger" id="del">${esc(t('del'))}</button></div></details>` : ''}
+          ${me.can.draftQ && editable ? `<details class="mmenu"><summary class="btn sm" >${esc(t('more'))}</summary><div class="mmenu-pop"><button class="btn ghost danger" id="del">${esc(t('del'))}</button></div></details>` : ''}
           <button class="btn sm" id="qedit" ${editable && !trw ? '' : 'disabled'}>${esc(t('ceEdit'))}</button>
           <button class="btn sm ${dirty ? 'brand' : ''}" id="save" ${editable && dirty ? '' : 'disabled'} title="${esc(t(dirty ? 'saveHintOn' : 'saveHintOff'))}">${esc(t('save'))}</button></div>
         <div style="padding:12px 16px;border-bottom:1px solid var(--line)"><div class="steps steps4">
@@ -1008,7 +1019,7 @@
         ${seedFactsHtml(m0)}
         <div class="qbody"><div>${left}</div><div>${req}
           ${(q.options || []).length ? `<h4>${esc(t('options'))} <span class="soft">· ${esc(t('answerHint'))}</span></h4>${(q.options || []).map((o) => `<button type="button" class="opt ${o.id === q.answer ? 'correct' : ''}" data-ans="${esc(o.id)}" ${editable ? '' : 'disabled'}>
-            <b>${esc(o.id)}.</b> ${esc(L(o.text))}<span class="hint">${o.id === q.answer ? '✓ ' + esc(t('correct')) : esc(t('setAnswer'))}</span></button>`).join('')}` : ''}
+            <b>${esc(o.id)}.</b> ${esc(L(o.text))}<span class="hint">${o.id === q.answer ? esc(t('correct')) : esc(t('setAnswer'))}</span></button>`).join('')}` : ''}
           ${q.type === 'G' ? `<h4>${esc(t('grpTitle', { n: (q.group || []).length }))} <span class="soft">· ${esc(t('grpKeyHint'))}</span></h4>${groupHtml(q, 'key', {}, !editable)}` : ''}
           ${biField('point', t('point'))}
           ${q.type === 'B' || q.type === 'C' ? biField('modelAnswer', t('modelAnswer')) + biField('rubric', t('rubric')) : ''}
@@ -1116,7 +1127,7 @@
         work.answer = b.dataset.ans; setDirty(true);
         $$('[data-ans]').forEach((x) => {
           const on = x.dataset.ans === work.answer; x.classList.toggle('correct', on);
-          $('.hint', x).textContent = on ? '✓ ' + t('correct') : t('setAnswer');
+          $('.hint', x).textContent = on ? t('correct') : t('setAnswer');
         });
       }));
       $$('textarea[data-f]').forEach((ta) => ta.addEventListener('input', () => {
@@ -1181,19 +1192,19 @@
   // ═════════════════════════ M4：發佈與作答 ═════════════════════════
   Object.assign(I18N.zh, {
     sessions: '測驗管理', newSession: '發佈新測驗', pickDraft: '考題（只列出可發佈的草稿）', noReady: '目前沒有「可發佈」的草稿，請先完成校對。',
-    titleZh: '測驗名稱（中文）', titleEn: '測驗名稱（英文）', startAt: '開始', endAt: '結束', minutes: '作答時限（分鐘）', tz: '時間以你的電腦時區為準（台北 / 馬尼拉皆為 UTC+8）',
-    assignees: '受測者 Email（每行一個，可從 Excel 貼上）', validN: '{a} 個有效帳號 · {b} 個格式錯誤', publish: '發佈並產生測驗連結', published: '測驗 {id} 已發佈',
-    linkHint: '把連結傳給受測者；他們用公司 Google 帳號登入後就能作答。', copyLink: '複製連結', goSession: '查看進度', publishDraft: '發佈測驗',
-    colSession: '測驗', colWindow: '期間', colMinutes: '時限', colSubmitted: '交卷', noSessions: '還沒有發佈的測驗。',
+    titleZh: '名稱（中文）', titleEn: '名稱（英文）', startAt: '開始', endAt: '結束', minutes: '作答時間', tz: '時間以你的電腦時區為準（台北 / 馬尼拉皆為 UTC+8）',
+    assignees: '受測者 Email（每行一個，可從 Excel 貼上）', validN: '{a} 個有效帳號 · {b} 個格式錯誤', publish: '發佈測驗', published: '測驗 {id} 已發佈',
+    linkHint: '把連結傳給受測者；他們用公司 Google 帳號登入後就能作答。', copyLink: '複製專員連結', goSession: '查看進度', publishDraft: '發佈測驗',
+    colSession: '測驗', colWindow: '開放時間', colMinutes: '時限', colSubmitted: '交卷', noSessions: '還沒有發佈的測驗。',
     colKind: '類型', typeVariant: '變化題', typeCases: 'DMS 考題', newSession2: '新增測驗', newWhich: '要用哪種題目？', newVariantHint: '從可用題庫的變化題組卷', newCasesHint: '挑已上架的 DMS 考題案件',
     s_scheduled: '尚未開始', s_open: '進行中', s_closed: '已結束', s_released: '成績已公布',
     a_not_started: '未開始', a_in_progress: '作答中', a_submitted: '已交卷', a_expired: '逾時未交', autoSub: '自動交卷',
     submittedN: '{a} / {b} 已交卷', archive: '封存', unarchive: '取消封存', archivedChip: '已封存', archivedDone: '已封存', unarchived: '已取消封存',
-    archiveConfirm: '封存 {id}？測驗會從「測驗管理」與「閱卷發佈」列表隱藏（可用「顯示已封存」找回）；成績、歷史成績、專員的「我的測驗」都不受影響。',
+    archiveConfirm: '封存 {id}？測驗會從「測驗管理」列表隱藏（可用「顯示已封存」找回）；成績、歷史成績、專員的「我的測驗」都不受影響。',
     archShow: '顯示已封存的測驗（{n}）', archHide: '隱藏已封存的測驗（{n}）', sessDel: '刪除測驗', sessDelConfirm: '刪除 {id}「{t}」？場次、作答、分數、公布的成績都會刪除，專員的歷史成績也會消失，無法復原；題庫的使用次數與得分率會扣回。只用來清除測試測驗；正式測驗請用「封存」。', sessDelDone: '{id} 已刪除', remaining: '剩餘', previewAgent: '以專員畫面預覽', endNow: '提前結束測驗',
     endConfirm: '確定要提前結束 {id}？作答中的人會在 2 分鐘內由瀏覽器自動交卷。', ended: '測驗已結束', roster: '受測名單',
     colEmail: 'Email', colStarted: '開始作答', colSubmittedAt: '交卷時間', minUnit: '{n} 分鐘', qUnit: '{n} 題 · 100 分',
-    myQuizzes: '我的測驗', window: '測驗期間', timeLimit: '作答時限', questionsLabel: '題數', startsWhen: '按下「開始作答」後開始計時',
+    myQuizzes: '我的測驗', window: '測驗期間', timeLimit: '作答時間', questionsLabel: '考題', startsWhen: '按下「開始作答」後開始計時',
     rulesTitle: '開始前請注意',
     rule1: '每題會顯示買賣家、聊聊、DRC、買家的申請內容與商品資訊。',
     rule2: 'DRC 是各方與蝦皮之間的溝通，不是買賣雙方的對話。',
@@ -1213,14 +1224,14 @@
   Object.assign(I18N.en, {
     sessions: 'Quiz Management', newSession: 'Publish a quiz', pickDraft: 'Questions (ready drafts only)', noReady: 'No ready drafts yet. Finish reviewing a draft first.',
     titleZh: 'Title (Chinese)', titleEn: 'Title (English)', startAt: 'Start', endAt: 'End', minutes: 'Time limit (minutes)', tz: 'Times use your computer’s time zone (Taipei / Manila are both UTC+8)',
-    assignees: 'Emails (one per line, paste from Excel)', validN: '{a} valid · {b} invalid', publish: 'Publish and create link', published: 'Quiz {id} published',
-    linkHint: 'Send this link to the assignees. They sign in with their company Google account to answer.', copyLink: 'Copy link', goSession: 'View progress', publishDraft: 'Publish quiz',
-    colSession: 'Quiz', colWindow: 'Window', colMinutes: 'Limit', colSubmitted: 'Submitted', noSessions: 'No quizzes published yet.',
+    assignees: 'Emails (one per line, paste from Excel)', validN: '{a} valid · {b} invalid', publish: 'Publish quiz', published: 'Quiz {id} published',
+    linkHint: 'Send this link to the assignees. They sign in with their company Google account to answer.', copyLink: 'Copy agent link', goSession: 'View progress', publishDraft: 'Publish quiz',
+    colSession: 'Quiz', colWindow: 'Open', colMinutes: 'Limit', colSubmitted: 'Submitted', noSessions: 'No quizzes published yet.',
     colKind: 'Type', typeVariant: 'Variant', typeCases: 'DMS questions', newSession2: 'New quiz', newWhich: 'Which questions?', newVariantHint: 'Build from variant questions in the bank', newCasesHint: 'Pick listed DMS question cases',
     s_scheduled: 'Scheduled', s_open: 'Open now', s_closed: 'Closed', s_released: 'Results released',
     a_not_started: 'Not started', a_in_progress: 'In progress', a_submitted: 'Submitted', a_expired: 'Not submitted', autoSub: 'Auto-submitted',
     submittedN: '{a} / {b} submitted', archive: 'Archive', unarchive: 'Unarchive', archivedChip: 'Archived', archivedDone: 'Archived', unarchived: 'Unarchived',
-    archiveConfirm: 'Archive {id}? It is hidden from the Quizzes and Grading lists (use "Show archived" to find it). Results, history and agents\' My quizzes are not affected.',
+    archiveConfirm: 'Archive {id}? It is hidden from the Quizzes list (use "Show archived" to find it). Results, history and agents\' My quizzes are not affected.',
     archShow: 'Show archived quizzes ({n})', archHide: 'Hide archived quizzes ({n})', sessDel: 'Delete quiz', sessDelConfirm: 'Delete {id} "{t}"? The quiz, attempts, scores and released results are deleted, agents lose it from their history, and this cannot be undone; bank usage and score rates are reverted. For test quizzes only; archive real quizzes instead.', sessDelDone: '{id} deleted', remaining: 'Remaining', previewAgent: 'Preview as agent', endNow: 'End quiz now',
     endConfirm: 'End {id} now? Anyone still answering will be auto-submitted by their browser within 2 minutes.', ended: 'Quiz ended', roster: 'Assignees',
     colEmail: 'Email', colStarted: 'Started', colSubmittedAt: 'Submitted at', minUnit: '{n} min', qUnit: '{n} questions · 100 points',
@@ -1241,7 +1252,7 @@
     retrying: 'Submit failed. Retrying in 15 seconds: ', sandbox: 'Preview mode: this is what agents see. Nothing will be submitted.', sandboxDone: 'Preview finished (nothing submitted).', leaveWarn: 'Your exam has not been submitted. Leave anyway?',
     noQuiz: 'No quiz assigned to you yet', opensAt: 'Opens at', saveLocal: 'Answers are saved in this browser',
   });
-  const fmtDT = (ms) => { if (!ms) return ''; const d = new Date(ms), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+  const fmtDT = dtFull;      // CSV 用完整年月日；畫面用 dt、dtH、rangeH（ui.js）
   const fmtDur = (ms) => {
     if (ms <= 0) return '0:00';
     const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
@@ -1259,185 +1270,198 @@
   };
 
   // ───────── 講師：測驗場次 ─────────
-  const M5_READY = true;    // 延長時間、退回重考
-  /** 列表下方的「顯示已封存」切換 */
-  function archToggle(n, on, cb) {
-    return { html: n ? `<div class="row" style="padding:10px 14px"><span class="spacer"></span><button class="btn sm ghost" data-arch-tog>${esc(t(on ? 'archHide' : 'archShow', { n }))}</button></div>` : '',
-      bind: (box) => { const b = $('[data-arch-tog]', box); if (b) b.onclick = cb; } };
-  }
   // 2026-11-23 Chris：變化題測驗和 DMS 考題測驗合在同一張表，講師不用先分是哪一種；「類型」欄標出來
   async function allSessions(showArch) {
     const X3 = window.RRQP_EXAM;
     const [v, x] = await Promise.all([api('t_listSessions', { includeArchived: showArch }), X3 ? api('x_list') : { sessions: [] }]);
     const rows = v.sessions.map((s) => ({ kind: 'q', s, id: s.sessionId, title: L(s.title), startAt: s.startAt, state: s.state, href: '#/session/' + s.sessionId, gradeHref: '#/grading/' + s.sessionId,
-        type: t('typeVariant'), sub: `${s.draftId && s.draftId !== 'BANK' ? esc(s.draftId) + ' · ' : ''}${esc(t('qUnit', { n: s.questionCount }))}` }))
+        exam: true, type: t('typeVariant'), type2: lang === 'zh' ? '考試' : 'Exam', sub: esc(t('qUnit', { n: s.questionCount })) }))
       .concat(x.sessions.map((s) => ({ kind: 'x', s, id: s.sessionId, title: s.title, startAt: s.startAt, state: s.state, href: '#/xsession/' + s.sessionId, gradeHref: '#/xsession/' + s.sessionId + '?view=grade',
-        type: `${t('typeCases')}・${X3.modeTxt(s)}`, sub: esc(lang === 'zh' ? `${s.caseCount} 個案件・${s.questionCount} 題` : `${s.caseCount} cases · ${s.questionCount} questions`) })));
+        exam: s.mode !== 'practice', type: t('typeCases'), type2: X3.modeTxt(s), sub: esc(lang === 'zh' ? `${s.caseCount} 個案件・${s.questionCount} 題` : `${s.caseCount} cases · ${s.questionCount} questions`) })));
     rows.sort((a, b) => (b.startAt || 0) - (a.startAt || 0) || String(b.id).localeCompare(String(a.id)));
     return { rows, archivedCount: v.archivedCount || 0 };
   }
-  const rowChips = (r) => sessChip(r.state) + (r.s.archived ? ` <span class="chip">${esc(t('archivedChip'))}</span>` : '') + (r.s.answersOpen ? ` <span class="chip">${lang === 'zh' ? '已公布解答' : 'Answers shown'}</span>` : '');
+  const rowChips = (r, noState) => (noState ? '' : sessChip(r.state)) + (r.s.archived ? ` <span class="chip">${esc(t('archivedChip'))}</span>` : '') + (r.s.answersOpen ? ` <span class="chip">${lang === 'zh' ? '已公布解答' : 'Answers shown'}</span>` : '');
+  // 狀態分頁（2026-12-24）：待批改＝考試已結束、還沒公布成績；已完成＝考試已公布、練習已結束。用列表本來就有的資料算，不另外讀
+  const stOf = (r) => (r.state === 'scheduled' ? 'wait' : r.state === 'open' ? 'open' : r.exam && r.state === 'closed' ? 'todo' : 'done');
+  const ST_TABS = [['', '全部', 'All'], ['wait', '尚未開始', 'Scheduled'], ['open', '進行中', 'Open now'], ['todo', '待批改', 'To grade'], ['done', '已完成', 'Done']];
+  const zhEn = (zh, en) => (lang === 'zh' ? zh : en);
+  const back = (href, txt) => `<a class="back" href="${href}">← ${esc(txt)}</a>`;
   async function viewSessions() {
     const params = new URLSearchParams(location.hash.split('?')[1] || '');
-    const main = shell('sessions', `<div class="row"><h1>${esc(t('sessions'))}</h1><span class="spacer"></span>
-        ${refreshBtn('refresh')}${window.RRQP_EXAM ? '<button class="btn" id="roBtn">常用名單</button><button class="btn" id="catBtn">批次設定類別</button>' : ''}<button class="btn brand" id="newBtn">+ ${esc(t('newSession2'))}</button></div>
-      <div id="roBox" style="display:contents"></div><div id="catBox" style="display:contents"></div><div id="catBar" class="row" style="gap:6px"></div>
-      <div id="createBox" style="display:contents"></div><div id="doneBox" style="display:contents"></div>
-      <div class="card scroll-x" id="listBox"><div class="empty-state"><span class="spin"></span> ${esc(t('loading'))}</div></div>`);
-    let showArch = params.get('archived') === '1';
-    // 類別篩選（2026-12-14）：只有 DMS 考題測驗有類別；選了類別時變化題測驗不顯示。none＝未分類
-    let catF = params.get('cat') || '', cats = [], allRows = [];
+    // 子頁：?p=rosters 常用名單、?p=cats 批次設定類別、?p=new 新增測驗（舊連結 ?new=1、?copy=X001 也通）
+    const p = params.get('copy') || params.get('new') ? 'new' : params.get('p') || '', X3 = window.RRQP_EXAM;
+    if (p === 'rosters' && X3) { shell('sessions', '<div id="roBox" class="stack"></div>'); UI.title('常用名單'); return X3.rosters($('#roBox'), caseCtx()); }
+    if (p === 'cats' && X3) return viewBatchCat();
+    if (p === 'new') return viewNewSession(params);
+    shell('sessions', `<div class="row"><h1>${esc(t('sessions'))}</h1><span class="spacer"></span>
+        ${refreshBtn('refresh')}${X3 ? `<a class="btn" href="#/sessions?p=rosters">${zhEn('常用名單', 'Rosters')}</a><a class="btn" href="#/sessions?p=cats">${zhEn('批次設定類別', 'Set categories')}</a>` : ''}<a class="btn brand" href="#/sessions?p=new">${esc(t('newSession2'))}</a></div>
+      <div class="tabs" id="stTabs"></div><div class="fbar" id="fb"></div>
+      <div class="card scroll-x" id="listBox"><div class="empty-state"><span class="spin"></span> ${esc(t('loading'))}</div></div><div class="row" id="arch"></div>
+      <div class="small soft">${esc(t('sessListNote'))}</div>`);
+    // 記住篩選（2026-12-24）：類別、組別隔天也記得；狀態分頁、來源、搜尋關掉分頁就清掉。從舊的閱卷發佈連結進來＝待批改
+    const f = { st: params.get('st') || keep.get('s:st'), cat: params.get('cat') || keep.get('s:cat', 1), grp: keep.get('s:grp', 1), src: keep.get('s:src'), q: keep.get('s:q') };
+    const save = () => { keep.set('s:st', f.st); keep.set('s:cat', f.cat, 1); keep.set('s:grp', f.grp, 1); keep.set('s:src', f.src); keep.set('s:q', f.q); };
+    if (params.get('st')) { save(); history.replaceState(null, '', '#/sessions'); lastHash = location.hash; }
+    let showArch = params.get('archived') === '1', cats = [], groups = [], rows = [];
     const catName = (id) => (cats.find((c) => c.id === id) || {}).name || id;
-    function drawCatBar() {
-      const bar = $('#catBar'); if (!bar || !window.RRQP_EXAM) return;
-      const xs = allRows.filter((r) => r.kind === 'x'), none = xs.filter((r) => !r.s.cat).length;
-      const used = cats.filter((c) => xs.some((r) => r.s.cat === c.id));
-      bar.innerHTML = `<span class="small muted">類別</span><button class="btn sm ${catF ? 'ghost' : 'brand'}" data-cf="">全部</button>
-        ${used.map((c) => `<button class="btn sm ${catF === c.id ? 'brand' : 'ghost'}" data-cf="${esc(c.id)}">${esc(c.name)}</button>`).join('')}
-        ${none ? `<button class="btn sm ${catF === 'none' ? 'brand' : 'ghost'}" data-cf="none">未分類 ${none}</button>` : ''}`;
-      $$('[data-cf]', bar).forEach((b) => b.addEventListener('click', () => { catF = b.dataset.cf; drawCatBar(); loadList(true); }));
+    const inF = (r, skip) => (skip || !f.st || stOf(r) === f.st) && (!f.src || r.kind === f.src)
+      && (!f.cat || (r.kind === 'x' && (f.cat === 'none' ? !r.s.cat : r.s.cat === f.cat))) && (!f.grp || (r.kind === 'x' && (r.s.groups || []).includes(f.grp)))
+      && (!f.q || `${r.id} ${r.title}`.toLowerCase().includes(f.q.toLowerCase()));
+    function drawTabs() {
+      $('#stTabs').innerHTML = ST_TABS.map(([k, zh, en]) => `<button class="tab ${f.st === k ? 'on' : ''}" type="button" data-st="${k}">${zhEn(zh, en)} ${rows.filter((r) => inF(r, true) && (!k || stOf(r) === k)).length}</button>`).join('');
+      $$('[data-st]').forEach((b) => b.addEventListener('click', () => { f.st = b.dataset.st; save(); draw(); }));
+      const c = $('#fClr'); if (c) c.hidden = !(f.cat || f.grp || f.src || f.q);
     }
-    async function loadList(keep) {
+    function drawFilter() {
+      const opt = (v, n, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(n)}</option>`, xs = rows.filter((r) => r.kind === 'x'), none = xs.filter((r) => !r.s.cat).length;
+      if (f.cat && f.cat !== 'none' && !cats.some((c) => c.id === f.cat)) f.cat = '';      // 記住的類別已經不在：回到全部
+      if (f.grp && !groups.some((g) => g.id === f.grp)) f.grp = '';
+      $('#fb').innerHTML = `${X3 ? `<select id="fCat" aria-label="${zhEn('類別', 'Category')}">${opt('', zhEn('全部類別', 'All categories'), f.cat)}${cats.filter((c) => c.active || xs.some((r) => r.s.cat === c.id)).map((c) => opt(c.id, c.name, f.cat)).join('')}${none || f.cat === 'none' ? opt('none', zhEn(`未分類（${none}）`, `Uncategorized (${none})`), f.cat) : ''}</select>
+        <select id="fGrp" aria-label="${zhEn('組別', 'Group')}">${opt('', zhEn('全部組別', 'All groups'), f.grp)}${groups.filter((g) => g.active || xs.some((r) => (r.s.groups || []).includes(g.id))).map((g) => opt(g.id, g.name, f.grp)).join('')}</select>
+        <select id="fSrc" aria-label="${zhEn('題目來源', 'Source')}">${opt('', zhEn('全部來源', 'All sources'), f.src)}${opt('x', t('typeCases'), f.src)}${opt('q', t('typeVariant'), f.src)}</select>` : ''}
+        <input type="search" id="fQ" placeholder="${zhEn('搜尋編號或名稱', 'Search ID or title')}" value="${esc(f.q)}"><button class="clr" id="fClr" type="button">${zhEn('清除篩選', 'Clear filters')}</button>`;
+      [['#fCat', 'cat'], ['#fGrp', 'grp'], ['#fSrc', 'src']].forEach(([id, k]) => { const el = $(id); if (el) el.onchange = () => { f[k] = el.value; save(); draw(); }; });
+      $('#fQ').oninput = (e) => { f.q = e.target.value.trim(); save(); draw(); };
+      $('#fClr').onclick = () => { Object.assign(f, { cat: '', grp: '', src: '', q: '' }); save(); drawFilter(); draw(); };
+    }
+    function draw() {
+      drawTabs();
+      const box = $('#listBox'), list = rows.filter((r) => inF(r)), last = keep.get('s:last');
+      if (!list.length) { box.innerHTML = `<div class="empty-state">${esc(rows.length ? zhEn('沒有符合的測驗', 'No matching quizzes') : t('noSessions'))}</div>`; return; }
+      box.innerHTML = `<table class="list"><thead><tr><th>${esc(t('colSession'))}</th><th>${esc(t('colKind'))}</th><th>${esc(t('colWindow'))}</th><th class="hide-sm">${esc(t('colMinutes'))}</th><th>${esc(t('colSubmitted'))}</th><th>${esc(t('colStatus'))}</th></tr></thead><tbody>${
+        list.map((r) => {
+          const s = r.s, pct = s.assigned ? Math.round((s.submitted / s.assigned) * 100) : 0, st = stOf(r);
+          const ct = r.kind !== 'x' ? '' : s.cat ? esc(catName(s.cat)) + '・' : `<span class="chip warn">${zhEn('未分類', 'Uncategorized')}</span>・`;
+          const chip = st === 'todo' ? `<span class="chip warn">${zhEn('待批改', 'To grade')}</span>` + rowChips(r, true) : rowChips(r);
+          return `<tr class="click ${r.id === last ? 'seen' : ''}" data-id="${esc(r.id)}" data-href="${esc(st === 'todo' ? r.gradeHref : r.href)}"><td><b>${esc(r.id)}</b> ${esc(r.title)}<div class="small soft">${ct}${r.sub}</div></td><td>${esc(r.type)}<div class="small soft">${esc(r.type2)}</div></td>
+            <td>${rangeH(s.startAt, s.endAt)}</td><td class="hide-sm nowrap">${esc(t('minUnit', { n: s.minutes }))}</td>
+            <td><div class="bar ok"><i style="width:${pct}%"></i></div><div class="small soft">${s.submitted} / ${s.assigned}</div></td><td>${chip}</td></tr>`;
+        }).join('')}</tbody></table>`;
+      $$('[data-href]', box).forEach((r) => r.addEventListener('click', () => { keep.set('s:last', r.dataset.id); location.hash = r.dataset.href; }));
+    }
+    async function loadList() {
       try {
-        if (!keep) {
-          const [r, meta] = await Promise.all([allSessions(showArch), window.RRQP_EXAM ? api('x_meta') : { cats: [] }]);
-          allRows = r.rows; allRows.archivedCount = r.archivedCount; cats = meta.cats;
-          drawCatBar();
-        }
-        const archivedCount = allRows.archivedCount;
-        const rows = allRows.filter((r) => !catF || (r.kind === 'x' && (catF === 'none' ? !r.s.cat : r.s.cat === catF)));
-        const box = $('#listBox'); if (!box) return;
-        const tog = archToggle(archivedCount, showArch, () => { showArch = !showArch; loadList(); });
-        if (!rows.length) { box.innerHTML = `<div class="empty-state">${esc(t('noSessions'))}</div>${tog.html}`; tog.bind(box); return; }
-        box.innerHTML = `<table class="list"><thead><tr><th>${esc(t('colSession'))}</th><th>${esc(t('colKind'))}</th><th>${esc(t('colWindow'))}</th><th class="hide-sm">${esc(t('colMinutes'))}</th><th>${esc(t('colSubmitted'))}</th><th>${esc(t('colStatus'))}</th><th></th></tr></thead><tbody>${
-          rows.map((r) => {
-            const s = r.s, pct = s.assigned ? Math.round((s.submitted / s.assigned) * 100) : 0;
-            const ct = r.kind !== 'x' ? '' : r.s.cat ? `<span class="chip">${esc(catName(r.s.cat))}</span> ` : '<span class="chip warn">未分類</span> ';
-            return `<tr class="click" data-href="${esc(r.href)}"><td><b>${esc(r.id)}</b> ${esc(r.title)}<div class="small soft">${ct}${r.sub}</div></td><td class="small">${esc(r.type)}</td>
-              <td class="small">${esc(fmtDT(s.startAt))}<br>– ${esc(fmtDT(s.endAt))}</td><td class="hide-sm small">${esc(t('minUnit', { n: s.minutes }))}</td>
-              <td><div class="bar ok"><i style="width:${pct}%"></i></div><div class="small muted">${esc(t('submittedN', { a: s.submitted, b: s.assigned }))}</div></td>
-              <td>${rowChips(r)}</td><td style="text-align:right"><button class="btn sm">${esc(t('open'))}</button></td></tr>`;
-          }).join('')}</tbody></table>${tog.html}`;
-        tog.bind(box);
-        $$('[data-href]', box).forEach((r) => r.addEventListener('click', () => { location.hash = r.dataset.href; }));
-      } catch (e) { showError(e, $('#listBox')); }
-    }
-    // 新增：先選題目來源，再顯示對應的表單
-    function openCreate(kind, copyId) {
-      const box = $('#createBox');
-      if (!kind && box.innerHTML) { box.innerHTML = ''; return; }
-      const pick = (k) => `<button class="btn ${kind === k ? 'brand' : ''}" data-kind="${k}" type="button">${esc(t(k === 'q' ? 'typeVariant' : 'typeCases'))}</button>`;
-      box.innerHTML = `<div class="card pad row" style="gap:10px"><b>${esc(t('newWhich'))}</b>${pick('q')}${window.RRQP_EXAM ? pick('x') : ''}
-        <span class="small muted">${esc(kind === 'x' ? t('newCasesHint') : kind === 'q' ? t('newVariantHint') : '')}</span></div><div id="createForm" style="display:contents"></div>`;
-      $$('[data-kind]', box).forEach((b) => { b.onclick = () => openCreate(b.dataset.kind); });
-      const f = $('#createForm');
-      if (kind === 'x') return window.RRQP_EXAM.newForm(f, caseCtx(), copyId);
-      if (kind === 'q') composeForm(f, (r) => {
-        box.innerHTML = '';
-        const link = quizLink(r.sessionId);
-        $('#doneBox').innerHTML = `<div class="card pad" style="display:flex;flex-direction:column;gap:10px"><div><b>${esc(t('published', { id: r.sessionId }))}</b> <span class="muted">${esc(t('linkHint'))}</span></div>
-          <div class="cmd"><code style="font-size:15px;word-break:break-all">${esc(link)}</code><span class="spacer"></span><button class="btn sm" id="cpl">${esc(t('copyLink'))}</button><a class="btn sm" style="display:inline-grid;place-items:center;text-decoration:none" href="#/session/${esc(r.sessionId)}">${esc(t('goSession'))}</a></div></div>`;
-        $('#cpl').onclick = () => copyText(link);
-        loadList();
-      }, copyId);
+        const [r, meta] = await Promise.all([allSessions(showArch), X3 ? api('x_meta') : { cats: [], groups: [] }]);
+        rows = r.rows; cats = meta.cats; groups = meta.groups || [];
+        if (!$('#listBox')) return;
+        drawFilter(); draw();
+        $('#arch').innerHTML = r.archivedCount ? `<span class="spacer"></span><button class="btn sm" type="button">${esc(t(showArch ? 'archHide' : 'archShow', { n: r.archivedCount }))}</button>` : '';
+        const b = $('#arch .btn'); if (b) b.onclick = () => { showArch = !showArch; loadList(); };
+      } catch (e) { loadError(e, $('#listBox'), loadList); }
     }
     $('#refresh').onclick = () => loadList();
-    $('#newBtn').onclick = () => openCreate();
-    if ($('#roBtn')) $('#roBtn').onclick = () => { const b = $('#roBox'); if (b.innerHTML) b.innerHTML = ''; else window.RRQP_EXAM.rosters(b, caseCtx()); };
-    // 依名稱批次設定類別（2026-12-14）：補舊測驗用；預設只改未分類的
-    if ($('#catBtn')) $('#catBtn').onclick = () => {
-      const box = $('#catBox');
-      if (box.innerHTML) { box.innerHTML = ''; return; }
-      box.innerHTML = `<div class="card pad" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px"><div class="row"><h2>依名稱批次設定類別</h2><span class="small muted">只有 DMS 考題測驗；名稱包含關鍵字的測驗一次設成同一個類別</span></div>
-        <div class="row" style="gap:8px">名稱包含 <input type="text" id="cbKw" placeholder="例如：晨練" class="ed-in" style="min-width:180px">
-          設成 <select id="cbCat" class="ed-in"><option value="">選擇類別</option>${cats.filter((c) => c.active).map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select>
-          <label class="row" style="gap:4px"><input type="checkbox" id="cbOnly" checked> 只改未分類的</label></div>
-        <div class="small" id="cbList"></div>
-        <div class="row"><button class="btn brand" id="cbGo" type="button">套用</button><button class="btn" id="cbNo" type="button">取消</button></div></div>`;
-      const pick = () => {
-        const kw = $('#cbKw').value.trim().toLowerCase(), only = $('#cbOnly').checked;
-        return kw ? allRows.filter((r) => r.kind === 'x' && String(r.title).toLowerCase().includes(kw) && (!only || !r.s.cat)) : [];
-      };
-      const show = () => { const l = pick(); $('#cbList').innerHTML = l.length ? `符合 ${l.length} 場：${l.map((r) => `<b>${esc(r.id)}</b> ${esc(r.title)}${r.s.cat ? `（目前：${esc(catName(r.s.cat))}）` : ''}`).join('、')}` : '<span class="muted">沒有符合的測驗</span>'; };
-      $('#cbKw').oninput = show; $('#cbOnly').onchange = show; show();
-      $('#cbNo').onclick = () => { box.innerHTML = ''; };
-      $('#cbGo').onclick = async () => {
-        const l = pick(), cat = $('#cbCat').value;
-        if (!cat) return toast('請選擇類別');
-        if (!l.length) return toast('沒有符合的測驗');
-        if (!(await confirmBox(`把 ${l.length} 場測驗設成「${catName(cat)}」？`, '套用'))) return;
-        $('#cbGo').disabled = true;
-        try { const r = await api('x_setMeta', { sessionIds: l.map((x) => x.id), cat }); toast(`已設定 ${r.updated} 場`); box.innerHTML = ''; loadList(); }
-        catch (e) { toast(e.message, 6000); $('#cbGo').disabled = false; }
-      };
-    };
     loadList();
-    // 舊連結：?new=1 → 變化題；?tab=cases&new=1 → DMS 考題
-    if (params.get('new')) openCreate(params.get('tab') === 'cases' ? 'x' : 'q');
-    // 複製測驗（2026-11-27）：#/sessions?copy=X001／E001，打開新增表單並帶入原本的設定
-    const cp = String(params.get('copy') || '').toUpperCase();
-    if (cp && (cp[0] !== 'X' || window.RRQP_EXAM)) openCreate(cp[0] === 'X' ? 'x' : 'q', cp);
   }
 
+  // 新增測驗（2026-12-24 改成獨立一頁）：先選題目來源，再顯示對應的表單
+  function viewNewSession(params) {
+    const cp = String(params.get('copy') || '').toUpperCase(), X3 = window.RRQP_EXAM;      // 複製測驗（2026-11-27）
+    let kind = cp ? (cp[0] === 'X' && X3 ? 'x' : 'q') : params.get('new') ? (params.get('tab') === 'cases' ? 'x' : 'q') : X3 ? 'x' : 'q';
+    shell('sessions', `<div class="hd">${back('#/sessions', t('sessions'))}<h1>${cp ? zhEn('複製測驗', 'Copy quiz') : esc(t('newSession2'))}</h1></div>
+      <div id="createForm" class="stack"></div>`);
+    UI.title(t('newSession2'));
+    const open = () => {
+      const f = $('#createForm'); f.innerHTML = '';
+      const srcRow = X3 && !cp ? `<span class="k">${zhEn('題目來源', 'Source')}</span><div class="opts"><label><input type="radio" name="nk" value="x" ${kind === 'x' ? 'checked' : ''}> ${esc(t('typeCases'))}</label><label><input type="radio" name="nk" value="q" ${kind === 'q' ? 'checked' : ''}> ${esc(t('typeVariant'))}</label></div>` : '';
+      if (kind === 'x') return X3.newForm(f, caseCtx(), cp || undefined, srcRow);
+      return composeForm(f, (r) => { toast(t('published', { id: r.sessionId })); location.hash = '#/session/' + r.sessionId; }, cp || undefined, srcRow);
+    };
+    $('#createForm').addEventListener('change', (e) => { if (e.target.name === 'nk') { kind = e.target.value; open(); } });
+    open();
+  }
+
+  // 依名稱批次設定類別（2026-12-14）：補舊測驗用；預設只改未分類的
+  async function viewBatchCat() {
+    shell('sessions', `<div class="hd">${back('#/sessions', t('sessions'))}<h1>批次設定類別</h1><div class="small soft">只有 DMS 考題測驗有類別。名稱包含關鍵字的測驗，一次設成同一個類別。</div></div><div id="cb"><div class="empty-state"><span class="spin"></span></div></div>`);
+    UI.title('批次設定類別');
+    let rows, cats;
+    try { const [r, meta] = await Promise.all([api('x_list'), api('x_meta')]); rows = r.sessions; cats = meta.cats; } catch (e) { loadError(e, $('#cb'), viewBatchCat); return; }
+    const catName = (id) => (cats.find((c) => c.id === id) || {}).name || id;
+    $('#cb').innerHTML = `<div class="card pad stack"><div class="fbar">名稱包含 <input type="text" id="cbKw" placeholder="例如：晨練">
+        設成 <select id="cbCat"><option value="">選擇類別</option>${cats.filter((c) => c.active).map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select>
+        <label><input type="checkbox" id="cbOnly" checked> 只改未分類的</label></div><div id="cbList"></div>
+      <div class="row"><span class="spacer"></span><a class="btn" href="#/sessions">取消</a><button class="btn brand" id="cbGo" type="button">套用</button></div></div>`;
+    const pick = () => {
+      const kw = $('#cbKw').value.trim().toLowerCase(), only = $('#cbOnly').checked;
+      return kw ? rows.filter((s) => String(s.title).toLowerCase().includes(kw) && (!only || !s.cat)) : [];
+    };
+    const show = () => { const l = pick(); $('#cbList').innerHTML = l.length ? `<b>符合 ${l.length} 場</b>${l.map((s) => `<div>${esc(s.sessionId)} ${esc(s.title)}${s.cat ? `<span class="small soft">　目前：${esc(catName(s.cat))}</span>` : ''}</div>`).join('')}` : `<span class="soft">${$('#cbKw').value.trim() ? '沒有符合的測驗' : '輸入關鍵字後，這裡會列出符合的測驗'}</span>`; };
+    $('#cbKw').oninput = show; $('#cbOnly').onchange = show; show(); $('#cbKw').focus();
+    $('#cbGo').onclick = async () => {
+      const l = pick(), cat = $('#cbCat').value;
+      if (!cat) return toast('請選擇類別');
+      if (!l.length) return toast('沒有符合的測驗');
+      if (!(await confirmBox(`把 ${l.length} 場測驗設成「${catName(cat)}」？`, '套用'))) return;
+      $('#cbGo').disabled = true;
+      try { const r = await api('x_setMeta', { sessionIds: l.map((x) => x.sessionId), cat }); toast(`已設定 ${r.updated} 場`); location.hash = '#/sessions'; }
+      catch (e) { toast(e.message, 6000); $('#cbGo').disabled = false; }
+    };
+  }
+
+  // ── 變化題單場的標題列＋分頁（2026-12-24）：和 DMS 考題（exam.js sessHead）同一套位置；四頁共用 ──
+  // o：{ view, again, prim 右邊的主要動作, menu 更多裡多的項目, mid }
+  function varHead(s, o) {
+    const sid = encodeURIComponent(s.sessionId), z = lang === 'zh';
+    const T = [['content', t('tabContent'), `#/session/${sid}?view=content`], ['progress', t('tabProgress'), `#/session/${sid}?view=progress`], ['grade', t('tabGrade'), `#/grading/${sid}`], ['results', t('tabResults'), `#/results/${sid}`]];
+    UI.title(`${s.sessionId} ${T.find((y) => y[0] === o.view)[1]}`);
+    const live = s.state === 'open' || s.state === 'scheduled';
+    const menu = me.isTL ? '' : `<a class="btn" href="#/preview/${sid}">${esc(t('previewAgent'))}</a><a class="btn" href="#/sessions?copy=${sid}">${z ? '複製成新測驗' : 'Copy as new quiz'}</a>
+      ${live ? `<button class="btn" type="button" id="endNow">${z ? '提前結束' : 'End now'}</button>` : ''}
+      ${s.state === 'released' ? `<button class="btn" type="button" id="arch">${esc(t(s.archived ? 'unarchive' : 'archive'))}</button><button class="btn" type="button" id="unrel">${z ? '收回成績' : 'Withdraw results'}</button>` : ''}
+      ${me.can.session ? `<button class="btn danger" type="button" id="sessDel">${esc(t('sessDel'))}</button>` : ''}`;
+    const meta = [t('typeVariant'), ...(o.view === 'grade' || o.view === 'results' ? [rangeH(s.startAt, s.endAt), esc(t('minUnit', { n: s.minutes }))] : []), ...(s.parentSession ? [esc(t('makeupOf', { id: s.parentSession }))] : [])].join('・');
+    return UI.head({ back: me.isTL ? ['#/results', t('results')] : ['#/sessions', t('sessions')], title: `${esc(s.sessionId)} ${esc(L(s.title))}`,
+      chips: sessChip(s.state) + (s.archived ? `<span class="chip">${esc(t('archivedChip'))}</span>` : ''),
+      acts: `${refreshBtn('reload')}${me.isTL ? '' : `<button class="btn" type="button" id="cpl">${esc(t('copyLink'))}</button>${s.state === 'released' ? '' : `<button class="btn" type="button" id="extend">${z ? '測驗設定' : 'Quiz settings'}</button>`}${UI.more(menu)}`}${o.prim || ''}`, meta })
+      + (o.mid || '') + `<div class="tabs">${(me.isTL ? T.slice(3) : T).map(([k, n, h]) => `<a class="tab ${k === o.view ? 'on' : ''}" href="${h}">${esc(n)}</a>`).join('')}</div>`;
+  }
+  function bindVarHead(s, o) {
+    const act = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+    act('#reload', o.again); act('#cpl', () => copyText(quizLink(s.sessionId))); act('#extend', () => extendModal(s, o.again));
+    act('#arch', async () => {
+      if (!s.archived && !(await confirmBox(t('archiveConfirm', { id: s.sessionId }), t('archive')))) return;
+      try { await api('t_setArchived', { sessionId: s.sessionId, archived: !s.archived }); toast(t(s.archived ? 'unarchived' : 'archivedDone')); o.again(); } catch (e) { toast(e.message, 4000); }
+    });
+    act('#unrel', async () => {
+      if (!(await confirmBox(t('unreleaseConfirm'), t('unrelease'), t('cancel'), true))) return;
+      try { await api('t_release', { sessionId: s.sessionId, release: false }); o.again(); } catch (e) { toast(e.message, 5000); }
+    });
+    act('#sessDel', async () => {
+      if (!(await confirmBox(t('sessDelConfirm', { id: s.sessionId, t: L(s.title) }), t('sessDel'), t('cancel'), true))) return;
+      try { await api('tw_deleteSession', { sessionId: s.sessionId }); toast(t('sessDelDone', { id: s.sessionId })); location.hash = '#/sessions'; } catch (e) { toast(e.message, 5000); }
+    });
+    act('#endNow', async () => {
+      if (!(await confirmBox(t('endConfirm', { id: s.sessionId }), t('endNow'), t('cancel'), true))) return;
+      try { await api('t_endSession', { sessionId: s.sessionId }); toast(t('ended')); o.again(); } catch (e) { toast(e.message, 4000); }
+    });
+  }
   async function viewSession(id) {
     const main = shell('sessions', `<div class="empty-state"><span class="spin"></span> ${esc(t('loading'))}</div>`);
     const want = new URLSearchParams(location.hash.split('?')[1] || '').get('view') || '';
     async function load() {
       let d;
       try { d = await api('t_getSession', { sessionId: id }); } catch (e) { showError(e); return; }
-      const s = d.session, link = quizLink(s.sessionId), offset = d.serverNow - Date.now();
+      const s = d.session, offset = d.serverNow - Date.now();
       // 沒指定分頁：尚未開始→考題內容、進行中→作答進度、已結束／已公布→閱卷批改（另一頁 #/grading/）
       const view = ['content', 'progress'].includes(want) ? want : s.state === 'scheduled' ? 'content' : s.state === 'open' ? 'progress' : '';
       if (!view) { location.replace('#/grading/' + encodeURIComponent(s.sessionId)); return 'away'; }
       const sub = d.roster.filter((r) => r.status === 'submitted').length, inp = d.roster.filter((r) => r.status === 'in_progress').length, nst = d.roster.filter((r) => r.status === 'not_started').length;
-      const rem = s.state === 'open' ? fmtDur(s.endAt - (Date.now() + offset)) : t('none');
-      main.innerHTML = `<div class="row"><a href="#/sessions">← ${esc(t('sessions'))}</a><h1>${esc(s.sessionId)} ${esc(L(s.title))}</h1>${sessChip(s.state)}${s.archived ? ` <span class="chip">${esc(t('archivedChip'))}</span>` : ''}<span class="spacer"></span>
-          ${refreshBtn('reload')}<a class="btn" style="display:inline-grid;place-items:center;text-decoration:none" href="#/preview/${esc(s.sessionId)}">${esc(t('previewAgent'))}</a><a class="btn" style="display:inline-grid;place-items:center;text-decoration:none" href="#/sessions?copy=${esc(s.sessionId)}" title="${esc(t('copySessTip'))}">${esc(t('copy'))}</a>
-          ${M5_READY && s.state !== 'released' ? `<button class="btn" id="extend">${esc(t('extend'))}</button>` : ''}
-          ${s.state === 'released' ? `<button class="btn" id="arch">${esc(t(s.archived ? 'unarchive' : 'archive'))}</button>` : ''}
-          ${me.can.session ? `<button class="btn ghost danger" id="sessDel">${esc(t('sessDel'))}</button>` : ''}
-          ${s.state === 'open' || s.state === 'scheduled' ? `<button class="btn danger" id="endNow">${esc(t('endNow'))}</button>` : `<a class="btn brand" style="display:inline-grid;place-items:center;text-decoration:none" href="#/grading/${esc(s.sessionId)}">${esc(t('goGrading'))}</a>`}</div>
-        <div class="cmd"><code style="font-size:15px;word-break:break-all">${esc(link)}</code><span class="spacer"></span><button class="btn sm" id="cpl">${esc(t('copyLink'))}</button></div>
-        <div class="stats">
-          <div class="card pad"><div class="small soft">${esc(t('colWindow'))}</div><div><b>${esc(fmtDT(s.startAt))}</b><br>– <b>${esc(fmtDT(s.endAt))}</b></div></div>
-          <div class="card pad"><div class="small soft">${esc(t('remaining'))}</div><div class="big">${esc(rem)}</div></div>
-          <div class="card pad"><div class="small soft">${esc(t('timeLimit'))}</div><div class="big">${esc(t('minUnit', { n: s.minutes }))}</div><a class="small soft xs-lnk" href="#/session/${esc(s.sessionId)}?view=content">${esc(t('qUnit', { n: s.questionCount }))}</a></div>
-          <div class="card pad"><div class="small soft">${esc(t('colSubmitted'))}</div><div class="big">${sub} <span class="soft" style="font-size:16px">/ ${d.roster.length}</span></div><div class="small soft">${esc(t('a_in_progress'))} ${inp} · ${esc(t('a_not_started'))} ${nst}</div></div>
-        </div>
-        ${sessTabs(s.sessionId, view)}
-        ${view === 'content' ? `<div id="vcBox">${vContent(d)}</div>` : `<div class="card scroll-x"><table class="list"><thead><tr><th>${esc(t('colEmail'))}</th><th>${esc(t('colStatus'))}</th><th>${esc(t('colStarted'))}</th><th>${esc(t('colSubmittedAt'))}</th><th></th></tr></thead><tbody>${
-          d.roster.map((r) => `<tr><td>${esc(r.email)}</td><td>${attChip(r.status === 'not_started' && s.state === 'closed' ? { status: 'expired' } : r)}</td><td class="small muted">${esc(fmtDT(r.startedAt))}</td><td class="small muted">${esc(fmtDT(r.submittedAt))}</td>
-            <td style="text-align:right">${retakeChip(r.retakes)}${M5_READY && me.can && me.can.retake && r.status !== 'not_started' && s.state !== 'released' ? ` <button class="btn sm ghost" data-ret="${esc(r.email)}">${esc(t('returnBtn'))}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`}`;
+      const o = { view, again: load, mid: UI.strip([[esc(t('colWindow')), rangeH(s.startAt, s.endAt) + (s.state === 'open' ? ` <span class="small soft">（${esc(t('remaining'))} ${esc(fmtDur(s.endAt - (Date.now() + offset)))}）</span>` : '')], [esc(t('timeLimit')), esc(t('minUnit', { n: s.minutes }))],
+        [esc(t('questionsLabel')), esc(t('qUnit', { n: s.questionCount }))], [esc(t('colSubmitted')), `${sub} / ${d.roster.length}`]]) };
+      main.innerHTML = `${varHead(s, o)}
+        ${view === 'content' ? `<div id="vcBox">${vContent(d)}</div>` : `<div>${esc(t('a_submitted'))} ${sub}・${esc(t('a_in_progress'))} ${inp}・${esc(t('a_not_started'))} ${nst}</div>
+        <div class="card scroll-x"><table class="list"><thead><tr><th>${esc(t('colAgent'))}</th><th>${esc(t('colStatus'))}</th><th>${esc(t('colStarted'))}</th><th>${esc(t('colSubmittedAt'))}</th><th></th></tr></thead><tbody>${
+          d.roster.map((r) => `<tr><td title="${esc(r.email)}">${esc(r.email.split('@')[0])} ${retakeChip(r.retakes)}</td><td>${attChip(r.status === 'not_started' && s.state === 'closed' ? { status: 'expired' } : r)}</td><td>${dtH(r.startedAt)}</td><td>${dtH(r.submittedAt)}</td>
+            <td class="acts-c">${me.can && me.can.retake && r.status !== 'not_started' && s.state !== 'released' ? `<button class="btn sm" data-ret="${esc(r.email)}">${esc(t('returnBtn'))}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`}`;
       if (view === 'content') vContentBind(d);
-      $('#cpl').onclick = () => copyText(link);
-      $('#reload').onclick = load;
-      const ex = $('#extend'); if (ex) ex.onclick = () => extendModal(s, load);
+      bindVarHead(s, o);
       $$('[data-ret]').forEach((b) => b.addEventListener('click', () => returnModal(s, b.dataset.ret, load)));
-      const ar = $('#arch'); if (ar) ar.onclick = async () => {
-        if (!s.archived && !(await confirmBox(t('archiveConfirm', { id: s.sessionId }), t('archive')))) return;
-        try { await api('t_setArchived', { sessionId: s.sessionId, archived: !s.archived }); toast(t(s.archived ? 'unarchived' : 'archivedDone')); load(); } catch (e) { toast(e.message, 4000); }
-      };
-      const sd = $('#sessDel'); if (sd) sd.onclick = async () => {
-        if (!(await confirmBox(t('sessDelConfirm', { id: s.sessionId, t: L(s.title) }), t('sessDel'), t('cancel'), true))) return;
-        try { await api('tw_deleteSession', { sessionId: s.sessionId }); toast(t('sessDelDone', { id: s.sessionId })); location.hash = '#/sessions'; } catch (e) { toast(e.message, 5000); }
-      };
-      const en = $('#endNow'); if (en) en.onclick = async () => {
-        if (!(await confirmBox(t('endConfirm', { id: s.sessionId }), t('endNow'), t('cancel'), true))) return;
-        try { await api('t_endSession', { sessionId: s.sessionId }); toast(t('ended')); load(); } catch (e) { toast(e.message, 4000); }
-      };
     }
     if ((await load()) === 'away') return;
-    pollTimer = setInterval(() => { if (!document.hidden && !(document.activeElement && document.activeElement.id === 'vcAns')) load(); }, 30000);
+    pollTimer = setInterval(() => { if (!document.hidden && !document.querySelector('.modal-bg, .mmenu[open]') && !(document.activeElement && document.activeElement.id === 'vcAns')) load(); }, 30000);
   }
 
-  // ───────── 單場頁的分頁（2026-11-24 Chris）：考題內容｜作答進度｜閱卷批改｜成績與分析，變化題和 DMS 考題（exam.js）一樣 ─────────
-  // 變化題的閱卷批改、成績與分析是另外兩頁（#/grading/、#/results/），分頁列放在單場頁和閱卷頁
-  function sessTabs(id, on) {
-    const sid = encodeURIComponent(id);
-    return `<div class="tabs" style="margin:2px 0 12px"><a class="tab ${on === 'content' ? 'on' : ''}" href="#/session/${sid}?view=content">${esc(t('tabContent'))}</a>
-      <a class="tab ${on === 'progress' ? 'on' : ''}" href="#/session/${sid}?view=progress">${esc(t('tabProgress'))}</a>
-      <a class="tab ${on === 'grade' ? 'on' : ''}" href="#/grading/${sid}">${esc(t('tabGrade'))}</a><a class="tab" href="#/results/${sid}">${esc(t('tabResults'))}</a></div>`;
-  }
   // 考題內容：一題一列（題號、題型、題目、判斷重點、配分、答對率）；正解預設不顯示。答對率用成績頁同一份資料（t_results），測驗結束後才讀、只讀一次
   const V_SHOW = {}, V_RATE = {};
   function vContent(d) {
@@ -1482,25 +1506,55 @@
     byQuestion: 'By question', byAgent: 'By agent', gradingNow: 'Grading', contentNote: 'Click an ID to open the bank question in a new tab. The correct rate shows after the quiz ends (written answers after results are released); below 50% is highlighted.' });
 
   // ───────── 專員：我的測驗 ─────────
+  // 2026-12-24 改版：現在要做／即將開始／過去的測驗，和講師的測驗管理同一套狀態；變化題、DMS 考題合在一起
+  //   要複習＝成績已公布、沒拿滿分；缺考原因不給專員看，只寫「未交卷」。讀不到資料時一定要寫「載入失敗」，不能顯示沒有測驗
   async function viewMyQuizzes() {
-    const main = shell('mine', `<div class="row"><h1>${esc(t('myQuizzes'))}</h1><span class="spacer"></span>${refreshBtn()}</div><div id="qz"><div class="empty-state"><span class="spin"></span> ${esc(t('loading'))}</div></div>`);
-    let d;
-    try { d = await api('s_list'); } catch (e) { showError(e, $('#qz')); return; }
-    const xc = window.RRQP_EXAM ? await window.RRQP_EXAM.cards(caseCtx()) : { html: '', count: 0 };      // V3 DMS 考題測驗
-    if (!d.sessions.length && !xc.count) { $('#qz').innerHTML = `<div class="card empty-state"><h2>${esc(t('noQuiz'))}</h2><p>${esc(t('agentHomeSub'))}</p></div>`; return; }
-    $('#qz').innerHTML = xc.html + d.sessions.map((s) => {
-      const a = s.attempt;
-      let btn = '';
-      if (a.status === 'in_progress') btn = `<a class="btn brand" href="#/s/${esc(s.sessionId)}">${esc(t('continueQuiz'))}</a>`;
-      else if (a.status === 'not_started' && s.state === 'open') btn = `<a class="btn brand" href="#/s/${esc(s.sessionId)}">${esc(t('startQuiz'))}</a>`;
-      else if (a.score !== undefined && a.score !== null) btn = `<a class="btn brand" href="#/s/${esc(s.sessionId)}">${esc(t('viewResult'))}</a><span class="score" style="font-size:20px"><b>${r2(a.score)}</b><span> / 100</span></span>`;
-      else btn = `<a class="btn" href="#/s/${esc(s.sessionId)}">${esc(t('viewQuiz'))}</a>`;
-      return `<div class="card pad quizcard"><div class="row">${sessChip(s.state)}${a.status !== 'not_started' ? attChip(a) : ''}</div>
-        <h2 style="margin-top:8px">${esc(L(s.title))}</h2>
-        <div class="kv small" style="margin-top:8px"><span>${esc(t('window'))}</span><span>${esc(fmtDT(s.startAt))} – ${esc(fmtDT(s.endAt))}</span>
-        <span>${esc(t('timeLimit'))}</span><span>${esc(t('minUnit', { n: s.minutes }))}</span><span>${esc(t('questionsLabel'))}</span><span>${esc(t('qUnit', { n: s.questionCount }))}</span></div>
-        <div class="row" style="margin-top:12px">${btn.replace('class="btn', 'style="display:inline-grid;place-items:center;text-decoration:none" class="btn')}</div></div>`;
-    }).join('');
+    const z = lang === 'zh', X3 = window.RRQP_EXAM;
+    shell('mine', `<div class="row"><h1>${esc(t('myQuizzes'))}</h1><span class="spacer"></span>${refreshBtn()}</div><div id="qz" class="stack"><div class="empty-state"><span class="spin"></span> ${esc(t('loading'))}</div></div>`);
+    const [qr, xr] = await Promise.all([api('s_list'), X3 ? api('x_mine') : { sessions: [] }].map((p) => Promise.resolve(p).then((v) => ({ v }), (e) => ({ e }))));
+    const box = $('#qz'); if (!box) return;
+    const redo = () => { const b = $('#lfMine', box); if (b) b.onclick = () => viewMyQuizzes(); };
+    if (qr.e && xr.e) {
+      box.innerHTML = UI.loadFail(z ? '測驗載入失敗' : 'Quizzes could not be loaded', z ? '可能是網路不穩，不代表今天沒有測驗。請重新載入；如果還是不行，請告訴講師。' : 'This is likely a network problem. It does not mean you have no quiz today. Reload the page, and tell your trainer if it still fails.', 'lfMine');
+      return redo();
+    }
+    const part = qr.e || xr.e ? UI.loadFail(z ? `${qr.e ? '變化題' : 'DMS 考題'}載入失敗` : `${qr.e ? 'Variant quizzes' : 'DMS quizzes'} could not be loaded`, z ? '下面的清單可能少了今天的測驗。請重新載入；如果還是不行，請告訴講師。' : "The list below may be missing today's quiz. Reload the page, and tell your trainer if it still fails.", 'lfMine') : '';
+    const rows = (qr.v ? qr.v.sessions : []).map((s) => ({ id: s.sessionId, href: '#/s/' + s.sessionId, title: L(s.title), s, a: s.attempt, kind: t('typeVariant'), exam: true, now: qr.v.serverNow,
+        score: s.attempt.score, total: s.attempt.total || 100, wrong: s.attempt.wrong, sub: z ? `${s.questionCount} 題・${s.minutes} 分鐘` : `${s.questionCount} questions · ${s.minutes} min` }))
+      .concat((xr.v ? xr.v.sessions : []).map((s) => ({ id: s.sessionId, href: '#/x/' + s.sessionId, title: s.title, s, a: s.attempt, kind: `${z ? 'DMS 考題' : 'DMS quiz'}${z ? '・' : ' · '}${X3.modeTxt(s)}`, exam: s.mode !== 'practice', now: xr.v.serverNow,
+        score: s.score, total: s.total, wrong: s.wrong, sub: z ? `${s.caseCount} 個案件・${s.questionCount} 題・${s.minutes} 分鐘` : `${s.caseCount} cases · ${s.questionCount} questions · ${s.minutes} min` })));
+    rows.forEach((r) => {
+      const st = r.s.state, at = r.a.status, shown = r.exam ? r.s.released || st === 'released' : r.s.review === 'instant' || r.s.answersOpen;
+      r.grp = at === 'in_progress' || (at === 'not_started' && st === 'open') ? 'now' : at === 'not_started' && st === 'scheduled' ? 'next' : 'past';
+      r.st = at !== 'submitted' ? 'miss' : shown ? 'out' : 'wait';
+      r.redo = r.exam && r.st === 'out' && r.score !== null && r.score !== undefined && r.score < r.total - 1e-9;
+    });
+    const nowL = rows.filter((r) => r.grp === 'now').sort((p, q) => p.s.endAt - q.s.endAt), next = rows.filter((r) => r.grp === 'next').sort((p, q) => p.s.startAt - q.s.startAt), past = rows.filter((r) => r.grp === 'past').sort((p, q) => q.s.startAt - p.s.startAt);
+    if (!rows.length) { box.innerHTML = part || `<div class="card empty-state"><h2>${z ? '還沒有指派給你的測驗' : 'No quiz assigned to you yet'}</h2><p>${esc(t('agentHomeSub'))}</p></div>`; return redo(); }
+    const leftTxt = (r) => { const ms = r.a.deadline - (r.now || Date.now()), v = `${Math.max(0, Math.floor(ms / 60000))}:${String(Math.max(0, Math.floor(ms / 1000)) % 60).padStart(2, '0')}`; return z ? `${v} 後自動交卷` : `Auto-submits in ${v}`; };
+    const hm = (ms) => UI.dt(ms).split(' ').pop(), today = (ms) => new Date(ms).toDateString() === new Date().toDateString();
+    const chipOf = (r) => (r.st === 'miss' ? `<span class="chip err">${z ? '未交卷' : 'Not submitted'}</span>` : r.st === 'out' ? `<span class="chip brand">${r.exam ? (z ? '成績已公布' : 'Results released') : z ? '已公布解答' : 'Answers shown'}</span>` : `<span class="chip">${r.exam ? (z ? '等待成績' : 'Awaiting results') : z ? '等待公布解答' : 'Waiting for answers'}</span>`);
+    const TB = [['', z ? '全部' : 'All', () => true], ['redo', z ? '要複習' : 'To review', (r) => r.redo], ['wait', z ? '等待成績' : 'Awaiting results', (r) => r.st === 'wait'], ['out', z ? '成績已公布' : 'Results released', (r) => r.st === 'out' && r.exam], ['miss', z ? '未交卷' : 'Not submitted', (r) => r.st === 'miss']];
+    let tab = keep.get('m:tab'); if (!TB.some((y) => y[0] === tab)) tab = '';
+    const pastHtml = () => {
+      const list = past.filter(TB.find((y) => y[0] === tab)[2]), rd = tab === 'redo', th = (n, c) => `<th${c ? ` class="${c}"` : ''}>${n}</th>`;
+      return `<div class="tabs">${TB.map(([k, n, f]) => `<button class="tab ${k === tab ? 'on' : ''}" type="button" data-mt="${k}">${n} ${past.filter(f).length}</button>`).join('')}</div>
+        ${!list.length ? `<div class="card empty-state">${rd ? (z ? '目前沒有要複習的測驗' : 'Nothing to review right now') : z ? '沒有測驗' : 'No quizzes'}</div>` : `<div class="card scroll-x"><table class="list"><thead><tr>${th(z ? '日期' : 'Date')}${th(z ? '測驗' : 'Quiz')}${th(z ? '類型' : 'Type', 'hide-sm')}${th(z ? '分數' : 'Score')}${th(rd ? (z ? '錯在哪' : 'Missed questions') : z ? '狀態' : 'Status')}<th></th></tr></thead><tbody>
+          ${list.map((r) => `<tr><td class="nowrap" title="${dtFull(r.s.startAt)}">${UI.dd(r.s.startAt)}</td><td>${esc(r.title)}<div class="small soft">${esc(r.sub)}</div></td><td class="hide-sm">${esc(r.kind)}</td>
+            <td class="nowrap">${r.score === null || r.score === undefined ? '—' : `<b>${r2(r.score)}</b> / ${r2(r.total)}`}</td><td>${rd ? (r.wrong && r.wrong.length ? esc(r.wrong.join(z ? '、' : ', ')) : '—') : chipOf(r)}</td>
+            <td class="acts-c">${r.st === 'miss' ? '' : `<a class="btn sm" href="${esc(r.href)}${rd ? '?review=1' : ''}">${rd ? (z ? '複習錯題' : 'Review') : z ? '查看作答' : 'View answers'}</a>`}</td></tr>`).join('')}</tbody></table></div>`}
+        <div class="small soft">${rd ? (z ? '成績已公布、沒拿滿分的測驗會列在這裡，部分給分也算。按「複習錯題」會直接停在第一題沒拿滿分的題目。' : 'Quizzes with released results where you lost points. Review opens your answers at the first question you missed.')
+          : past.some((r) => !r.exam) ? (z ? '練習・隨時檢討：交卷後馬上可以看詳解。練習・統一檢討：講師公布後才看得到。' : 'Instant-review practice shows the answers right after you submit. Reviewed-together practice shows them after your trainer releases them.') : ''}</div>`;
+    };
+    box.innerHTML = `${part}<h2>${z ? '現在要做' : 'To do now'}</h2>
+      ${nowL.length ? nowL.map((r) => `<div class="card todo"><div class="m"><div class="inl"><h2>${esc(r.title)}</h2><span class="chip ${r.a.status === 'in_progress' ? 'warn' : 'ok'}">${r.a.status === 'in_progress' ? esc(t('a_in_progress')) : z ? '進行中' : 'Open'}</span></div><div class="soft">${esc(r.kind)}${z ? '・' : ' · '}${esc(r.sub)}</div></div>
+          <b class="nowrap">${r.a.status === 'in_progress' && r.a.deadline ? leftTxt(r) : z ? `${today(r.s.endAt) ? hm(r.s.endAt) : UI.dt(r.s.endAt)} 截止` : `Closes at ${today(r.s.endAt) ? hm(r.s.endAt) : UI.dt(r.s.endAt)}`}</b><a class="btn brand big" href="${esc(r.href)}">${esc(t(r.a.status === 'in_progress' ? 'continueQuiz' : 'startQuiz'))}</a></div>`).join('')
+        : `<div class="card pad"><b>${z ? '現在沒有要作答的測驗' : 'Nothing to do right now'}</b>${next.length ? `<div class="soft">${z ? '下一場：' : 'Next: '}${UI.dt(next[0].s.startAt)}　${esc(next[0].title)}</div>` : ''}</div>`}
+      ${next.length ? `<h2>${z ? '即將開始' : 'Coming up'}</h2><div class="card">${next.map((r) => `<div class="nextrow"><b>${rangeH(r.s.startAt, r.s.endAt)}</b><span>${esc(r.title)}</span><span class="soft">${esc(r.kind)}${z ? '・' : ' · '}${esc(r.sub)}</span></div>`).join('')}</div>` : ''}
+      ${past.length ? `<h2>${z ? '過去的測驗' : 'Past quizzes'}</h2><div id="mPast" class="stack"></div>` : ''}`;
+    redo();
+    const drawPast = () => { const p = $('#mPast', box); if (!p) return; p.innerHTML = pastHtml(); $$('[data-mt]', p).forEach((b) => b.addEventListener('click', () => { tab = b.dataset.mt; keep.set('m:tab', tab); drawPast(); })); };
+    drawPast();
   }
 
   // ───────── 專員：測驗入口 ─────────
@@ -1517,18 +1571,16 @@
     const s = d.session, a = d.attempt, offset = d.serverNow - Date.now();
     if (a.status === 'in_progress') return runQuiz({ session: s, questions: d.questions, deadline: a.deadline, offset });
     if (a.status === 'submitted') return s.state === 'released' ? resultScreen(main, s.sessionId) : doneScreen(main, s, a, false, s.state === 'closed');
-    const box = (inner) => { main.innerHTML = `<div class="card pad intro"><div class="row">${sessChip(s.state)}</div><h1 style="margin-top:8px">${esc(L(s.title))}</h1>${inner}</div>`; };
-    if (a.status === 'expired') return box(`<div class="banner warn" style="margin-top:12px">${esc(t('expiredMsg'))}</div><div style="margin-top:12px"><a href="#/">${esc(t('backHome'))}</a></div>`);
-    if (s.state === 'scheduled') return box(`<div class="banner info" style="margin-top:12px">${esc(t('notOpenYet', { t: fmtDT(s.startAt) }))}</div><div style="margin-top:12px"><a href="#/">${esc(t('backHome'))}</a></div>`);
-    if (s.state !== 'open') return box(`<div class="banner warn" style="margin-top:12px">${esc(t('closedMsg'))}</div><div style="margin-top:12px"><a href="#/">${esc(t('backHome'))}</a></div>`);
-    box(`<div class="introgrid">
-        <div><div class="small soft">${esc(t('window'))}</div><b>${esc(fmtDT(s.startAt))} – ${esc(fmtDT(s.endAt))}</b><div class="small soft">${esc(t('tz'))}</div></div>
-        <div><div class="small soft">${esc(t('timeLimit'))}</div><b>${esc(t('minUnit', { n: s.minutes }))}</b><div class="small soft">${esc(t('startsWhen'))}</div></div>
-        <div><div class="small soft">${esc(t('questionsLabel'))}</div><b>${esc(t('qUnit', { n: s.questionCount }))}</b></div></div>
-      <h2 style="margin-top:20px">${esc(t('rulesTitle'))}</h2>
-      <ul class="rules">${[1, 2, 3, 4, 5].map((i) => `<li>${esc(t('rule' + i))}</li>`).join('')}</ul>
-      <div class="row" style="margin-top:8px"><button class="btn brand" id="go" style="height:46px;padding:0 28px;font-size:16px">${esc(t('startQuiz'))}</button><span class="small muted">${esc(t('startConfirm', { n: s.minutes }))}</span></div>
-      <div id="goErr" class="banner err" hidden style="margin-top:12px"></div>`);
+    UI.title(L(s.title));
+    // 2026-12-24：開始前的畫面和 DMS 考題（exam.js entry）同一種排法
+    const box = (inner) => { main.innerHTML = `<div class="stack" style="max-width:800px;margin:0 auto;width:100%;gap:14px">${UI.head({ back: [me.isTeacher ? '#/mine' : '#/', t('myQuizzes')], title: esc(L(s.title)), chips: sessChip(s.state), meta: lang === 'zh' ? '變化題・考試' : 'Variant · Exam' })}
+      ${UI.strip([[esc(t('colWindow')), rangeH(s.startAt, s.endAt)], [esc(t('timeLimit')), esc(t('minUnit', { n: s.minutes }))], [esc(t('questionsLabel')), esc(t('qUnit', { n: s.questionCount }))]])}${inner}</div>`; };
+    if (a.status === 'expired') return box(`<div class="banner warn">${esc(t('expiredMsg'))}</div>`);
+    if (s.state === 'scheduled') return box(`<div class="banner info">${esc(t('notOpenYet', { t: dt(s.startAt) }))}</div>`);
+    if (s.state !== 'open') return box(`<div class="banner warn">${esc(t('closedMsg'))}</div>`);
+    box(`<div class="card pad"><b>${esc(t('rulesTitle'))}</b><ul class="rules">${[1, 2, 3, 4, 5].map((i) => `<li>${esc(t('rule' + i))}</li>`).join('')}<li>${esc(t('tz'))}</li></ul></div>
+      <div class="row"><span class="soft">${esc(t('startConfirm', { n: s.minutes }))}</span><span class="spacer"></span><button class="btn brand big" type="button" id="go">${esc(t('startQuiz'))}</button></div>
+      <div id="goErr" class="banner err" hidden></div>`);
     $('#go').onclick = async () => {
       $('#go').disabled = true;
       try {
@@ -1540,10 +1592,10 @@
   }
   function doneScreen(main, s, a, auto, closed) {
     main.innerHTML = `<div class="card pad intro" style="text-align:center;align-items:center">
-      <div class="donemark">✓</div><h1>${esc(t('doneTitle'))}</h1><h2 class="muted" style="font-weight:500">${esc(L(s.title))}</h2>
+      <h1>${esc(t('doneTitle'))}</h1><h2 class="muted" style="font-weight:500">${esc(L(s.title))}</h2>
       ${auto || a.autoSubmitted ? `<div class="banner info">${esc(t('autoDone'))}</div>` : ''}
-      <p class="muted">${esc(t('doneMsg', { t: fmtDT(a.submittedAt) }))}</p>${closed ? `<div class="banner info">${esc(t('notReleasedYet'))}</div>` : ''}
-      <a class="btn" style="display:inline-grid;place-items:center;text-decoration:none" href="#/">${esc(t('backHome'))}</a></div>`;
+      <p class="muted">${esc(t('doneMsg', { t: dt(a.submittedAt) }))}</p>${closed ? `<div class="banner info">${esc(t('notReleasedYet'))}</div>` : ''}
+      <a class="btn" href="#/">${esc(t('backHome'))}</a></div>`;
   }
 
   // ───────── 講師：以專員畫面預覽 ─────────
@@ -1566,13 +1618,12 @@
     let submitted = false, submitting = false, warned5 = false, warned1 = false, tick = null, poll = null, retry = null;
     const now = () => Date.now() + offset;
     const answered = (q) => { const a = st.answers[q.qid] || {}; return q.type === 'G' ? (q.group || []).every((x) => (a.subs || {})[x.id]) : q.type === 'A' ? !!a.choice : q.type === 'B' ? !!a.choice && !!String(a.text || '').trim() : !!String(a.text || '').trim(); };
-    const onBeforeUnload = (e) => { if (!submitted && !sandbox) { e.preventDefault(); e.returnValue = t('leaveWarn'); } };
-    window.addEventListener('beforeunload', onBeforeUnload);
-    leaveGuard = () => { if (submitted || sandbox) return cleanup(), true; const ok = window.confirm(t('leaveWarn')); if (ok) cleanup(); return ok; };
-    function cleanup() { clearInterval(tick); clearInterval(poll); clearTimeout(retry); window.removeEventListener('beforeunload', onBeforeUnload); }
+    leaveGuard = () => (submitted || sandbox ? (cleanup(), true) : { title: t('leaveTitle'), body: t('leaveWarn'), dropLabel: t('leaveGo'), onLeave: cleanup });
+    function cleanup() { clearInterval(tick); clearInterval(poll); clearTimeout(retry); }
 
+    UI.title(L(s.title));
     app().innerHTML = `<header class="quizbar">
-        <div class="brandmark"><span class="logo" aria-hidden="true">S</span><span class="hide-sm">RR AI Training Platform</span></div>
+        <div class="brandmark"><span class="hide-sm">RR AI Training Platform</span></div>
         <div class="qtitle">${esc(L(s.title))}</div>
         <span class="chip" id="qa"></span><span class="timer" id="timer" aria-live="off"></span>
         <span class="spacer"></span>${langSeg()}<button class="btn brand" id="finish">${esc(t('finish'))}</button></header>
@@ -1629,13 +1680,20 @@
       if (left <= 0 && !submitted) { if (sandbox) { finishSandbox(); } else doSubmit(true); }
     }
     async function confirmSubmit() {
-      const un = questions.filter((q) => !answered(q)).length;
-      const ok = await confirmBox(`${t('submitTitle')}\n${un ? t('unansweredN', { n: un }) : t('allAnswered')} ${t('submitNote')}`, t('submitNow'), t('cancel'));
+      // 2026-12-24：列出沒作答的題目，可以直接跳過去（和 DMS 考題同一種）
+      const un = questions.map((q, i) => (answered(q) ? -1 : i)).filter((i) => i >= 0), zh = lang === 'zh';
+      const v = await UI.modal(`<h2>${un.length ? (zh ? `還有 ${un.length} 題沒作答` : `${un.length} question${un.length > 1 ? 's' : ''} not answered`) : esc(t('submitTitle'))}</h2>
+        <div>${un.length ? `<div class="row" style="gap:6px;margin-bottom:10px">${un.map((i) => `<button class="btn sm" type="button" data-close="go:${i}">${esc(t('question', { n: i + 1 }))}</button>`).join('')}</div>` : `${esc(t('allAnswered'))} `}<span class="soft">${esc(t('submitNote'))}</span></div>
+        <div class="row modal-foot">${un.length ? `<button class="btn" data-close="ok">${zh ? '仍要交卷' : 'Submit anyway'}</button><button class="btn brand" data-close="go:${un[0]}" data-focus>${zh ? '回去作答' : 'Keep answering'}</button>`
+    : `<button class="btn" data-close="">${esc(t('cancel'))}</button><button class="btn brand" data-close="ok" data-focus>${esc(t('submitNow'))}</button>`}</div>`);
+      if (v && v.startsWith('go:')) { go(Number(v.slice(3))); return; }
+      const ok = v === 'ok' && !submitted && !submitting;
       if (ok) { if (sandbox) finishSandbox(); else doSubmit(false); }
     }
-    function finishSandbox() { submitted = true; cleanup(); leaveGuard = null; app().querySelector('main').innerHTML = `<div class="card pad intro" style="text-align:center;align-items:center"><div class="donemark">✓</div><h1>${esc(t('sandboxDone'))}</h1><a class="btn" style="display:inline-grid;place-items:center;text-decoration:none" href="#/session/${esc(s.sessionId)}">← ${esc(t('sessions'))}</a></div>`; }
+    function finishSandbox() { submitted = true; cleanup(); leaveGuard = null; app().querySelector('main').innerHTML = `<div class="card pad intro" style="text-align:center;align-items:center"><h1>${esc(t('sandboxDone'))}</h1><a class="btn" href="#/session/${esc(s.sessionId)}">← ${esc(t('sessions'))}</a></div>`; }
     async function doSubmit(auto) {
       if (submitting || submitted) return;
+      if (auto) UI.closeModals();
       submitting = true; $('#finish').disabled = true; $('#finish').textContent = t('submitting');
       try {
         const r = await api('s_submit', { sessionId: s.sessionId, answers: st.answers, auto: !!auto });
@@ -1666,19 +1724,19 @@
   Object.assign(I18N.zh, {
     grading: '閱卷發佈', goGrading: '前往批改', gradeList: '選擇要批改的測驗', noGradable: '還沒有已結束的測驗。測驗結束（或提前結束）後就能批改。',
     aiZh: '中文（AI 翻譯）：', gradeSummary: '{n} 人交卷 · B / C 題共 {t} 筆文字答案 · AI 已批改 {g} 筆', confirmedN: '已確認', copyGradeCmd: '複製批改指令',
-    needAi: '還有 {n} 筆文字答案尚未由 AI 批改。請在 SeaTalk @RRTP Assistant 傳：', releaseBtn: '發佈成績', releaseLeft: '發佈成績（尚有 {n} 筆未確認）',
+    needAi: '還有 {n} 份沒有 AI 分數。把指令貼到 SeaTalk 的 @RRTP Assistant：', releaseBtn: '發佈成績', releaseLeft: '公布成績（還有 {n} 份未確認）',
     releaseConfirm: '發佈後專員就能看到分數與錯題。還有 {n} 筆未確認，會直接使用 AI 分數。確定發佈？', releaseConfirm0: '發佈後專員就能看到分數與錯題。確定發佈？',
     released: '成績已公布', unrelease: '取消公布', confirmedBy: '{who} · {t}',
-    resetAi: '重新批改本題未確認的分數', resetAiConfirm: '清除本題「還沒確認」的 AI 分數（已確認的不受影響），之後再傳一次批改指令，AI 會依目前的批改原則重新評分。確定嗎？', resetAiDone: '已清除 {n} 筆，指令已複製：{cmd}', unreleaseConfirm: '取消公布後專員就看不到成績，確定嗎？',
+    resetAi: '重新請 AI 批改', resetAiConfirm: '清除本題「還沒確認」的 AI 分數（已確認的不受影響），之後再傳一次批改指令，AI 會依目前的批改原則重新評分。確定嗎？', resetAiDone: '已清除 {n} 筆，指令已複製：{cmd}', unreleaseConfirm: '取消公布後專員就看不到成績，確定嗎？',
     overview: '總覽', lowN: '{n} 低信心', correctAns: '正解', ptsSplit: '選擇 {a} 分 + 原因 {b} 分', ptsText: '文字 {b} 分', modelAnswer2: '標準答案',
     colAgent: '專員', colChoice: '選擇', colReason: '原因', colAnswer: '答案', colAi: 'AI 判分', colTeacher: '講師確認',
     right: '對', wrong: '錯', noChoice: '未選', conf: '信心度 {n}%', lowConf: '低信心度 {n}%', notGraded: '尚未批改', accept: '接受', confirm: '確認',
-    accepted: '已確認 · {n}', edit: '修改', unconfirm: '取消確認', addComment: '加評語', editComment: '評語', commentPh: '給專員的評語（成績公布後專員看得到）',
-    acceptRest: '本題未標記的全部接受', acceptedN: '已接受 {n} 筆', thresholdNote: '低信心度門檻：{n}%（可在「主題設定 → 系統設定」調整）。標記不改變排列順序。',
+    accepted: '已確認 · {n}', edit: '修改', unconfirm: '取消確認', addComment: '加 Remark', editComment: '改 Remark', commentPh: '給專員的 Remark（成績公布後專員看得到）',
+    acceptRest: '其餘全部採用', acceptedN: '已接受 {n} 筆', thresholdNote: '低信心度門檻：{n}%（可在「設定 → 系統設定」調整）。標記不改變排列順序。',
     colChoicePts: '選擇', colTextPts: '文字', colTotal: '總分', colUnconfirmed: '未確認', notSubmitted: '未交卷',
     resultsOut: '成績已公布', yourScore: '你的分數', correctOf: '答對（選擇）', textPts: '原因與文字作答', timeUsed: '作答時間', minShort: '{n} 分鐘',
     toReview: '需要複習的題目（{n}）', allCorrect: '全部答對，做得好！', keyPoint: '判斷重點', yourAns: '你的選擇', yourReason2: '你的原因', yourText: '你的答案',
-    correct2: '正解', trainerNote: '講師評語', explanation2: '解析', modelAnswer3: '參考答案', viewResult: '查看成績', notReleasedYet: '測驗已結束，成績尚未公布。公布後會顯示在這裡。',
+    correct2: '正解', trainerNote: '講師 Remark', explanation2: '解析', modelAnswer3: '參考答案', viewResult: '查看成績', notReleasedYet: '測驗已結束，成績尚未公布。公布後會顯示在這裡。',
   });
   Object.assign(I18N.en, {
     grading: 'Grading & Release', goGrading: 'Go to grading', gradeList: 'Choose a quiz to grade', noGradable: 'No closed quizzes yet. You can grade after a quiz ends (or is ended early).',
@@ -1690,35 +1748,18 @@
     overview: 'Overview', lowN: '{n} low', correctAns: 'Answer', ptsSplit: 'Choice {a} + reason {b} points', ptsText: 'Written {b} points', modelAnswer2: 'Model answer',
     colAgent: 'Agent', colChoice: 'Choice', colReason: 'Reason', colAnswer: 'Answer', colAi: 'AI score', colTeacher: 'Trainer',
     right: 'correct', wrong: 'wrong', noChoice: 'none', conf: 'confidence {n}%', lowConf: 'Low confidence {n}%', notGraded: 'Not graded', accept: 'Accept', confirm: 'Confirm',
-    accepted: 'Confirmed · {n}', edit: 'Edit', unconfirm: 'Unconfirm', addComment: 'Add note', editComment: 'Note', commentPh: 'Note for the agent (visible after results are released)',
+    accepted: 'Confirmed · {n}', edit: 'Edit', unconfirm: 'Unconfirm', addComment: 'Add Remark', editComment: 'Edit Remark', commentPh: 'Remark for the agent (visible after results are released)',
     acceptRest: 'Accept all unflagged in this question', acceptedN: 'Accepted {n}', thresholdNote: 'Low-confidence threshold: {n}% (change it in Settings → System). Flags do not change the order.',
     colChoicePts: 'Choice', colTextPts: 'Written', colTotal: 'Total', colUnconfirmed: 'Unconfirmed', notSubmitted: 'Not submitted',
     resultsOut: 'Results released', yourScore: 'Your score', correctOf: 'Correct (choice)', textPts: 'Reasons & written', timeUsed: 'Time used', minShort: '{n} min',
     toReview: 'Questions to review ({n})', allCorrect: 'You got everything right. Well done!', keyPoint: 'Key point', yourAns: 'Your answer', yourReason2: 'Your reason', yourText: 'Your answer',
-    correct2: 'Correct answer', trainerNote: 'Trainer note', explanation2: 'Explanation', modelAnswer3: 'Model answer', viewResult: 'View results', notReleasedYet: 'This quiz has ended. Results will appear here once your trainer releases them.',
+    correct2: 'Correct answer', trainerNote: 'Trainer Remark', explanation2: 'Explanation', modelAnswer3: 'Model answer', viewResult: 'View results', notReleasedYet: 'This quiz has ended. Results will appear here once your trainer releases them.',
   });
   const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
   const isText = (t) => t === 'B' || t === 'C';
 
-  async function viewGradingList() {
-    shell('grading', `<div class="row"><h1>${esc(t('grading'))}</h1><span class="spacer"></span>${refreshBtn()}</div><div class="card scroll-x" id="gl"><div class="empty-state"><span class="spin"></span></div></div>`);
-    let showArch = false;
-    async function load() { try {
-      const { rows, archivedCount } = await allSessions(showArch);
-      const list = rows.filter((r) => r.state === 'closed' || r.state === 'released');
-      const tog = archToggle(archivedCount, showArch, () => { showArch = !showArch; load(); });
-      if (!list.length) { $('#gl').innerHTML = `<div class="empty-state">${esc(t('noGradable'))}</div>${tog.html}`; tog.bind($('#gl')); return; }
-      $('#gl').innerHTML = `<table class="list"><thead><tr><th>${esc(t('colSession'))}</th><th>${esc(t('colKind'))}</th><th>${esc(t('colWindow'))}</th><th>${esc(t('colSubmitted'))}</th><th>${esc(t('colStatus'))}</th><th></th></tr></thead><tbody>${
-        list.map((r) => `<tr class="click" data-href="${esc(r.gradeHref)}"><td><b>${esc(r.id)}</b> ${esc(r.title)}</td><td class="small">${esc(r.type)}</td><td class="small">${esc(fmtDT(r.s.startAt))} – ${esc(fmtDT(r.s.endAt))}</td>
-          <td class="small">${esc(t('submittedN', { a: r.s.submitted, b: r.s.assigned }))}</td><td>${rowChips(r)}</td><td style="text-align:right"><button class="btn sm">${esc(t('goGrading'))}</button></td></tr>`).join('')}</tbody></table>${tog.html}`;
-      tog.bind($('#gl'));
-      $$('[data-href]', $('#gl')).forEach((r) => r.addEventListener('click', () => { location.hash = r.dataset.href; }));
-    } catch (e) { showError(e, $('#gl')); } }
-    await load();
-  }
-
   async function viewGrading(id) {
-    const main = shell('grading', `<div class="empty-state"><span class="spin"></span> ${esc(t('loading'))}</div>`);
+    const main = shell('sessions', `<div class="empty-state"><span class="spin"></span> ${esc(t('loading'))}</div>`);
     let d;
     try { d = await api('t_grading', { sessionId: id }); } catch (e) { showError(e); return; }
     const params = new URLSearchParams(location.hash.split('?')[1] || '');
@@ -1728,62 +1769,62 @@
     const isLow = (a) => a.aiConfidence !== null && a.aiConfidence < th;
     const textAnswers = () => d.answers.filter((a) => { const q = d.questions.find((x) => x.qid === a.qid); return q && isText(q.type); });
 
+    const z = lang === 'zh', qn2 = (q) => 'Q' + String(q.seq).padStart(2, '0');
     function header() {
       const all = textAnswers(), conf = all.filter((a) => a.teacherScore !== null).length, graded = all.filter((a) => a.aiScore !== null || a.teacherScore !== null).length;
-      const sub = d.attempts.filter((a) => a.submittedAt).length, missing = all.length - graded, unconf = all.length - conf;
-      const rel = d.session.released;
-      return `<div class="row"><a href="#/grading">← ${esc(t('grading'))}</a><h1>${esc(d.session.sessionId)} ${esc(L(d.session.title))}</h1>${sessChip(d.session.state)}<span class="spacer"></span>
-          ${refreshBtn('reload')}<a class="btn" style="display:inline-grid;place-items:center;text-decoration:none" href="#/sessions?copy=${esc(d.session.sessionId)}" title="${esc(t('copySessTip'))}">${esc(t('copy'))}</a>
-          ${rel ? `<button class="btn" id="unrel">${esc(t('unrelease'))}</button>` : `<button class="btn ok" id="rel" ${missing ? 'disabled' : ''}>${esc(unconf ? t('releaseLeft', { n: unconf }) : t('releaseBtn'))}</button>`}</div>
-        <div class="row small muted">${esc(t('gradeSummary', { n: sub, t: all.length, g: graded }))}<span class="spacer"></span>
-          <span>${esc(t('confirmedN'))} <b style="font-size:18px;color:var(--ink)">${conf}</b> / ${all.length}</span><div class="bar ok" style="width:160px"><i style="width:${all.length ? Math.round((conf / all.length) * 100) : 0}%"></i></div></div>
-        ${missing ? `<div class="banner info row"><span>${esc(t('needAi', { n: missing }))}</span><span class="cmd" style="padding:6px 12px"><code style="font-size:15px">${esc(d.command)}</code><button class="btn sm" id="cpg">${esc(t('copy'))}</button></span></div>` : ''}
-        ${sessTabs(d.session.sessionId, 'grade')}
-        <div class="row" style="margin-bottom:8px"><span class="xs-seg"><a class="${tab !== 'overview' ? 'on' : ''}" href="#" data-tab="${esc(textQs[0] ? textQs[0].qid : 'overview')}">${esc(t('byQuestion'))}</a><a class="${tab === 'overview' ? 'on' : ''}" href="#" data-tab="overview">${esc(t('byAgent'))}</a></span></div>
-        ${tab === 'overview' ? '' : `<div class="tabs" role="tablist">${textQs.map((q) => {
-          const ans = d.answers.filter((a) => a.qid === q.qid), low = ans.filter(isLow).length;
-          return `<button class="tab ${tab === q.qid ? 'on' : ''}" data-tab="${esc(q.qid)}" role="tab">Q${String(q.seq).padStart(2, '0')} ${esc(q.type)}${(() => { const left = ans.filter((a) => a.teacherScore === null).length;      // 灰＝還沒確認、橘＝AI 低信心、綠勾＝都確認了
-            return !ans.length ? '' : !left ? ' <span class="dotok">✓</span>' : ` <span class="cnt g" title="未確認 ${left}">${left}</span>` + (low ? `<span class="cnt o" title="${esc(t('lowN', { n: low }))}">${low}</span>` : ''); })()}</button>`;
-        }).join('')}</div>
-        <div class="dotlegend"><span><span class="cnt g"></span> 未確認</span><span><span class="cnt o"></span> AI 低信心</span><span><span class="dotok">✓</span> 都確認了</span></div>`}`;
+      const missing = all.length - graded, unconf = all.length - conf, rel = d.session.released, q = d.questions.find((x) => x.qid === tab);
+      const prim = rel ? '' : `<button class="btn ${unconf ? '' : 'brand'}" type="button" id="rel" ${missing ? 'disabled' : ''}>${esc(unconf ? t('releaseLeft', { n: unconf }) : t('releaseBtn'))}</button>`;
+      return `${varHead(d.session, { view: 'grade', prim })}
+        <div class="fbar"><span class="xs-seg"><a class="${tab !== 'overview' ? 'on' : ''}" href="#" data-tab="${esc(textQs[0] ? textQs[0].qid : 'overview')}">${esc(t('byQuestion'))}</a><a class="${tab === 'overview' ? 'on' : ''}" href="#" data-tab="overview">${esc(t('byAgent'))}</a></span>
+          <span class="soft">${esc(t('confirmedN'))} ${conf} / ${all.length}</span><div class="bar ok"><i style="width:${all.length ? Math.round((conf / all.length) * 100) : 0}%"></i></div><span class="spacer"></span>
+          ${q && d.session.state !== 'open' ? `<button class="btn" type="button" id="accAll" data-q="${esc(q.qid)}">${esc(t('acceptRest'))}</button>` : ''}${q && !rel ? `<button class="btn" type="button" id="resetAi" data-q="${esc(q.qid)}">${esc(t('resetAi'))}</button>` : ''}</div>
+        ${missing ? `<div class="banner info row"><span>${esc(t('needAi', { n: missing }))} <b>${esc(d.command)}</b></span><button class="btn sm" type="button" id="cpg">${esc(t('copyCmd'))}</button></div>` : ''}`;
+    }
+    function sideQ() {
+      let g = 0, l = 0;
+      const items = textQs.map((q) => {
+        const ans = d.answers.filter((a) => a.qid === q.qid), left = ans.filter((a) => a.teacherScore === null), low = left.filter(isLow).length;
+        g += left.length; l += low;
+        return `<button type="button" class="side-i ${tab === q.qid ? 'on' : ''}" data-tab="${esc(q.qid)}"><span>${qn2(q)}　${esc(q.type)}</span>${left.length ? `<span class="cnt g" title="${z ? '未確認' : 'Not confirmed'} ${left.length}">${left.length}</span>` : ''}${low ? `<span class="cnt o" title="${esc(t('lowN', { n: low }))}">${low}</span>` : ''}${ans.length && !left.length ? `<span class="done-t">${z ? '已確認' : 'Done'}</span>` : ''}</button>`;
+      }).join('');
+      return `<nav>${items}${g ? `<div class="side-hr"></div><div class="side-g"><div class="inl"><span class="cnt g"></span>${z ? '未確認' : 'Not confirmed'}</div>${l ? `<div class="inl"><span class="cnt o"></span>${z ? 'AI 信心低' : 'Low AI confidence'}</div>` : ''}</div>` : ''}</nav>`;
     }
     function qPanel(q) {
       const opt = (q.options || []).find((o) => o.id === q.answer), p = q.points || {};
       const rows = d.answers.filter((a) => a.qid === q.qid);
-      return `<div class="card pad gq">
-          <div class="row"><h2>Q${String(q.seq).padStart(2, '0')} ${esc(t('correctAns'))}</h2>${opt ? `<span class="chip ok">${esc(String(opt.id).toUpperCase())} ${esc(L(opt.text))}</span>` : ''}
-          <span class="soft small">· ${esc(q.type === 'B' ? t('ptsSplit', { a: r2(p.choice), b: r2(p.text) }) : t('ptsText', { b: r2(p.text) }))}</span></div>
-          <div class="gref"><div><h4>${esc(t('modelAnswer2'))}</h4><div>${esc(L(q.modelAnswer))}</div></div><div><h4>${esc(t('rubric'))}</h4><div>${esc(L(q.rubric))}</div></div></div></div>
+      return `<div class="split">${sideQ()}<div><div class="card pad"><div class="small soft">${qn2(q)}・${esc(q.type === 'B' ? t('ptsSplit', { a: r2(p.choice), b: r2(p.text) }) : t('ptsText', { b: r2(p.text) }))}</div>
+          ${opt ? `<div style="margin-top:4px">${esc(t('correctAns'))} <b>${esc(String(opt.id).toUpperCase())} ${esc(L(opt.text))}</b></div>` : ''}
+          <div class="two" style="gap:20px;margin-top:10px"><div><b>${esc(t('modelAnswer2'))}</b><div class="pre">${esc(L(q.modelAnswer)) || '—'}</div></div><div><b>${esc(t('rubric'))}</b><div class="pre">${esc(L(q.rubric)) || '—'}</div></div></div></div>
         <div class="card scroll-x"><table class="list gtable"><thead><tr><th>${esc(t('colAgent'))}</th>${q.type === 'B' ? `<th>${esc(t('colChoice'))}</th>` : ''}<th>${esc(q.type === 'B' ? t('colReason') : t('colAnswer'))}</th><th>${esc(t('colAi'))}</th><th>${esc(t('colTeacher'))}</th></tr></thead>
         <tbody>${rows.map((a) => rowHtml(q, a)).join('')}</tbody></table></div>
-        <div class="row small muted"><span>${esc(t('thresholdNote', { n: Math.round(th * 100) }))}</span><span class="spacer"></span>${!d.session.released ? `<button class="btn ghost" id="resetAi" data-q="${esc(q.qid)}">${esc(t('resetAi'))}</button>` : ''}${d.session.state !== 'open' ? `<button class="btn" id="accAll" data-q="${esc(q.qid)}">${esc(t('acceptRest'))}</button>` : ''}</div>`;
+        <div class="small soft">${esc(t('thresholdNote', { n: Math.round(th * 100) }))}</div></div></div>`;
     }
     function rowHtml(q, a) {
       const max = r2((q.points || {}).text), low = isLow(a);
-      const choiceCell = q.type === 'B' ? `<td class="nowrap">${a.choice ? `<b>${esc(String(a.choice).toUpperCase())}</b> <span class="${a.choice === q.answer ? 'okc' : 'errc'}">${esc(a.choice === q.answer ? t('right') : t('wrong'))}</span>` : `<span class="soft">${esc(t('noChoice'))}</span>`}<div class="small soft">${r2(a.autoScore)} / ${r2((q.points || {}).choice)}</div></td>` : '';
+      const choiceCell = q.type === 'B' ? `<td class="nowrap">${a.choice ? `<b class="${a.choice === q.answer ? 'okc' : 'errc'}">${esc(String(a.choice).toUpperCase())} ${esc(a.choice === q.answer ? t('right') : t('wrong'))}</b>` : `<span class="soft">${esc(t('noChoice'))}</span>`}<div class="small soft">${r2(a.autoScore)} / ${r2((q.points || {}).choice)}</div></td>` : '';
       const ai = a.aiScore === null ? `<span class="soft">${esc(t('notGraded'))}</span>`
-        : `${low ? `<span class="chip warn">${esc(t('lowConf', { n: Math.round(a.aiConfidence * 100) }))}</span><br>` : ''}<b style="font-size:18px">${r2(a.aiScore)}</b> <span class="soft">/ ${max}${!low ? ' · ' + esc(t('conf', { n: Math.round((a.aiConfidence || 0) * 100) })) : ''}</span><div class="small muted">${esc(a.aiReason || '')}</div>`;
+        : `<div class="aibox ${low ? 'low' : ''}"><b>${r2(a.aiScore)} / ${max}</b>　${esc(low ? t('lowConf', { n: Math.round(a.aiConfidence * 100) }) : t('conf', { n: Math.round((a.aiConfidence || 0) * 100) }))}<div class="small">${esc(a.aiReason || '')}</div></div>`;
       const cur = a.teacherScore !== null ? a.teacherScore : a.aiScore;
       const teacher = a.teacherScore !== null && !editing.has(a.aid)
-        ? `<span class="chip ok">✓ ${esc(t('accepted', { n: r2(a.teacherScore) }))}</span> <button class="btn sm ghost" data-edit="${esc(a.aid)}">${esc(t('edit'))}</button>${a.teacherBy ? `<div class="small soft">${esc(t('confirmedBy', { who: a.teacherBy.split('@')[0], t: fmtDT(a.teacherAt) }))}</div>` : ''}`
-        : `<div class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" class="sc" data-sc="${esc(a.aid)}" min="0" max="${max}" step="0.5" value="${cur === null ? '' : r2(cur)}" aria-label="score"><span class="soft small">/ ${max}</span>
-            <button class="btn sm ${a.aiScore !== null ? 'ok' : 'primary'}" data-acc="${esc(a.aid)}">${esc(a.teacherScore !== null || a.aiScore === null ? t('confirm') : t('accept'))}</button>
-            ${a.teacherScore !== null ? `<button class="btn sm ghost" data-unc="${esc(a.aid)}">${esc(t('unconfirm'))}</button>` : ''}</div>`;
-      return `<tr class="${low ? 'lowrow' : ''}" data-row="${esc(a.aid)}"><td class="small"><b>${esc(a.email.split('@')[0])}</b><div class="soft">@${esc(a.email.split('@')[1] || '')}</div></td>${choiceCell}
+        ? `<span class="chip ok">${esc(t('accepted', { n: r2(a.teacherScore) }))}</span> <button class="btn sm" data-edit="${esc(a.aid)}">${esc(t('edit'))}</button>${a.teacherBy ? `<div class="small soft">${esc(a.teacherBy.split('@')[0])} ${dtH(a.teacherAt)}</div>` : ''}`
+        : `<div class="inl"><span class="nowrap"><input type="number" class="sc" data-sc="${esc(a.aid)}" min="0" max="${max}" step="0.5" value="${cur === null ? '' : r2(cur)}" aria-label="score"> / ${max}</span>
+            <button class="btn sm" data-acc="${esc(a.aid)}">${esc(a.teacherScore !== null || a.aiScore === null ? t('confirm') : t('accept'))}</button>
+            ${a.teacherScore !== null ? `<button class="btn sm" data-unc="${esc(a.aid)}">${esc(t('unconfirm'))}</button>` : ''}</div>`;
+      return `<tr data-row="${esc(a.aid)}"><td title="${esc(a.email)}">${esc(a.email.split('@')[0])}</td>${choiceCell}
         <td class="ans">${a.text ? esc(a.text) : `<span class="soft">${esc(t('none'))}</span>`}${a.aiZh ? `<div class="soft small" style="margin-top:4px">${esc(t('aiZh'))}${esc(a.aiZh)}</div>` : ''}</td><td style="min-width:200px">${ai}</td>
         <td style="min-width:220px">${teacher}
-          <div style="margin-top:6px">${a.teacherComment ? `<div class="small note">💬 ${esc(a.teacherComment)}</div>` : ''}<button class="btn sm ghost" data-cm="${esc(a.aid)}">${esc(a.teacherComment ? t('editComment') : t('addComment'))}</button></div>
-          <div class="cmbox" data-cmbox="${esc(a.aid)}" hidden><textarea rows="2" placeholder="${esc(t('commentPh'))}">${esc(a.teacherComment || '')}</textarea><button class="btn sm primary" data-cms="${esc(a.aid)}">${esc(t('save'))}</button></div></td></tr>`;
+          <div style="margin-top:6px">${a.teacherComment ? `<div class="small">Remark：${esc(a.teacherComment)}</div>` : ''}<button class="btn sm" data-cm="${esc(a.aid)}">${esc(a.teacherComment ? t('editComment') : t('addComment'))}</button></div>
+          <div class="cmbox" data-cmbox="${esc(a.aid)}" hidden><textarea rows="2" placeholder="${esc(t('commentPh'))}">${esc(a.teacherComment || '')}</textarea><div><button class="btn sm" data-cms="${esc(a.aid)}">${esc(t('save'))}</button></div></div></td></tr>`;
     }
     function overview() {
       const emails = [...new Set(d.attempts.map((a) => a.email))];
       return `<div class="card scroll-x"><table class="list"><thead><tr><th>${esc(t('colAgent'))}</th><th>${esc(t('colStatus'))}</th><th>${esc(t('colChoicePts'))}</th><th>${esc(t('colTextPts'))}</th><th>${esc(t('colTotal'))}</th><th>${esc(t('colUnconfirmed'))}</th></tr></thead><tbody>${
         emails.map((e) => {
           const at = d.attempts.find((a) => a.email === e), mine = d.answers.filter((a) => a.email === e);
-          if (!at.submittedAt) return `<tr><td>${esc(e)}</td><td><span class="chip warn">${esc(t('notSubmitted'))}</span></td><td></td><td></td><td></td><td></td></tr>`;
+          if (!at.submittedAt) return `<tr><td title="${esc(e)}">${esc(e.split('@')[0])}</td><td><span class="chip warn">${esc(t('notSubmitted'))}</span></td><td></td><td></td><td></td><td></td></tr>`;
           const ch = mine.reduce((s, a) => s + (a.autoScore || 0), 0), tx = mine.reduce((s, a) => s + (a.teacherScore !== null ? a.teacherScore : (a.aiScore || 0)), 0);
           const un = mine.filter((a) => { const q = d.questions.find((x) => x.qid === a.qid); return q && isText(q.type) && a.teacherScore === null; }).length;
-          return `<tr><td>${esc(e)}</td><td><span class="chip ok">${esc(t('a_submitted'))}${at.autoSubmitted ? ' · ' + esc(t('autoSub')) : ''}</span></td><td>${r2(ch)}</td><td>${r2(tx)}</td><td><b>${r2(ch + tx)}</b> / 100</td><td>${un || ''}</td></tr>`;
+          return `<tr><td title="${esc(e)}">${esc(e.split('@')[0])}</td><td><span class="chip ok">${esc(t('a_submitted'))}${at.autoSubmitted ? ' · ' + esc(t('autoSub')) : ''}</span></td><td>${r2(ch)}</td><td>${r2(tx)}</td><td><b>${r2(ch + tx)}</b> / 100</td><td>${un || ''}</td></tr>`;
         }).join('')}</tbody></table></div>`;
     }
     const editing = new Set();
@@ -1803,17 +1844,13 @@
       } catch (e) { toast(e.message, 4000); }
     }
     function bind() {
-      $('#reload').onclick = () => viewGrading(d.session.sessionId);
+      bindVarHead(d.session, { again: () => viewGrading(d.session.sessionId) });
       const cp = $('#cpg'); if (cp) cp.onclick = () => copyText(d.command);
       $$('[data-tab]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); tab = b.dataset.tab; history.replaceState(null, '', '#/grading/' + d.session.sessionId + '?q=' + tab); draw(); }));
       const rel = $('#rel'); if (rel) rel.onclick = async () => {
         const un = textAnswers().filter((a) => a.teacherScore === null).length;
         if (!(await confirmBox(un ? t('releaseConfirm', { n: un }) : t('releaseConfirm0'), t('releaseBtn')))) return;
         try { await api('t_release', { sessionId: d.session.sessionId }); toast(t('released')); viewGrading(d.session.sessionId); } catch (e) { toast(e.message, 5000); }
-      };
-      const ur = $('#unrel'); if (ur) ur.onclick = async () => {
-        if (!(await confirmBox(t('unreleaseConfirm'), t('unrelease'), t('cancel'), true))) return;
-        try { await api('t_release', { sessionId: d.session.sessionId, release: false }); viewGrading(d.session.sessionId); } catch (e) { toast(e.message, 5000); }
       };
       $$('[data-acc]').forEach((b) => b.addEventListener('click', () => {
         const inp = $(`[data-sc="${b.dataset.acc}"]`), v = inp.value.trim();
@@ -1874,13 +1911,14 @@
           ${x.comment ? `<span>${esc(t('trainerNote'))}</span><span class="note">${esc(x.comment)}</span>` : ''}
           <span>${esc(t('explanation2'))}</span><span>${bi(x.explanation)}</span></div></div>`).join('')}
       <div><a href="#/">← ${esc(t('backHome'))}</a></div></div>`;
+    if (/[?&]review=1/.test(location.hash) && $('.rv')) $('.rv').scrollIntoView({ block: 'start' });
   }
 
   // ═════════════════════════ M6：成績、退回、補考 ═════════════════════════
   Object.assign(I18N.zh, {
-    results: '歷史成績', bySession: '依測驗場次', byAgent: '依專員', avgScore: '平均分數', median: '中位數', highLow: '最高 / 最低', belowLine: '低於門檻 {n} 分',
+    results: '歷史成績', bySession: '依測驗場次', byAgent: '依專員', avgScore: '平均分數', median: '中位數', highLow: '最高 / 最低', belowLine: '低於 {n} 分',
     autoN: '自動交卷', peopleN: '{n} 人', qRates: '各題得分率', qRatesNote: 'A 題以答對率、B / C 題以得分率計算；低於 60% 以紅色標示。',
-    colScore: '分數', colWrong: '錯題', needCoach: '需輔導', detail: '明細', exportCsv: '匯出 CSV', makeupForChecked: '為勾選者建立補考',
+    colScore: '分數', colWrong: '錯題', needCoach: '需輔導', detail: '查看作答', exportCsv: '匯出 CSV', makeupForChecked: '為勾選者建立補考',
     showingN: '共 {n} 人 · 依分數由低到高', noResults: '還沒有已結束的測驗。', partial: '部分', makeupOf: '補考自 {id}',
     colTaken: '測驗次數', colAvg: '平均', colFlag: '需要留意', coachTip: '變化題低於 {a} 分、DMS 考題低於 {b} 分', colCoach: '需輔導次數', colLast: '最近一次', noAgents: '還沒有交卷紀錄。', history: '歷次成績',
     wrongPoints: '錯誤重點', notReleasedChip: '成績未公布',
@@ -1892,7 +1930,7 @@
   Object.assign(I18N.en, {
     results: 'Results History', bySession: 'By quiz', byAgent: 'By agent', avgScore: 'Average', median: 'Median', highLow: 'High / Low', belowLine: 'Below {n}',
     autoN: 'Auto-submitted', peopleN: '{n}', qRates: 'Score rate by question', qRatesNote: 'A: correct rate. B / C: share of points earned. Below 60% is shown in red.',
-    colScore: 'Score', colWrong: 'Missed', needCoach: 'Needs coaching', detail: 'Details', exportCsv: 'Export CSV', makeupForChecked: 'Makeup for selected',
+    colScore: 'Score', colWrong: 'Missed', needCoach: 'Needs coaching', detail: 'View answers', exportCsv: 'Export CSV', makeupForChecked: 'Makeup for selected',
     showingN: '{n} people · lowest score first', noResults: 'No closed quizzes yet.', partial: 'partial', makeupOf: 'Makeup of {id}',
     colTaken: 'Quizzes', colAvg: 'Average', colFlag: 'Needs attention', coachTip: 'Variant below {a} points; DMS questions below {b} points', colCoach: 'Needs coaching', colLast: 'Latest', noAgents: 'No submissions yet.', history: 'History',
     wrongPoints: 'Missed points', notReleasedChip: 'Not released',
@@ -1918,56 +1956,68 @@
   }
 
   async function viewResults() {
-    const params = new URLSearchParams(location.hash.split('?')[1] || '');
-    // 2026-12-14：多一個「長期追蹤」（DMS 考題，依類別、組別、日期看多場）
-    const tab = ['agent', 'track'].includes(params.get('tab')) ? params.get('tab') : 'session';
-    const main = shell('results', `<div class="row"><h1>${esc(t('results'))}</h1><span class="spacer"></span>${refreshBtn()}</div>${me.isTL ? `<div class="small muted" style="margin:-4px 0 10px">${esc(t('tlListNote'))}</div>` : ''}
-      <div class="tabs"><a class="tab ${tab === 'session' ? 'on' : ''}" href="#/results">${esc(t('bySession'))}</a><a class="tab ${tab === 'agent' ? 'on' : ''}" href="#/results?tab=agent">${esc(t('byAgent'))}</a>${window.RRQP_EXAM ? `<a class="tab ${tab === 'track' ? 'on' : ''}" href="#/results?tab=track">長期追蹤</a>` : ''}</div>
-      <div class="card scroll-x" id="rl"><div class="empty-state"><span class="spin"></span></div></div>`);
+    const params = new URLSearchParams(location.hash.split('?')[1] || ''), z = lang === 'zh', X3 = window.RRQP_EXAM;
+    // 2026-12-14：多一個「長期追蹤」（DMS 考題，依類別、組別、日期看多場）。2026-12-24：停在哪個分頁隔天也記得
+    let tab = params.get('tab') || keep.get('r:tab', 1) || 'session';
+    if (!['session', 'agent'].concat(X3 ? ['track'] : []).includes(tab)) tab = 'session';
+    keep.set('r:tab', tab, 1);
+    const TB = [['session', t('bySession')], ['agent', t('byAgent')]].concat(X3 ? [['track', z ? '長期追蹤' : 'Long-term']] : []);
+    shell('results', `<div class="row"><h1>${esc(t('results'))}</h1><span class="spacer"></span>${refreshBtn()}<span id="rAct" class="inl"></span></div>
+      <div class="tabs">${TB.map(([k, n]) => `<a class="tab ${tab === k ? 'on' : ''}" href="#/results?tab=${k}">${esc(n)}</a>`).join('')}</div>${me.isTL ? `<div class="small soft">${esc(t('tlListNote'))}</div>` : ''}
+      <div id="rl" class="stack"><div class="card empty-state"><span class="spin"></span></div></div>`);
+    UI.title(TB.find((y) => y[0] === tab)[1]);
     let d, x;
-    try { [d, x] = await Promise.all([tab === 'track' ? { sessions: [], agents: [], rows: [] } : api('t_resultsIndex'), window.RRQP_EXAM ? api('x_resultsIndex') : { sessions: [], rows: [] }]); } catch (e) { showError(e, $('#rl')); return; }
-    if (window.RRQP_EXAM) { window.RRQP_EXAM.setReasons(x.reasons); window.RRQP_EXAM.setErrs(x.errReasons); }
-    const xCat = (id) => ((x.cats || []).find((c) => c.id === id) || {}).name || id;
-    if (tab === 'track') return trackView($('#rl'), x);
+    try { [d, x] = await Promise.all([tab === 'track' ? { sessions: [], agents: [], rows: [] } : api('t_resultsIndex'), X3 ? api('x_resultsIndex') : { sessions: [], rows: [] }]); } catch (e) { loadError(e, $('#rl'), viewResults); return; }
+    const box = $('#rl'); if (!box) return;
+    if (X3) { X3.setReasons(x.reasons); X3.setErrs(x.errReasons); }
+    if (tab === 'track') return trackView(box, x);
+    const dash = '<span class="soft">—</span>', f = { cat: keep.get('r:cat', 1), q: keep.get('r:q') };
     if (tab === 'session') {
-      const X3 = window.RRQP_EXAM, dash = '<span class="soft">-</span>';
-      const cnt = (n, sub) => (n ? `<span class="cnt o" title="${n}">${n}</span>` : sub ? '<span class="dotok">✓</span>' : dash);
-      const rows = d.sessions.map((s) => ({ s, href: '#/results/' + s.sessionId, type: t('typeVariant'), start: s.startAt,
-          avg: s.avg === null ? t('none') : `${r2(s.avg)} ${lang === 'zh' ? '分' : 'pts'}`, coach: cnt(s.coaching, s.submitted), flag: dash, title: L(s.title),
-          sub: s.parentSession ? esc(t('makeupOf', { id: s.parentSession })) + '・' : '' }))
-        .concat(x.sessions.map((s) => ({ s, href: '#/xresults/' + s.sessionId, type: `${t('typeCases')}・${X3.modeTxt(s)}`, start: s.startAt, title: s.title, sub: s.cat ? esc(xCat(s.cat)) + '・' : '未分類・',
-          avg: s.mode === 'practice' ? `${lang === 'zh' ? '答對率' : 'Correct'} ${X3.rateTxt(s.mcRate)}` : X3.pctTxt(s.avg),
-          coach: s.mode === 'practice' ? dash : cnt(s.coaching, s.submitted), flag: cnt(s.flagged, s.submitted) })))
-        .sort((a, b) => (b.start || 0) - (a.start || 0));
-      if (!rows.length) { $('#rl').innerHTML = `<div class="empty-state">${esc(t('noResults'))}</div>`; return; }
-      $('#rl').innerHTML = `<table class="list"><thead><tr><th>${esc(t('colSession'))}</th><th>${esc(t('colKind'))}</th><th>${esc(t('colStatus'))}</th><th>${esc(t('colSubmitted'))}</th><th>${esc(t('avgScore'))}</th>
-        <th title="${esc(t('coachTip', { a: d.coachLine, b: x.coachLine }))}">${esc(t('colCoach'))}</th>${x.sessions.length ? `<th>${esc(t('colFlag'))}</th>` : ''}<th></th></tr></thead><tbody>${
-        rows.map((r) => `<tr class="click" data-href="${esc(r.href)}"><td><b>${esc(r.s.sessionId)}</b> ${esc(r.title)}<div class="small soft">${r.sub}${esc(fmtDT(r.s.startAt))}${r.s.endAt ? ' – ' + esc(fmtDT(r.s.endAt)) : ''}</div></td>
-          <td class="small">${esc(r.type)}</td><td>${sessChip(r.s.state)}</td><td class="small">${esc(t('submittedN', { a: r.s.submitted, b: r.s.assigned }))}</td><td><b>${r.avg}</b></td>
-          <td>${r.coach}</td>${x.sessions.length ? `<td>${r.flag}</td>` : ''}<td style="text-align:right"><button class="btn sm">${esc(t('open'))}</button></td></tr>`).join('')}</tbody></table>`;
-      $$('[data-href]', $('#rl')).forEach((r) => r.addEventListener('click', () => { location.hash = r.dataset.href; }));
-    } else {
-      // 依專員：變化題＋DMS 考題（考試看百分比、練習看單選答對率）
-      const xa = {};
-      x.rows.filter((r) => r.status === 'submitted').forEach((r) => {
-        const o = xa[r.email] || (xa[r.email] = { exam: [], prac: [], coaching: 0 });
-        if (r.mode === 'practice') { if (r.mcRate !== null) o.prac.push(r.mcRate); } else if (r.pct !== null) { o.exam.push(r.pct); if (r.coaching) o.coaching++; }
-      });
-      const emails = [...new Set(d.agents.map((a) => a.email).concat(Object.keys(xa)))];
-      const avg = (l) => (l.length ? l.reduce((n, v) => n + v, 0) / l.length : null);
-      const list = emails.map((email) => ({ email, v2: d.agents.find((a) => a.email === email), x: xa[email] || { exam: [], prac: [], coaching: 0 } }))
-        .sort((a, b) => (a.v2 ? a.v2.avg : 999) - (b.v2 ? b.v2.avg : 999) || (avg(a.x.exam) ?? 999) - (avg(b.x.exam) ?? 999));
-      if (!list.length) { $('#rl').innerHTML = `<div class="empty-state">${esc(t('noAgents'))}</div>`; return; }
-      $('#rl').innerHTML = `<div class="row" style="padding:10px 14px"><span class="small soft">每位專員每一場一列；可以作為訪談依據</span><span class="spacer"></span><button class="btn" id="aCsv">匯出全部專員 CSV</button></div>
-        <table class="list"><thead><tr><th>${esc(t('colAgent'))}</th><th>變化題（次數・平均）</th><th>DMS 考題（次數・平均）</th><th>DMS 練習（次數・單選答對）</th><th>${esc(t('colCoach'))}</th><th>${esc(t('colLast'))}</th><th></th></tr></thead><tbody>${
-        list.map(({ email, v2: a, x: o }) => { const xe = avg(o.exam), xp = avg(o.prac); return `<tr class="click" data-email="${esc(email)}"><td>${esc(email)}</td>
-          <td>${a ? `${a.taken} 次・<b>${r2(a.avg)}</b>${a.avg < d.coachLine ? ` <span class="chip warn">${esc(t('needCoach'))}</span>` : ''}` : '<span class="soft">-</span>'}</td>
-          <td>${o.exam.length ? `${o.exam.length} 次・<b>${Math.round(xe * 10) / 10}</b>${xe < x.coachLine ? ` <span class="chip warn">${esc(t('needCoach'))}</span>` : ''}` : '<span class="soft">-</span>'}</td>
-          <td>${o.prac.length ? `${o.prac.length} 次・<b>${Math.round(xp * 100)}%</b>` : '<span class="soft">-</span>'}</td>
-          <td>${((a && a.coaching) || 0) + o.coaching}</td><td class="small">${a && a.last ? `${esc(L(a.last.title))} · <b>${r2(a.last.score)}</b>` : ''}</td><td style="text-align:right"><button class="btn sm">${esc(t('history'))}</button></td></tr>`; }).join('')}</tbody></table>`;
-      $$('[data-email]', $('#rl')).forEach((r) => r.addEventListener('click', () => { location.hash = '#/agent/' + encodeURIComponent(r.dataset.email); }));
-      $('#aCsv').onclick = () => downloadCsv(`agents_results_${new Date().toISOString().slice(0, 10)}.csv`, agentCsv(d.rows, x.rows));
+      const xCat = (id) => ((x.cats || []).find((c) => c.id === id) || {}).name || id;
+      const ppl = (n, sub) => (n ? `<b class="bad">${n}</b>${z ? ' 人' : ''}` : sub ? '0' : dash);
+      const rows = d.sessions.map((s) => ({ s, cat: '', href: '#/results/' + s.sessionId, type: esc(t('typeVariant')), start: s.startAt, title: L(s.title), sub: s.parentSession ? esc(t('makeupOf', { id: s.parentSession })) : '',
+          avg: s.avg === null ? dash : `${r2(s.avg)} ${z ? '分' : 'pts'}`, coach: ppl(s.coaching, s.submitted), flag: dash }))
+        .concat(x.sessions.map((s) => ({ s, cat: s.cat || 'none', href: '#/xresults/' + s.sessionId, type: `${esc(t('typeCases'))}・${X3.modeTxt(s)}`, start: s.startAt, title: s.title, sub: s.cat ? esc(xCat(s.cat)) : z ? '未分類' : 'Uncategorized',
+          avg: s.mode === 'practice' ? `${z ? '答對率' : 'Correct'} ${X3.rateTxt(s.mcRate)}` : X3.pctTxt(s.avg), coach: s.mode === 'practice' ? dash : ppl(s.coaching, s.submitted), flag: ppl(s.flagged, s.submitted) })))
+        .sort((p, q) => (q.start || 0) - (p.start || 0));
+      if (!rows.length) { box.innerHTML = `<div class="card empty-state">${esc(t('noResults'))}</div>`; return; }
+      const cats = (x.cats || []).filter((c) => x.sessions.some((s) => s.cat === c.id)), hasNone = x.sessions.some((s) => !s.cat);
+      if (f.cat && !(f.cat === 'none' ? hasNone : cats.some((c) => c.id === f.cat))) f.cat = '';
+      box.innerHTML = `<div class="fbar">${X3 ? `<select id="rC" aria-label="${z ? '類別' : 'Category'}"><option value="">${z ? '全部類別' : 'All categories'}</option>${cats.map((c) => `<option value="${esc(c.id)}" ${f.cat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}${hasNone ? `<option value="none" ${f.cat === 'none' ? 'selected' : ''}>${z ? '未分類' : 'Uncategorized'}</option>` : ''}</select>` : ''}
+        <input type="search" id="rQ" placeholder="${z ? '搜尋編號或名稱' : 'Search ID or title'}" value="${esc(f.q)}"></div><div id="rT"></div><div class="small soft">${z ? `點整列開啟成績與分析。需輔導：${esc(t('coachTip', { a: d.coachLine, b: x.coachLine }))}。` : esc(t('coachTip', { a: d.coachLine, b: x.coachLine }))}</div>`;
+      const draw = () => {
+        const list = rows.filter((r) => (!f.cat || r.cat === f.cat) && (!f.q || `${r.s.sessionId} ${r.title}`.toLowerCase().includes(f.q.toLowerCase()))), last = keep.get('r:last');
+        $('#rT').innerHTML = !list.length ? `<div class="card empty-state">${z ? '沒有符合的測驗' : 'No matching quizzes'}</div>` : `<div class="card scroll-x"><table class="list"><thead><tr><th>${esc(t('colSession'))}</th><th>${esc(t('colKind'))}</th><th>${esc(t('colStatus'))}</th><th>${esc(t('colSubmitted'))}</th><th>${z ? '平均' : 'Average'}</th><th>${esc(t('needCoach'))}</th><th>${esc(t('colFlag'))}</th></tr></thead><tbody>${
+          list.map((r) => `<tr class="click ${r.s.sessionId === last ? 'seen' : ''}" data-id="${esc(r.s.sessionId)}" data-href="${esc(r.href)}"><td><b>${esc(r.s.sessionId)}</b> ${esc(r.title)}<div class="small soft">${r.sub ? r.sub + '・' : ''}${rangeH(r.s.startAt, r.s.endAt)}</div></td>
+            <td>${r.type}</td><td>${sessChip(r.s.state)}</td><td class="nowrap">${r.s.submitted} / ${r.s.assigned}</td><td class="nowrap"><b>${r.avg}</b></td><td class="nowrap">${r.coach}</td><td class="nowrap">${r.flag}</td></tr>`).join('')}</tbody></table></div>`;
+        $$('[data-href]', box).forEach((r) => r.addEventListener('click', () => { keep.set('r:last', r.dataset.id); location.hash = r.dataset.href; }));
+      };
+      if ($('#rC')) $('#rC').onchange = (e) => { f.cat = e.target.value; keep.set('r:cat', f.cat, 1); draw(); };
+      $('#rQ').oninput = (e) => { f.q = e.target.value.trim(); keep.set('r:q', f.q); draw(); };
+      return draw();
     }
+    // 依專員：變化題＋DMS 考題（考試看百分比、練習看單選答對率）
+    const xa = {};
+    x.rows.filter((r) => r.status === 'submitted').forEach((r) => {
+      const o = xa[r.email] || (xa[r.email] = { exam: [], prac: [], coaching: 0 });
+      if (r.mode === 'practice') { if (r.mcRate !== null) o.prac.push(r.mcRate); } else if (r.pct !== null) { o.exam.push(r.pct); if (r.coaching) o.coaching++; }
+    });
+    const emails = [...new Set(d.agents.map((a) => a.email).concat(Object.keys(xa)))];
+    const avg = (l) => (l.length ? l.reduce((n, v) => n + v, 0) / l.length : null);
+    const list = emails.map((email) => ({ email, v2: d.agents.find((a) => a.email === email), x: xa[email] || { exam: [], prac: [], coaching: 0 } }))
+      .sort((a, b) => (a.v2 ? a.v2.avg : 999) - (b.v2 ? b.v2.avg : 999) || (avg(a.x.exam) ?? 999) - (avg(b.x.exam) ?? 999));
+    if (!list.length) { box.innerHTML = `<div class="card empty-state">${esc(t('noAgents'))}</div>`; return; }
+    const times = (n) => (z ? `${n} 次・` : `${n}× · `), low = `<span class="chip warn">${esc(t('needCoach'))}</span>`;
+    $('#rAct').innerHTML = `<button class="btn" type="button" id="aCsv">${z ? '匯出全部專員 CSV' : 'Export all agents (CSV)'}</button>`;
+    box.innerHTML = `<div class="fbar"><input type="search" id="aQ" placeholder="${z ? '搜尋專員' : 'Search agent'}"><span class="small soft">${z ? 'CSV 每位專員每一場一列，可以作為訪談依據' : 'CSV: one row per agent per quiz'}</span></div>
+      <div class="card scroll-x"><table class="list"><thead><tr><th>${esc(t('colAgent'))}</th><th>${esc(t('typeVariant'))}<br>${z ? '次數・平均' : 'count · average'}</th><th>${esc(t('typeCases'))}<br>${z ? '次數・平均' : 'count · average'}</th><th>${z ? 'DMS 練習<br>次數・答對率' : 'DMS practice<br>count · correct'}</th><th>${z ? '需輔導次數' : 'Needs coaching'}</th><th>${z ? '最近一次變化題' : 'Latest variant quiz'}</th></tr></thead><tbody>${
+      list.map(({ email, v2: a, x: o }) => { const xe = avg(o.exam), xp = avg(o.prac); return `<tr class="click" data-email="${esc(email)}"><td title="${esc(email)}">${esc(email.split('@')[0])}</td>
+        <td>${a ? `${times(a.taken)}<b>${r2(a.avg)}</b> ${a.avg < d.coachLine ? low : ''}` : dash}</td><td>${o.exam.length ? `${times(o.exam.length)}<b>${Math.round(xe * 10) / 10}</b> ${xe < x.coachLine ? low : ''}` : dash}</td>
+        <td>${o.prac.length ? `${times(o.prac.length)}<b>${Math.round(xp * 100)}%</b>` : dash}</td><td>${((a && a.coaching) || 0) + o.coaching}</td><td>${a && a.last ? `${esc(L(a.last.title))}　<b>${r2(a.last.score)}</b>` : dash}</td></tr>`; }).join('')}</tbody></table></div>
+      <div class="small soft">${z ? '點整列看這位專員的歷次成績。' : "Click a row to see the agent's history."}</div>`;
+    $$('[data-email]', box).forEach((r) => r.addEventListener('click', () => { location.hash = '#/agent/' + encodeURIComponent(r.dataset.email); }));
+    $('#aQ').oninput = (e) => { const q = e.target.value.trim().toLowerCase(); $$('[data-email]', box).forEach((r) => { r.hidden = !!q && !r.dataset.email.includes(q); }); };
+    $('#aCsv').onclick = () => downloadCsv(`agents_results_${new Date().toISOString().slice(0, 10)}.csv`, agentCsv(d.rows, x.rows));
   }
 
   /**
@@ -1984,7 +2034,11 @@
     const ended = x.sessions.filter((s) => s.state !== 'open' && s.state !== 'scheduled');
     const used = (x.cats || []).filter((c) => ended.some((s) => s.cat === c.id));
     const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const F = { cat: used.length ? used[0].id : '', grp: '', from: ymd(new Date(today.getFullYear(), today.getMonth() - 2, 1)), to: '', sort: 'r3', desc: false };
+    // 記住篩選（2026-12-24）：類別、組別、排序隔天也記得；日期只在這個分頁記得（記住「到 12/23」隔天就看不到新的晨練）
+    const kc = keep.get('t:cat', 1), okC = (id) => id === 'all' || (id === 'none' ? ended.some((s) => !s.cat) : used.some((c) => c.id === id));
+    const F = { cat: okC(kc) ? (kc === 'all' ? '' : kc) : used.length ? used[0].id : '', grp: (x.groups || []).some((g) => g.id === keep.get('t:grp', 1)) ? keep.get('t:grp', 1) : '',
+      from: keep.get('t:from') || ymd(new Date(today.getFullYear(), today.getMonth() - 2, 1)), to: keep.get('t:to'), sort: keep.get('t:sort', 1) || 'r3', desc: keep.get('t:desc', 1) === '1' };
+    const saveF = () => { keep.set('t:cat', F.cat || 'all', 1); keep.set('t:grp', F.grp, 1); keep.set('t:sort', F.sort, 1); keep.set('t:desc', F.desc ? '1' : '', 1); keep.set('t:from', F.from); keep.set('t:to', F.to); };
     const day = (v, end) => (v ? new Date(v + (end ? 'T23:59:59' : 'T00:00:00')).getTime() : 0);
     const r1 = (n) => Math.round(n * 10) / 10;
     // 一格的分數：考試＝百分比分數、練習＝答對率（0–100）
@@ -1992,7 +2046,7 @@
     const sesVal = (s) => (s.mode === 'practice' ? (s.mcRate === null ? null : Math.round(s.mcRate * 100)) : s.avg === null ? null : r1(s.avg));
     const due = (s) => s.assigned - (s.excused || 0);
     const rateOf = (s) => (due(s) ? Math.round((s.submitted / due(s)) * 100) : null);
-    const md = (ms) => { const d = new Date(ms); return `${d.getMonth() + 1}/${d.getDate()}`; };
+    const md = (ms) => { const d = new Date(ms); return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`; };
     const short = (e) => String(e).replace(/@.*/, '');
     const heat = (v) => (v === null ? '' : v >= 100 ? 'tk-g' : v >= 50 ? 'tk-y' : 'tk-r');
     // 錯誤註記（2026-12-22）：rows 的 notes＝[{ k, label, r, t }]；errTop＝原因依次數排序
@@ -2106,20 +2160,19 @@
     // 右邊滑出的面板：名單和決定（不擋住下面的表格，可以邊看邊決定）
     function ltDrawer() {
       let el = document.getElementById('ltDrawer');
-      document.body.classList.toggle('lt-on', !!(LTS.open && box.isConnected));
       if (!LTS.open || !box.isConnected) { if (el) el.remove(); return; }
       const cat = (x.cats || []).find((c) => c.id === F.cat);
       const lt = cat ? ltCalc(cat) : null;
-      if (!lt) { LTS.open = false; document.body.classList.remove('lt-on'); if (el) el.remove(); return; }
+      if (!lt) { LTS.open = false; if (el) el.remove(); return; }
       if (!el) { el = document.createElement('aside'); el.id = 'ltDrawer'; el.className = 'lt-drawer'; document.body.appendChild(el); }
       const QS = cat.qs || [];
       const histRow = (p, h, pick) => {
         const d = md(h.s.startAt);
-        if (h.kind === 'abs') return `<div class="lt-h soft"><span class="lt-d">${esc(d)}</span><span>—</span><span>免考：${esc(window.RRQP_EXAM ? window.RRQP_EXAM.absTxt(h.r.absence) : '')}</span></div>`;
-        if (h.kind === 'miss') return `<div class="lt-h soft"><span class="lt-d">${esc(d)}</span><span>—</span><span style="color:var(--err)">缺考</span></div>`;
+        if (h.kind === 'abs') return `<div class="lt-h soft"><span class="lt-cb"></span><span class="lt-d">${esc(d)}</span><span>—</span><span>免考：${esc(window.RRQP_EXAM ? window.RRQP_EXAM.absTxt(h.r.absence) : '')}</span></div>`;
+        if (h.kind === 'miss') return `<div class="lt-h soft"><span class="lt-cb"></span><span class="lt-d">${esc(d)}</span><span>—</span><span style="color:var(--err)">缺考</span></div>`;
         const qt = h.q.map((v, k) => (v === null ? '' : `Q${k + 1} ${v}%`)).filter(Boolean).join(' · ');
         return `<div class="lt-h ${h.kind === 'ex' ? 'lt-ex' : ''}">${pick && h.kind === 'v' ? `<input type="checkbox" data-ltx="${esc(h.s.sessionId)}" ${LTS.checked.has(h.s.sessionId) ? 'checked' : ''}>` : '<span class="lt-cb"></span>'}
-          <span class="lt-d">${esc(d)}</span><b>${h.v}</b><span class="small soft">${esc(qt)}${qt ? ' · ' : ''}<a href="${esc(ltUrl(h.s.sessionId, p.email))}" target="_blank" rel="noopener">作答明細</a>${h.kind === 'ex' ? ' · 已排除' : ''}${cat.note && (h.r.notes || []).length ? `<br><span style="color:var(--info)">${h.r.notes.map((n) => esc(errNm(n.r))).join('、')}</span>` : ''}</span></div>`;
+          <span class="lt-d">${esc(d)}</span><b>${h.v}</b><span class="small soft">${esc(qt)}${qt ? ' · ' : ''}<a href="${esc(ltUrl(h.s.sessionId, p.email))}" target="_blank" rel="noopener">查看作答</a>${h.kind === 'ex' ? ' · 已排除' : ''}${cat.note && (h.r.notes || []).length ? `<br><span style="color:var(--info)">${h.r.notes.map((n) => esc(errNm(n.r))).join('、')}</span>` : ''}</span></div>`;
       };
       // 錯誤註記（2026-12-22）：近 n 次的錯誤主因合計
       const ltErr = (p) => { if (!cat.note) return ''; const e = errTop(p.lastN.map((h) => h.r)); return `<div class="lt-err small"><b>近 ${p.lastN.length} 次錯誤主因</b>　${e.length ? e.map(([r, c]) => `${esc(errNm(r))} ${c} 次`).join('、') : '<span class="soft">講師還沒註記</span>'}</div>`; };
@@ -2128,12 +2181,10 @@
         if (LTS.cur !== p.email) return '';
         const reasons = LTS.mode === 'reject' ? LT_REJ : LTS.mode === 'exclude' ? LT_EXC : null;
         return `<div class="lt-act">
-          <div class="row" style="gap:6px"><button class="btn sm ${LTS.mode === 'apply' ? 'primary' : ''}" data-ltm="apply">確認立案</button>
-            <button class="btn sm ${LTS.mode === 'reject' ? 'primary' : ''}" data-ltm="reject">不立案</button>
-            ${pend ? '' : `<button class="btn sm ${LTS.mode === 'exclude' ? 'primary' : ''}" data-ltm="exclude">排除勾選並重算</button>`}</div>
-          ${reasons ? `<div class="lt-form"><select class="ed-in" id="ltR"><option value="">選原因</option>${reasons.map(([k, nm]) => `<option value="${k}">${esc(nm)}</option>`).join('')}</select>
+          <div class="opts" style="padding:0">${[['apply', '確認立案'], ['reject', '不立案']].concat(pend ? [] : [['exclude', '排除勾選的考試並重算']]).map(([k, n]) => `<label><input type="radio" name="ltm" value="${k}" ${LTS.mode === k ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+          ${reasons ? `<div class="lt-form"><select class="ed-in" id="ltR" aria-label="原因"><option value="">選原因</option>${reasons.map(([k, nm]) => `<option value="${k}">${esc(nm)}</option>`).join('')}</select>
             <input class="ed-in" id="ltRm" placeholder="Remark（原因選「其他」必填）" maxlength="500">${LTS.mode === 'exclude' ? '<div class="small soft">在上面勾選要排除的考試</div>' : ''}${pend && LTS.mode === 'reject' ? '<div class="small soft">已送出的申請會一起失效，RRACT 那邊就不能建立</div>' : ''}</div>` : ''}
-          ${LTS.mode ? `<div class="row" style="justify-content:flex-end;gap:6px"><span class="small" id="ltErr" style="color:var(--err)"></span><button class="btn sm brand" data-ltgo>確認</button></div>` : ''}</div>`;
+          ${LTS.mode ? `<div class="row" style="justify-content:flex-end;gap:6px"><span class="small" id="ltErr" style="color:var(--err)"></span><button class="btn sm brand" data-ltgo type="button">確認</button></div>` : ''}</div>`;
       };
       const card = (p, pend) => `<div class="lt-item ${LTS.cur === p.email ? 'on' : ''}">
         <div class="lt-top" data-ltp="${esc(p.email)}"><a href="#/agent/${encodeURIComponent(p.email)}" class="lt-who">${esc(short(p.email))}</a>
@@ -2141,8 +2192,8 @@
         ${pend ? `<div class="small">已送出申請，還沒開單（按「確認立案」直接開單，或到 RRACT ${p.intakes.map((i) => `<a href="${esc(LTS.data.url)}#/intake/${esc(i.id)}" target="_blank" rel="noopener">確認畫面</a>`).join('、')}按「建立」）</div>` : ''}
         ${LTS.cur === p.email ? `<div class="lt-hist">${p.recent.map((h) => histRow(p, h, LTS.mode === 'exclude')).join('')}</div>${ltErr(p)}${lastDec(p)}` : ''}
         ${form(p, pend)}</div>`;
-      el.innerHTML = `<div class="lt-head"><b>建議立案</b><span class="chip">待決定 ${lt.todo.length}</span><span class="spacer"></span><button class="btn sm ghost" data-ltc>關閉</button></div>
-        <div class="small soft" style="padding:0 16px 8px">${lt.rules.map((r) => `${esc(L(r.name))}：近 ${r.n} 次有效考試平均 &lt; ${r.target}`).join('；') || '這個類別目前沒有適用的專員'}。已排除有進行中改善單的人。點專員看明細和決定。</div>
+      el.innerHTML = `<div class="lt-head"><h2>建議立案</h2><span class="chip">待決定 ${lt.todo.length}</span><span class="spacer"></span><button class="btn sm" type="button" data-ltc>關閉</button></div>
+        <div class="small soft" style="padding:0 16px 8px">${lt.rules.map((r) => `${esc(L(r.name))}：近 ${r.n} 次有效考試平均 &lt; ${r.target}`).join('；') || '這個類別目前沒有適用的專員'}。已排除有進行中改善單的人。點專員看作答紀錄並決定。</div>
         <div class="lt-body">${lt.todo.length ? lt.todo.map((p) => card(p, false)).join('') : '<div class="empty-state small">目前沒有待決定的專員</div>'}
           ${lt.pending.length ? `<div class="small muted" style="margin:12px 0 6px">已送出申請、還沒開單 ${lt.pending.length} 人</div>${lt.pending.map((p) => card(p, true)).join('')}` : ''}
           ${lt.open.length ? `<div class="small soft" style="margin-top:12px">不列入：進行中 ${lt.open.length} 人（${lt.open.map((p) => `${esc(short(p.email))} <a href="${esc(LTS.data.url)}#/case/${esc(p.caseId)}" target="_blank" rel="noopener">${esc(p.caseId)}</a>`).join('、')}）</div>` : ''}
@@ -2152,7 +2203,7 @@
         if (e.target.closest('a')) return;
         const em = h.dataset.ltp; LTS.cur = LTS.cur === em ? '' : em; LTS.mode = ''; LTS.checked = new Set(); ltDrawer();
       }));
-      el.querySelectorAll('[data-ltm]').forEach((b) => b.addEventListener('click', () => { LTS.mode = b.dataset.ltm; ltDrawer(); }));
+      el.querySelectorAll('input[name=ltm]').forEach((b) => b.addEventListener('change', () => { LTS.mode = b.value; ltDrawer(); }));
       el.querySelectorAll('[data-ltx]').forEach((c) => c.addEventListener('change', () => { if (c.checked) LTS.checked.add(c.dataset.ltx); else LTS.checked.delete(c.dataset.ltx); }));
       const go = el.querySelector('[data-ltgo]');
       if (go) go.onclick = async () => {
@@ -2182,7 +2233,7 @@
       };
     }
     const LT_RET = { improved: 1, disposed: 1 };
-    window.addEventListener('hashchange', () => { const d = document.getElementById('ltDrawer'); if (d) d.remove(); document.body.classList.remove('lt-on'); }, { once: true });
+    window.addEventListener('hashchange', () => { const d = document.getElementById('ltDrawer'); if (d) d.remove(); }, { once: true });
 
     const draw = () => {
       const ss = ended.filter((s) => (F.cat === 'none' ? !s.cat : !F.cat || s.cat === F.cat) && (!F.grp || (s.groups || []).includes(F.grp))
@@ -2211,7 +2262,7 @@
           streak++;
         }
         return { email, cells, r3: last3.length ? r1(last3.reduce((n, v) => n + v, 0) / last3.length) : null,
-          avg: vals.length ? r1(vals.reduce((n, v) => n + v, 0) / vals.length) : null, due: dueN, sub: sub.length,
+          avg: vals.length ? r1(vals.reduce((n, v) => n + v, 0) / vals.length) : null, n: vals.length, due: dueN, sub: sub.length,
           rate: dueN ? Math.round((sub.length / dueN) * 100) : null, miss: missed.length, streak, line: cells.slice(-10).map((c) => c.v),
           errs: errTop(sub.map((c) => c.r)),      // 錯誤註記（2026-12-22）：這段期間次數最多的原因
           // 各固定題目的近 3 次（有交卷、題數相符的場次）
@@ -2224,67 +2275,59 @@
       people.sort((a, b) => (key[F.sort](a) - key[F.sort](b)) * (F.desc ? -1 : 1) || a.email.localeCompare(b.email));
       // 最新一場的指標，和前一場比
       const last = ss[ss.length - 1], prev = ss[ss.length - 2];
-      const delta = (a, b, unit) => (a === null || b === null || b === undefined ? '' : a === b ? '<div class="kd soft">和前一場一樣</div>'
-        : `<div class="kd" style="color:${a - b > 0 ? 'var(--ok)' : 'var(--err)'}">比前一場 ${a - b > 0 ? '+' : ''}${r1(a - b)}${unit}</div>`);
-      const low = people.filter((p) => p.r3 !== null && p.r3 < LINE).length;
+      const delta = (p, q) => (p === null || q === null || q === undefined ? '' : p === q ? '和前一場一樣' : `<span class="${p - q > 0 ? 'up' : 'bad'}">比前一場 ${p - q > 0 ? '+' : ''}${r1(p - q)}</span>`);
+      const low = people.filter((p) => p.r3 !== null && p.r3 < LINE).length, few = people.filter((p) => p.n < 3).length;
       const ltMay = !!(me && me.isTeacher && catObj);
       if (ltMay && !LTS.data && !LTS.busy && !LTS.err) ltLoad();
       // 晨練一定有；其他類別要有 RRACT 路徑用到才出現
       const ltOn = ltMay && (/晨練/.test(catObj.name || '') || !!(LTS.data && LTS.data.linked && (LTS.data.routes || []).some((r) => DB().catHit(r, catObj.id, catObj.name))));
       const lt = ltOn ? ltCalc(catObj) : null;
-      const ltCard = !ltOn ? '' : `<div class="tk-k lt-card"><div class="small soft">建議立案</div>${
-        LTS.busy || (!LTS.data && !LTS.err) ? '<div class="kv soft">…</div><div class="kd soft">讀取 RRACT 中</div>'
-        : LTS.err ? `<div class="kd" style="color:var(--err)">${esc(LTS.err)}</div><button class="btn sm" data-lt="reload" style="margin-top:4px">重新讀取</button>`
-        : !LTS.data.linked ? `<div class="kd">${esc(LTS.data.err || '第一次使用要登入 RRACT（同一個公司帳號）')}</div><button class="btn sm" data-lt="login" style="margin-top:4px">登入 RRACT</button>`
-        : !lt ? '<div class="kd" style="color:var(--err)">RRACT 沒有適用這個類別的測驗改善路徑</div>'
-        : `<div class="kv" style="${lt.todo.length ? 'color:var(--err)' : ''}">${lt.todo.length} 人<span class="small soft" style="font-weight:400"> 待決定</span></div>
-           <div class="kd soft">${lt.rules.length === 1 ? `近 ${lt.rules[0].n} 次平均 &lt; ${lt.rules[0].target}` : `${lt.rules.length} 條路徑`} · <a href="#" data-lt="open">查看並決定</a></div>`}</div>`;
+      const ltCard = !ltOn ? null : LTS.busy || (!LTS.data && !LTS.err) ? ['建議立案', '…', '讀取 RRACT 中']
+        : LTS.err ? ['建議立案', '—', `<a href="#" data-lt="reload" title="${esc(LTS.err)}">讀取失敗，重新讀取</a>`]
+        : !LTS.data.linked ? ['建議立案', '—', `<a href="#" data-lt="login" title="${esc(LTS.data.err || '第一次使用要登入 RRACT（同一個公司帳號）')}">登入 RRACT</a>`]
+        : !lt ? ['建議立案', '—', '<span title="RRACT 沒有適用這個類別的測驗改善路徑">RRACT 沒有適用的路徑</span>']
+        : ['建議立案', `${lt.todo.length} 人`, `<a href="#" data-lt="open" title="${lt.rules.length === 1 ? `近 ${lt.rules[0].n} 次平均低於 ${lt.rules[0].target}` : `${lt.rules.length} 條路徑`}">${lt.todo.length ? '查看並決定' : '查看名單'}</a>`, lt.todo.length > 0];
       const ltOpenOf = lt ? lt.openBy : {};
-      const kpi = !last ? '' : `<div class="tk-kpi">
-        <div class="tk-k"><div class="small soft">應考</div><div class="kv">${due(last)}</div></div>
-        <div class="tk-k"><div class="small soft">交卷</div><div class="kv">${last.submitted}</div></div>
-        <div class="tk-k"><div class="small soft">缺考</div><div class="kv" style="${last.missed ? 'color:var(--err)' : ''}">${last.missed || 0}</div>${prev ? `<div class="kd soft">前一場 ${prev.missed || 0}</div>` : ''}</div>
-        <div class="tk-k"><div class="small soft">到考率</div><div class="kv">${rateOf(last) === null ? '-' : rateOf(last) + '%'}</div>${prev ? delta(rateOf(last), rateOf(prev), '') : ''}</div>
-        <div class="tk-k"><div class="small soft">平均</div><div class="kv">${sesVal(last) === null ? '-' : sesVal(last)}</div>${prev ? delta(sesVal(last), sesVal(prev), '') : ''}</div>
-        <div class="tk-k"><div class="small soft">近 3 次低於 ${LINE}</div><div class="kv" style="${low ? 'color:var(--err)' : ''}">${low} 人</div></div>
-        ${ltCard}
-        ${QS.map((q, k) => { const qs = ss.filter(qOk), a = qs[qs.length - 1], bq = qs[qs.length - 2], va = a ? qPct(a.qrates[k]) : null, vb = bq ? qPct(bq.qrates[k]) : null;
-          return `<div class="tk-k"><div class="small soft">Q${k + 1} ${esc(q)}</div><div class="kv">${va === null ? '-' : va + '%'}</div>${a && a !== last ? '<div class="kd soft">最新一場題數不符，這是之前的</div>' : bq ? delta(va, vb, '') : ''}</div>`; }).join('')}</div>`;
-      const th = (k, n) => `<th class="click" data-sort="${k}" style="white-space:nowrap">${n}${F.sort === k ? (F.desc ? ' ↓' : ' ↑') : ''}</th>`;
+      const kpi = !last ? '' : UI.kpis([['交卷／應考', `${last.submitted} / ${due(last)}`, `缺考 ${last.missed ? `<b class="bad">${last.missed}</b>` : 0}${prev ? `，前一場 ${prev.missed || 0}` : ''}`],
+        ['到考率', rateOf(last) === null ? '—' : rateOf(last) + '%', prev ? delta(rateOf(last), rateOf(prev)) : ''], ['平均', sesVal(last) === null ? '—' : sesVal(last), prev ? delta(sesVal(last), sesVal(prev)) : ''],
+        ...QS.map((q, k) => { const qs = ss.filter(qOk), a = qs[qs.length - 1], bq = qs[qs.length - 2], va = a ? qPct(a.qrates[k]) : null, vb = bq ? qPct(bq.qrates[k]) : null;
+          return [`Q${k + 1} ${esc(q)}`, va === null ? '—' : va + '%', a && a !== last ? '最新一場題數不符，這是之前的' : bq ? delta(va, vb) : '']; }),
+        [`近 3 次低於 ${LINE}`, `${low} 人`, few ? `${few} 人未滿 3 次` : '', low > 0], ltCard]);
+      const th = (k, n) => `<th class="click nowrap" data-sort="${k}">${n}${F.sort === k ? (F.desc ? ' ↓' : ' ↑') : ''}</th>`;
       const cellHtml = (c) => {
-        if (!c.r) return '<td class="soft" title="沒有指派">·</td>';
-        if (c.r.status === 'submitted') return `<td class="${heat(c.v)}" title="${esc(c.s.sessionId + ' ' + c.s.title)}">${c.v === null ? '-' : c.v}${c.s.mode !== 'practice' && !c.s.released ? '*' : ''}</td>`;
-        if (c.r.absence) return `<td class="tk-l" title="${esc(c.r.absence.note || '')}">${esc(E.absTxt(c.r.absence))}</td>`;
-        return '<td class="tk-m">缺考</td>';
+        if (!c.r) return '<td class="soft s" title="沒有指派">·</td>';
+        if (c.r.status === 'submitted') return `<td class="s ${heat(c.v)}" title="${esc(c.s.sessionId + ' ' + c.s.title)}">${c.v === null ? '-' : c.v}${c.s.mode !== 'practice' && !c.s.released ? '*' : ''}</td>`;
+        if (c.r.absence) return `<td class="s tk-l" title="${esc(c.r.absence.note || '')}">${esc(E.absTxt(c.r.absence))}</td>`;
+        return '<td class="s tk-m">缺考</td>';
       };
-      box.innerHTML = `<div style="padding:12px 14px;display:flex;flex-direction:column;gap:12px">
-        <div class="row" style="gap:6px"><span class="small muted">類別</span>${used.map((c) => `<button class="btn sm ${F.cat === c.id ? 'brand' : 'ghost'}" data-tc="${esc(c.id)}">${esc(c.name)}</button>`).join('')}
-          ${ended.some((s) => !s.cat) ? `<button class="btn sm ${F.cat === 'none' ? 'brand' : 'ghost'}" data-tc="none">未分類</button>` : ''}<button class="btn sm ${F.cat ? 'ghost' : 'brand'}" data-tc="">全部</button></div>
-        <div class="row" style="gap:8px"><select id="tkG" class="ed-in"><option value="">全部組別</option>${(x.groups || []).map((g) => `<option value="${esc(g.id)}" ${F.grp === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select>
-          <span class="small muted">開放時間</span><input type="date" id="tkF" class="ed-in" value="${esc(F.from)}"><span class="small muted">到</span><input type="date" id="tkT" class="ed-in" value="${esc(F.to)}">
-          <span class="spacer"></span><button class="btn" id="tkCsv" ${ss.length ? '' : 'disabled'}>匯出 CSV</button></div>
-        ${!ss.length ? '<div class="empty-state">這個範圍沒有已結束的測驗</div>' : `
-        <div class="small muted">最新一場：${esc(fmtDT(last.startAt))} <a href="#/xresults/${esc(last.sessionId)}">${esc(last.sessionId)} ${esc(last.title)}</a></div>
-        ${kpi}
+      const w3 = (p) => (ltOpenOf[p.email] ? `<a class="chip info" href="${esc(LTS.data.url)}#/case/${esc(ltOpenOf[p.email])}" target="_blank" rel="noopener" title="${esc(ltOpenOf[p.email])}">改善中</a>` : p.n < 3 ? '<span class="small soft">未滿 3 次</span>' : '');
+      const num = (v, u) => (v === null ? '—' : v < LINE ? `<b class="bad">${v}${u || ''}</b>` : v + (u || ''));
+      const sw = (c, n) => `<span class="inl" style="gap:4px"><span class="tk-dot ${c}" style="margin:0"></span>${n}</span>`;
+      box.innerHTML = `<div class="fbar"><select id="tkC" aria-label="類別">${used.map((c) => `<option value="${esc(c.id)}" ${F.cat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}${ended.some((s) => !s.cat) ? `<option value="none" ${F.cat === 'none' ? 'selected' : ''}>未分類</option>` : ''}<option value="" ${F.cat ? '' : 'selected'}>全部類別</option></select>
+          <select id="tkG" aria-label="組別"><option value="">全部組別</option>${(x.groups || []).map((g) => `<option value="${esc(g.id)}" ${F.grp === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select>
+          <span class="small soft">開放時間</span><input type="date" id="tkF" aria-label="開始日期" value="${esc(F.from)}"><span>到</span><input type="date" id="tkT" aria-label="結束日期" value="${esc(F.to)}"><span class="spacer"></span>
+          ${last ? `<span class="small soft">最新一場 ${dt(last.startAt)}　<a href="#/xresults/${esc(last.sessionId)}">${esc(last.sessionId)} ${esc(last.title)}</a></span>` : ''}</div>
+        ${!ss.length ? '<div class="card empty-state">這個範圍沒有已結束的測驗</div>' : `${kpi}
         <div class="tk-charts">
           <div class="card pad"><b>交卷與缺考</b>${barChart(ss)}<div class="small soft"><span class="tk-dot" style="background:#85B7EB"></span>交卷　<span class="tk-dot" style="background:#EF9F27"></span>缺考（免考不算）</div></div>
-          <div class="card pad"><b>到考率與平均</b>${lineChart(ss, [{ vals: ss.map(rateOf), color: '#378ADD' }, { vals: ss.map(sesVal), color: '#D85A30' }])}<div class="small soft"><span class="tk-dot" style="background:#378ADD"></span>到考率　<span class="tk-dot" style="background:#D85A30"></span>平均（考試分數／練習答對率）</div></div>
+          <div class="card pad"><b>到考率與平均</b>${lineChart(ss, [{ vals: ss.map(rateOf), color: '#378ADD' }, { vals: ss.map(sesVal), color: '#C2410C' }])}<div class="small soft"><span class="tk-dot" style="background:#378ADD"></span>到考率　<span class="tk-dot" style="background:#C2410C"></span>平均</div></div>
           ${QS.length ? `<div class="card pad"><b>${QS.map((_, k) => 'Q' + (k + 1)).join('／')} 正確率</b>${lineChart(ss, QS.map((_, k) => ({ vals: ss.map((s) => (qOk(s) ? qPct(s.qrates[k]) : null)), color: QC[k % QC.length] })))}
             <div class="small soft">${QS.map((q, k) => `<span class="tk-dot" style="background:${QC[k % QC.length]}"></span>Q${k + 1} ${esc(q)}`).join('　')}</div></div>` : ''}
         </div>
-        <h2>每位專員</h2>
-        <div class="small muted">預設依近 3 次由低到高；點欄位排序。走勢是最近 10 場（缺考、免考斷開）。顏色：綠 100、黃 50–99、紅 低於 50、藍 免考；* 尚未公布。</div>
-        <div class="scroll-x" id="tkHeat"><table class="list tk-heat"><thead><tr><th style="text-align:left">專員</th><th>走勢</th>${th('r3', '近 3 次')}${QS.map((_, k) => th('q' + k, `Q${k + 1} 近 3 次`)).join('')}${errOn ? '<th style="text-align:left;min-width:150px">常見錯誤主因</th>' : ''}${th('avg', '平均')}${th('rate', '到考率')}${th('miss', '缺考')}${th('streak', '連續缺考')}
-          ${ss.map((s) => `<th class="small" title="${esc(s.sessionId + ' ' + s.title)}" style="white-space:nowrap">${md(s.startAt)}<div class="soft">${esc(s.sessionId)}</div></th>`).join('')}</tr></thead><tbody>
-          ${people.map((p) => `<tr><td style="text-align:left"><a href="#/agent/${encodeURIComponent(p.email)}">${esc(short(p.email))}</a></td>
-            <td>${spark(p.line, p.r3 !== null && p.r3 < LINE ? '#E24B4A' : '#639922')}</td>
-            <td>${p.r3 === null ? '-' : p.r3 < LINE ? `<b style="color:var(--err)">${p.r3}</b>` : p.r3}${ltOpenOf[p.email] ? ` <a class="lt-tag" href="${esc(LTS.data.url)}#/case/${esc(ltOpenOf[p.email])}" target="_blank" rel="noopener" title="${esc(ltOpenOf[p.email])}">改善中</a>` : ''}</td>${p.q3.map((v) => `<td>${v === null ? '-' : v < LINE ? `<b style="color:var(--err)">${v}%</b>` : v + '%'}</td>`).join('')}${errOn ? `<td class="small" style="text-align:left" title="${esc(p.errs.map(([r, c]) => `${errNm(r)} ${c}`).join('、'))}">${p.errs.length ? p.errs.slice(0, 2).map(([r, c]) => `${esc(errNm(r))} <b>${c}</b>`).join('<br>') : '<span class="soft">-</span>'}</td>` : ''}<td>${p.avg === null ? '-' : p.avg}</td><td>${p.rate === null ? '-' : p.rate + '%'}</td>
-            <td>${p.miss ? `<b style="color:var(--err)">${p.miss}</b>` : 0}</td><td>${p.streak ? `<b style="color:var(--err)">${p.streak}</b>` : 0}</td>${p.cells.map(cellHtml).join('')}</tr>`).join('')}</tbody></table></div>
-        <h2>每一場</h2><div class="scroll-x"><table class="list"><thead><tr><th>開放時間</th><th>測驗</th><th>應考</th><th>交卷</th><th>缺考</th><th>免考</th><th>到考率</th><th>平均</th>${QS.map((q, k) => `<th title="${esc(q)}">Q${k + 1}</th>`).join('')}</tr></thead><tbody>
-          ${ss.slice().reverse().map((s) => `<tr class="click" data-xr="${esc(s.sessionId)}"><td class="small">${esc(fmtDT(s.startAt))}</td><td><b>${esc(s.sessionId)}</b> ${esc(s.title)}<div class="small soft">${esc(E.modeTxt(s))}</div></td>
-            <td>${due(s)}</td><td>${s.submitted}</td><td>${s.missed ? `<b style="color:var(--err)">${s.missed}</b>` : 0}</td><td>${s.excused || 0}</td><td>${rateOf(s) === null ? '-' : rateOf(s) + '%'}</td><td><b>${sesVal(s) === null ? '-' : sesVal(s)}</b></td>
-            ${QS.map((_, k) => `<td>${!qOk(s) ? `<span class="small soft" title="${s.qmix ? '每個案件的題數不一樣' : `每個案件 ${s.qn || 0} 題`}，設定是每個案件 ${QS.length} 題">題數不符</span>` : qPct(s.qrates[k]) === null ? '-' : qPct(s.qrates[k]) + '%'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}</div>`;
-      $$('[data-tc]', box).forEach((b) => b.addEventListener('click', () => { F.cat = b.dataset.tc; draw(); }));
+        <div class="row"><h2>每位專員</h2><span class="spacer"></span><span class="small soft inl" style="gap:14px">${sw('tk-g', '100')}${sw('tk-y', '50–99')}${sw('tk-r', '低於 50')}${sw('tk-l', '免考')}<span><b class="bad">缺考</b></span><span>· 沒有指派</span><span>* 尚未公布</span></span></div>
+        <div class="small soft">預設依近 3 次由低到高，點欄位標題可以換排序。走勢是最近 10 場，缺考和免考會斷開。往右捲動看更多場次時，專員欄固定在左邊。</div>
+        <div class="card scroll-x" id="tkHeat"><table class="list tk-heat"><thead><tr><th class="l fix">專員</th><th>走勢</th>${th('r3', '近 3 次')}<th></th>${QS.map((_, k) => th('q' + k, `Q${k + 1}<br>近 3 次`)).join('')}${errOn ? '<th class="l" style="min-width:150px">常見錯誤主因</th>' : ''}${th('avg', '平均')}${th('rate', '到考率')}${th('miss', '缺考')}${th('streak', '連續<br>缺考')}
+          ${ss.slice().reverse().map((s) => `<th class="s" title="${esc(s.sessionId + ' ' + s.title)}">${md(s.startAt)}<br>${esc(s.sessionId)}</th>`).join('')}</tr></thead><tbody>
+          ${people.map((p) => `<tr><td class="l fix" title="${esc(p.email)}"><a href="#/agent/${encodeURIComponent(p.email)}">${esc(short(p.email))}</a></td><td>${spark(p.line, p.r3 !== null && p.r3 < LINE ? '#B91C1C' : '#639922')}</td>
+            <td>${num(p.r3)}</td><td class="l">${w3(p)}</td>${p.q3.map((v) => `<td>${num(v, '%')}</td>`).join('')}${errOn ? `<td class="l small" title="${esc(p.errs.map(([r, c]) => `${errNm(r)} ${c}`).join('、'))}">${p.errs.length ? p.errs.slice(0, 2).map(([r, c]) => `${esc(errNm(r))} <b>${c}</b>`).join('<br>') : '<span class="soft">—</span>'}</td>` : ''}<td>${p.avg === null ? '—' : p.avg}</td><td>${p.rate === null ? '—' : p.rate + '%'}</td>
+            <td>${p.miss ? `<b class="bad">${p.miss}</b>` : 0}</td><td>${p.streak ? `<b class="bad">${p.streak}</b>` : 0}</td>${p.cells.slice().reverse().map(cellHtml).join('')}</tr>`).join('')}</tbody></table></div>
+        <h2>每一場</h2><div class="card scroll-x"><table class="list"><thead><tr><th>開放時間</th><th>測驗</th><th>應考</th><th>交卷</th><th>缺考</th><th>免考</th><th>到考率</th><th>平均</th>${QS.map((q, k) => `<th title="${esc(q)}">Q${k + 1}</th>`).join('')}</tr></thead><tbody>
+          ${ss.slice().reverse().map((s) => `<tr class="click" data-xr="${esc(s.sessionId)}"><td>${dtH(s.startAt)}</td><td><b>${esc(s.sessionId)}</b> ${esc(s.title)}<div class="small soft">${esc(E.modeTxt(s))}</div></td>
+            <td>${due(s)}</td><td>${s.submitted}</td><td>${s.missed ? `<b class="bad">${s.missed}</b>` : 0}</td><td>${s.excused || 0}</td><td>${rateOf(s) === null ? '—' : rateOf(s) + '%'}</td><td><b>${sesVal(s) === null ? '—' : sesVal(s)}</b></td>
+            ${QS.map((_, k) => `<td>${!qOk(s) ? `<span class="small soft" title="${s.qmix ? '每個案件的題數不一樣' : `每個案件 ${s.qn || 0} 題`}，設定是每個案件 ${QS.length} 題">題數不符</span>` : qPct(s.qrates[k]) === null ? '—' : qPct(s.qrates[k]) + '%'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}`;
+      const act = $('#rAct'); if (act) act.innerHTML = `<button class="btn" type="button" id="tkCsv" ${ss.length ? '' : 'disabled'}>匯出 CSV</button>`;
+      saveF();
+      $('#tkC').onchange = (e) => { F.cat = e.target.value; draw(); };
       $('#tkG').onchange = (e) => { F.grp = e.target.value; draw(); };
       $('#tkF').onchange = (e) => { F.from = e.target.value; draw(); };
       $('#tkT').onchange = (e) => { F.to = e.target.value; draw(); };
@@ -2300,7 +2343,6 @@
           try { await api('x_ltSignIn'); LTS.data = null; ltLoad(); draw(); } catch (er) { toast(er.message, 5000); el.disabled = false; }
         }
       }));
-      const hb = $('#tkHeat'); if (hb) hb.scrollLeft = hb.scrollWidth;     // 熱圖捲到最右邊（最新的幾場）
       if (LTS.open) ltDrawer();
       $('#tkCsv').onclick = () => downloadCsv(`長期追蹤_${new Date().toISOString().slice(0, 10)}.csv`, [['專員', '近 3 次'].concat(QS.map((q, k) => `Q${k + 1} ${q} 近 3 次`), ['平均', '應考', '交卷', '到考率', '缺考', '連續缺考'], ss.map((s) => `${s.sessionId} ${md(s.startAt)}`))]
         .concat(people.map((p) => [p.email, p.r3 === null ? '' : p.r3].concat(p.q3.map((v) => (v === null ? '' : v + '%')), [p.avg === null ? '' : p.avg, p.due, p.sub, p.rate === null ? '' : p.rate + '%', p.miss, p.streak])
@@ -2325,33 +2367,29 @@
   }
 
   async function viewSessionResults(id) {
-    const main = shell('results', `<div class="empty-state"><span class="spin"></span></div>`);
+    const main = shell(me.isTL ? 'results' : 'sessions', `<div class="empty-state"><span class="spin"></span></div>`);
     let d;
     try { d = await api('t_results', { sessionId: id }); } catch (e) { showError(e); return; }
     const s = d.session, st = d.stats;
-    const rows = d.rows.slice().sort((a, b) => (a.score === null ? -1 : b.score === null ? 1 : a.score - b.score));
-    main.innerHTML = `<div class="row"><a href="#/results">← ${esc(t('results'))}</a><h1>${esc(s.sessionId)} ${esc(L(s.title))}</h1>${sessChip(s.state)}${s.parentSession ? `<span class="chip">${esc(t('makeupOf', { id: s.parentSession }))}</span>` : ''}<span class="spacer"></span>
-        ${refreshBtn()}<button class="btn" id="csv">${esc(t('exportCsv'))}</button>${me.isTL ? '' : `<button class="btn brand" id="mk">${esc(t('makeupForChecked'))}</button>`}</div>
-      ${s.released ? '' : me.isTL ? `<div class="banner warn">${esc(t('tlNotReleased'))}</div>` : `<div class="banner warn">${esc(t('notReleasedChip'))} · <a href="#/grading/${esc(s.sessionId)}">${esc(t('goGrading'))} →</a></div>`}
-      <div class="stats five">
-        <div class="card pad"><div class="small soft">${esc(t('avgScore'))}</div><div class="big">${st.avg === null ? t('none') : r2(st.avg)}</div></div>
-        <div class="card pad"><div class="small soft">${esc(t('colSubmitted'))}</div><div class="big">${st.submitted} <span class="soft" style="font-size:16px">/ ${st.assigned}</span></div></div>
-        <div class="card pad"><div class="small soft">${esc(t('belowLine', { n: d.coachLine }))}</div><div class="big" style="color:${st.coaching ? 'var(--err)' : 'inherit'}">${esc(t('peopleN', { n: st.coaching }))}</div></div>
-        <div class="card pad"><div class="small soft">${esc(t('autoN'))}</div><div class="big">${esc(t('peopleN', { n: st.auto }))}</div></div>
-        <div class="card pad"><div class="small soft">${esc(t('median'))} · ${esc(t('highLow'))}</div><div class="big">${st.median === null ? t('none') : r2(st.median)}</div><div class="small soft">${st.max === null ? '' : r2(st.max) + ' / ' + r2(st.min)}</div></div>
-      </div>
-      <div class="card pad"><h2>${esc(t('qRates'))}</h2>
-        <div class="rates">${d.questions.map((q) => `<div class="rate" title="${esc(L(q.point))}"><div class="rbar"><i style="height:${q.rate === null ? 0 : Math.round(q.rate * 100)}%;background:${rateColor(q.rate)}"></i></div>
-          <b>${q.rate === null ? t('none') : Math.round(q.rate * 100) + '%'}</b><span>Q${String(q.seq).padStart(2, '0')} ${esc(q.type)}</span></div>`).join('')}</div>
-        <div class="small soft">${esc(t('qRatesNote'))}</div></div>
+    const rows = d.rows.slice().sort((a, b) => (a.score ?? 999) - (b.score ?? 999) || a.email.localeCompare(b.email)), z = lang === 'zh';
+    const o = { view: 'results', again: () => viewSessionResults(id) }, ppl = (n) => esc(t('peopleN', { n }));
+    main.innerHTML = `${varHead(s, o)}
+      ${s.released ? '' : me.isTL ? `<div class="banner warn">${esc(t('tlNotReleased'))}</div>` : `<div class="banner warn">${esc(t('notReleasedChip'))}　<a href="#/grading/${esc(s.sessionId)}">${esc(t('goGrading'))}</a></div>`}
+      ${UI.kpis([[z ? '平均' : 'Average', st.avg === null ? '—' : r2(st.avg), st.median === null ? '' : `${esc(t('median'))} ${r2(st.median)}`], [z ? '最高／最低' : 'High / low', st.max === null ? '—' : `${r2(st.max)} / ${r2(st.min)}`, ''],
+        [z ? '交卷／發出' : 'Submitted / assigned', `${st.submitted} / ${st.assigned}`, ''], [esc(t('belowLine', { n: d.coachLine })), ppl(st.coaching), esc(t('needCoach')), st.coaching > 0], [esc(t('autoN')), ppl(st.auto), '']])}
+      <h2>${z ? '每題表現' : 'By question'}</h2>
+      <div class="card scroll-x"><table class="list"><thead><tr><th>${esc(t('colQid')) && (z ? '題號' : 'No.')}</th><th>${esc(t('colType'))}</th><th>${esc(t('colPoint'))}</th><th>${z ? '得分率' : 'Score rate'}</th></tr></thead><tbody>${d.questions.map((q) => `<tr><td>Q${String(q.seq).padStart(2, '0')}</td><td>${esc(q.type)}</td><td>${esc(L(q.point)) || '—'}</td><td>${UI.rateBar(q.rate)}</td></tr>`).join('')}</tbody></table></div>
+      <div class="small soft">${esc(t('qRatesNote'))}</div>
+      <div class="row"><h2>${z ? '每位專員' : 'Agents'}</h2><span class="spacer"></span><button class="btn" type="button" id="csv">${esc(t('exportCsv'))}</button>${me.isTL ? '' : `<button class="btn" type="button" id="mk"></button>`}</div>
       <div class="card scroll-x"><table class="list"><thead><tr>${me.isTL ? '' : '<th style="width:36px"><input type="checkbox" id="all" aria-label="select all"></th>'}<th>${esc(t('colAgent'))}</th><th>${esc(t('colScore'))}</th><th>${esc(t('colWrong'))}</th><th>${esc(t('colSubmittedAt'))}</th><th></th></tr></thead><tbody>${
-        rows.map((r) => `<tr>${me.isTL ? '' : `<td><input type="checkbox" class="pick" value="${esc(r.email)}" ${r.status !== 'submitted' ? 'checked' : ''}></td>`}<td>${esc(r.email)} ${retakeChip(r.retakes)}</td>
-          <td>${r.score === null ? attChip(r.status === 'not_started' && s.state !== 'open' ? { status: 'expired' } : r) : `<b style="font-size:18px">${r2(r.score)}</b>`}</td>
-          <td class="small">${esc(wrongText(r.wrong)) || (r.score !== null ? '—' : '')}</td>
-          <td class="small muted">${esc(fmtDT(r.submittedAt))}${r.autoSubmitted ? ' · ' + esc(t('autoSub')) : ''}</td>
-          <td style="text-align:right;white-space:nowrap">${r.coaching ? `<span class="chip warn">${esc(t('needCoach'))}</span> ` : ''}${r.score !== null ? `<button class="btn sm" data-det="${esc(r.email)}">${esc(t('detail'))}</button>` : ''}</td></tr>`).join('')}</tbody></table>
-        <div class="small soft" style="padding:10px 14px">${esc(t('showingN', { n: rows.length }))}</div></div>`;
-    if ($('#all')) $('#all').addEventListener('change', (e) => $$('.pick').forEach((c) => { c.checked = e.target.checked; }));
+        rows.map((r) => `<tr>${me.isTL ? '' : `<td><input type="checkbox" class="pick" value="${esc(r.email)}" aria-label="${esc(r.email)}" ${r.status !== 'submitted' ? 'checked' : ''}></td>`}<td title="${esc(r.email)}">${esc(r.email.split('@')[0])} ${retakeChip(r.retakes)}</td>
+          <td>${r.score === null ? attChip(r.status === 'not_started' && s.state !== 'open' ? { status: 'expired' } : r) : `<b>${r2(r.score)}</b>${r.coaching ? ` <span class="chip warn">${esc(t('needCoach'))}</span>` : ''}`}</td>
+          <td>${esc(wrongText(r.wrong)) || (r.score !== null ? '—' : '')}</td><td>${r.submittedAt ? dtH(r.submittedAt) : ''}${r.autoSubmitted ? `・${esc(t('autoSub'))}` : ''}</td>
+          <td class="acts-c">${r.score !== null ? `<button class="btn sm" type="button" data-det="${esc(r.email)}">${esc(t('detail'))}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+    bindVarHead(s, o);
+    const mkTxt = () => { const n = $$('.pick:checked').length, b = $('#mk'); if (b) { b.textContent = z ? `為勾選的 ${n} 人建立補考` : `Create a makeup for ${n}`; b.disabled = !n; } };
+    mkTxt(); $$('.pick').forEach((c) => c.addEventListener('change', mkTxt));
+    if ($('#all')) $('#all').addEventListener('change', (e) => { $$('.pick').forEach((c) => { c.checked = e.target.checked; }); mkTxt(); });
     $$('[data-det]').forEach((b) => b.addEventListener('click', () => attemptModal(s.sessionId, b.dataset.det)));
     $('#csv').onclick = () => downloadCsv(`${s.sessionId}_results.csv`, [
       ['Email', 'Status', 'Score', 'Needs coaching', 'Missed', 'Started', 'Submitted', 'Auto-submitted'],
@@ -2370,26 +2408,29 @@
     let xh = { items: [] };
     try { [d, xh] = await Promise.all([api('t_agentHistory', { email }), window.RRQP_EXAM ? api('x_agentHistory', { email }) : xh]); } catch (e) { showError(e); return; }
     const all = d.items.map((it) => Object.assign({ at: it.session.startAt }, it)).concat(xh.items.map((it) => ({ at: it.session.startAt, x: true, session: it.session, row: it.row }))).sort((a, b) => a.at - b.at);
-    const xCard = (it) => {   // V3 DMS 考題（練習也列入，當作學習歷程）
-      const r = it.row || { status: 'not_started', flags: [], wrong: [] }, s = it.session, prac = s.mode === 'practice', sub = r.status === 'submitted';
-      return `<div class="card pad tl"><div class="row"><span class="small soft">${esc(fmtDT(s.startAt))}</span><span class="chip brand">DMS 考題</span><span class="chip">${prac ? '練習' : '考試'}</span>${sessChip(s.state)}</div>
-        <div class="row" style="margin-top:4px"><h2>${esc(s.sessionId)} ${esc(s.title)}</h2>${retakeChip(r.retakes)}<span class="spacer"></span>
-          ${!sub ? attChip(r.status === 'not_started' && s.state !== 'open' ? { status: 'expired' } : r) : prac ? `<span class="tlscore ${r.mcRate !== null && r.mcRate * 100 < (xh.coachLine || 70) ? 'low' : ''}">${r.mcRate === null ? '-' : Math.round(r.mcRate * 100) + '%'}</span>` : `<span class="tlscore ${r.coaching ? 'low' : ''}">${r.score} / ${r.total}</span>`}</div>
-        ${sub && r.wrong.length ? `<div class="small" style="margin-top:6px"><span class="soft">${prac ? '答錯的題目' : esc(t('wrongPoints'))}：</span>${r.wrong.map((w) => `<span class="chip warn" style="margin:2px">${esc(w.label)}${w.pending ? '（待給分）' : w.partial ? '（部分）' : ''}</span>`).join('')}</div>` : ''}
-        ${sub && r.flags.length ? `<div class="small" style="margin-top:6px;color:#b45309">${r.flags.map(esc).join('；')}</div>` : ''}
-        ${sub ? `<div style="margin-top:8px"><a class="btn sm" href="#/xsession/${esc(s.sessionId)}?view=grade&by=a&agent=${encodeURIComponent(d.email)}">${esc(t('detail'))}</a> <a class="small" href="#/xresults/${esc(s.sessionId)}">${esc(t('bySession'))} →</a></div>` : ''}</div>`;
+    const z = lang === 'zh', X3 = window.RRQP_EXAM;
+    if (X3 && xh.reasons) X3.setReasons(xh.reasons);
+    // 2026-12-24 改成表格；有標缺考原因的顯示「免考・原因」（原本一律寫逾時未交）
+    const noScore = (r, s) => (r && r.absence && r.status !== 'submitted' ? `<span class="chip info">${z ? '免考' : 'Excused'}・${esc(X3 ? X3.absTxt(r.absence) : '')}</span>` : (!r || r.status !== 'submitted') && (s.state === 'closed' || s.state === 'released') ? `<span class="chip err">${z ? '缺考' : 'Absent'}</span>` : attChip(r || { status: 'not_started' }));
+    const row = (it) => {
+      const s = it.session, r = it.row, sub = r && r.status === 'submitted', prac = s.mode === 'practice', pend = !prac && !(s.released || s.state === 'released');
+      let sc = noScore(r, s), wrong = '—', act = '';
+      if (it.x && sub) {
+        sc = prac ? `<b class="${r.mcRate !== null && r.mcRate * 100 < (xh.coachLine || 70) ? 'bad' : ''}">${X3.rateTxt(r.mcRate)}</b> ${z ? '答對率' : 'correct'}` : `<b class="${r.coaching ? 'bad' : ''}">${r.score}</b> / ${r.total}`;
+        wrong = (X3.wrongTxt(r.wrong) || '—') + (r.flags.length ? `<div class="small" style="color:var(--warn)">${z ? '需要留意' : 'Flagged'}：${r.flags.map(esc).join('；')}</div>` : '');
+        act = `<a class="btn sm" href="#/xsession/${esc(s.sessionId)}?view=grade&by=a&agent=${encodeURIComponent(d.email)}">${esc(t('detail'))}</a>`;
+      } else if (!it.x && r && r.score !== null && r.score !== undefined) {
+        sc = `<b class="${r.coaching ? 'bad' : ''}">${r2(r.score)}</b>`;
+        wrong = esc([...new Set((r.wrong || []).map((w) => L(w.point)).filter(Boolean))].join('、')) || '—';
+        act = `<button class="btn sm" type="button" data-det="${esc(s.sessionId)}">${esc(t('detail'))}</button>`;
+      }
+      return `<tr><td>${dtH(s.startAt)}</td><td><a href="#/${it.x ? 'xresults' : 'results'}/${esc(s.sessionId)}"><b>${esc(s.sessionId)}</b></a> ${esc(L(s.title))} ${retakeChip(r && r.retakes)}${s.parentSession ? `<div class="small soft">${esc(t('makeupOf', { id: s.parentSession }))}</div>` : ''}</td>
+        <td>${it.x ? `${esc(t('typeCases'))}・${X3.modeTxt(s)}` : esc(t('typeVariant'))}</td><td>${sc}${sub && pend ? `<div class="small soft">${z ? '尚未公布' : 'Not released'}</div>` : ''}</td><td>${wrong}</td><td class="acts-c">${act}</td></tr>`;
     };
-    main.innerHTML = `<div class="row"><a href="#/results?tab=agent">← ${esc(t('byAgent'))}</a><h1>${esc(d.email)}</h1><span class="spacer"></span>${refreshBtn()}<button class="btn" id="hCsv">匯出 CSV</button></div>
-      <div class="timeline">${all.map((it) => {
-        if (it.x) return xCard(it);
-        const r = it.row, s = it.session;
-        const pts = r && r.wrong ? [...new Set(r.wrong.map((w) => L(w.point)).filter(Boolean))] : [];
-        return `<div class="card pad tl"><div class="row"><span class="small soft">${esc(fmtDT(s.startAt))}</span>${sessChip(s.state)}${s.parentSession ? `<span class="chip">${esc(t('makeupOf', { id: s.parentSession }))}</span>` : ''}</div>
-          <div class="row" style="margin-top:4px"><h2>${esc(s.sessionId)} ${esc(L(s.title))}</h2>${retakeChip(r && r.retakes)}<span class="spacer"></span>
-            ${r && r.score !== null ? `<span class="tlscore ${r.coaching ? 'low' : ''}">${r2(r.score)}</span>` : attChip(r && r.status === 'not_started' && s.state !== 'open' ? { status: 'expired' } : (r || { status: 'not_started' }))}</div>
-          ${pts.length ? `<div class="small" style="margin-top:6px"><span class="soft">${esc(t('wrongPoints'))}：</span>${pts.map((p) => `<span class="chip warn" style="margin:2px">${esc(p)}</span>`).join('')}</div>` : ''}
-          ${r && r.score !== null ? `<div style="margin-top:8px"><button class="btn sm" data-det="${esc(s.sessionId)}">${esc(t('detail'))}</button> <a class="small" href="#/results/${esc(s.sessionId)}">${esc(t('bySession'))} →</a></div>` : ''}</div>`;
-      }).join('')}</div>`;
+    UI.title(`${d.email.split('@')[0]} ${z ? '歷次成績' : 'history'}`);
+    main.innerHTML = `${UI.head({ back: ['#/results?tab=agent', t('byAgent')], title: esc(d.email.split('@')[0]), chips: `<span class="soft" style="padding-top:8px">${esc(d.email)}</span>`, acts: `${refreshBtn()}<button class="btn" type="button" id="hCsv">${z ? '匯出 CSV' : 'Export CSV'}</button>` })}
+      ${all.length ? `<div class="card scroll-x"><table class="list"><thead><tr><th>${z ? '日期' : 'Date'}</th><th>${esc(t('colSession'))}</th><th>${esc(t('colKind'))}</th><th>${esc(t('colScore'))}</th><th>${z ? '錯在哪' : 'Missed'}</th><th></th></tr></thead><tbody>${all.slice().reverse().map(row).join('')}</tbody></table></div>` : `<div class="card empty-state">${esc(t('noAgents'))}</div>`}
+      <div class="small soft">${z ? '點測驗編號看整場的成績與分析。' : 'Click an ID to see the whole quiz.'}</div>`;
     $$('[data-det]').forEach((b) => b.addEventListener('click', () => attemptModal(b.dataset.det, d.email)));
     $('#hCsv').onclick = () => downloadCsv(`${d.email.split('@')[0]}_history.csv`, agentCsv(
       d.items.filter((it) => it.row).map((it) => Object.assign({ sessionId: it.session.sessionId, title: it.session.title, startAt: it.session.startAt, state: it.session.state }, it.row)),
@@ -2414,7 +2455,7 @@
           ${a.teacherScore != null || a.teacherComment ? `<span>${esc(t('teacherLabel'))}</span><span>${a.teacherScore != null ? r2(a.teacherScore) : ''} ${a.teacherComment ? '· ' + esc(a.teacherComment) : ''}</span>` : ''}
         </div></div>`;
     }).join('');
-    await modal(`<div class="row"><h2>${esc(t('attemptDetail'))}</h2><span class="soft small">${esc(d.email)} · ${esc(L(d.session.title))}</span><span class="spacer"></span><button class="btn sm" data-close="">✕</button></div>${body}`, { wide: true });
+    await modal(`<div class="row"><h2>${esc(t('attemptDetail'))}</h2><span class="soft small">${esc(d.email)} · ${esc(L(d.session.title))}</span><span class="spacer"></span><button class="btn sm" type="button" data-close="">${lang === 'zh' ? '關閉' : 'Close'}</button></div>${body}`, { wide: true });
   }
 
   function makeupModal(s, emails, done) {
@@ -2455,7 +2496,7 @@
   // 退回重考紀錄（2026-11-26）：講師、TL 都看得到；滑過去看誰、何時、原因
   function retakeChip(list) {
     if (!list || !list.length) return '';
-    const tip = list.map((x) => `${fmtDT(x.at)}　${x.by}：${x.reason || '-'}`).join('\n');
+    const tip = list.map((x) => `${dt(x.at)}　${x.by}：${x.reason || '-'}`).join('\n');
     return `<span class="chip warn" title="${esc(tip)}">${esc(t('retakeN', { n: list.length }))}</span>`;
   }
   Object.assign(I18N.zh, { retakeN: '退回重考 {n} 次' });
@@ -2484,8 +2525,8 @@
     usedN: '{n} 次', outdated: '需重新確認', bankTotal: '啟用中 {n} 題 · A {a} · B {b} · C {c}', retire: '停用', activate: '重新啟用', retiredDone: '已停用', activatedDone: '已啟用',
     bankStats: '使用 {u} 次 · 作答 {n} 筆 · 平均得分率 {r} · {s} 人做過', usedIn: '用過的測驗', version: '版本 v{n}', outdatedNote: '判斷標準已更新為 {v}，請確認這題是否仍正確；儲存後會標記為符合 {v}。',
     // 組卷
-    compose: '組卷', composeHint: '先填受測者，再依題型配比自動抽題，可以換題、移除或手動加題。', prefTags: '偏好標籤', avoidSeen: '避開受測者做過的題目',
-    autoPick: '自動抽題', manualAdd: '從題庫手動加題', pickedN: '已選 {n} 題 · A {a} · B {b} · C {c}', pickedNG: '已選 {n} 題（題組 {g}）', swap: '換一題', remove: '移除', seenByN: '{n} 人做過',
+    compose: '組卷', composeHint: '先填受測者，再依題型配比自動抽題，可以換題、移除或手動加題。', prefTags: '優先標籤', avoidSeen: '避開受測者做過的題目',
+    autoPick: '自動組卷', manualAdd: '手動加題', pickedN: '已選 {n} 題 · A {a} · B {b} · C {c}', pickedNG: '已選 {n} 題（題組 {g}）', swap: '換一題', remove: '移除', seenByN: '{n} 人做過',
     shortageMsg: '題庫中符合條件的 {type} 題不夠，少 {n} 題（可用 {fresh} 題，含做過的共 {total} 題）。可以取消「避開做過的題目」，或建立新草稿補題。',
     bankDel: '刪除', bankDelSel: '刪除選取的 {n} 題', bankDelConfirm: '刪除 {ids}？刪除後無法復原。{used}',
     bankDelUsed: '其中 {n} 題用在已發佈的測驗：測驗的試卷與成績不受影響（試卷是發佈當下的副本）。', bankDelDone: '已刪除 {n} 題',
@@ -2513,25 +2554,29 @@
   async function viewBank() {
     // 2026-11-23 Chris：現在主要用 DMS 考題，可用題庫預設開 DMS 考題；變化題用 #/bank?tab=q
     const bankTab = window.RRQP_CASES && new URLSearchParams(location.hash.split('?')[1] || '').get('tab') !== 'q' ? 'cases' : 'q';
-    const bankTabs = window.RRQP_CASES ? `<div class="tabs"><a class="tab ${bankTab === 'q' ? 'on' : ''}" href="#/bank?tab=q">${esc(t('bankTabQ'))}</a><a class="tab ${bankTab === 'cases' ? 'on' : ''}" href="#/bank?tab=cases">${esc(t('bankTabCases'))} <span id="cqNA"></span></a></div>` : '';
+    const bankTabs = window.RRQP_CASES ? `<div class="tabs"><a class="tab ${bankTab === 'cases' ? 'on' : ''}" href="#/bank?tab=cases">${esc(t('bankTabCases'))} <span id="cqNA"></span></a><a class="tab ${bankTab === 'q' ? 'on' : ''}" href="#/bank?tab=q">${esc(t('bankTabQ'))}</a></div>` : '';
     if (bankTab === 'cases') {
       shell('bank', `<div class="row"><h1>${esc(t('bank'))}</h1><span class="spacer"></span>${refreshBtn()}</div>${bankTabs}<div id="cqBank"><div class="empty-state"><span class="spin"></span></div></div>`);
       return window.RRQP_CASES.list($('#cqBank'), 'approved', caseCtx());
     }
-    const main = shell('bank', `<div class="row"><h1>${esc(t('bank'))}</h1><span class="spacer"></span><span class="small muted" id="bt"></span>${refreshBtn()}${me.can.bankQ ? `<button class="btn ghost danger" id="bdel" hidden></button>` : ''}</div>
-      ${bankTabs}<div class="card pad filters" id="bf"></div><div class="card scroll-x" id="bl"><div class="empty-state"><span class="spin"></span></div></div>`);
+    const main = shell('bank', `<div class="row"><h1>${esc(t('bank'))}</h1><span class="spacer"></span><span class="small muted" id="bt"></span>${refreshBtn()}${me.can.bankQ ? `<button class="btn danger" id="bdel" hidden></button>` : ''}</div>
+      ${bankTabs}<div class="fbar" id="bf"></div><div class="card scroll-x" id="bl"><div class="empty-state"><span class="spin"></span></div></div>`);
     let d;
     try { d = await api('t_bankList', {}); } catch (e) { showError(e, $('#bl')); return; }
     const act = d.questions.filter((q) => q.status === 'active');
     $('#bt').textContent = t('bankTotal', { n: act.length, a: act.filter((q) => q.type === 'A').length, b: act.filter((q) => q.type === 'B').length, c: act.filter((q) => q.type === 'C').length });
-    const f = { type: '', tag: '', status: 'active', outdated: false, q: '' };
+    const f = { type: keep.get('b:type', 1), tag: keep.get('b:tag'), status: keep.get('b:st', 1) || 'active', outdated: false, q: keep.get('b:q') };
     $('#bf').innerHTML = `<select id="f_type"><option value="">${esc(t('allTypes'))}</option><option>A</option><option>B</option><option>C</option></select>
       <select id="f_tag"><option value="">${esc(t('allTags'))}</option>${d.tags.map((x) => `<option value="${esc(x.tagId)}">${esc(L(x.name))}</option>`).join('')}</select>
       <select id="f_status"><option value="active">${esc(t('active'))}</option><option value="retired">${esc(t('retired'))}</option><option value="">${esc(t('allStatus'))}</option></select>
       <label class="small"><input type="checkbox" id="f_out"> ${esc(t('onlyOutdated'))}</label>
       <input type="search" id="f_q" placeholder="${esc(t('searchPh'))}">`;
     const tagName = (id) => L((d.tags.concat(d.inactiveTags || []).find((x) => x.tagId === id) || {}).name) || id;
+    if (f.status === 'all') f.status = '';
+    $('#f_type').value = f.type; $('#f_tag').value = f.tag; $('#f_status').value = f.status; $('#f_q').value = f.q;
+    if ($('#f_tag').selectedIndex < 0) { f.tag = ''; $('#f_tag').value = ''; }
     function draw() {
+      keep.set('b:type', f.type, 1); keep.set('b:tag', f.tag); keep.set('b:st', f.status || 'all', 1); keep.set('b:q', f.q);
       const q = f.q.toLowerCase();
       const list = d.questions.filter((x) => (!f.type || x.type === f.type) && (!f.tag || x.tags.includes(f.tag)) && (!f.status || x.status === f.status) && (!f.outdated || x.outdated)
         && (!q || x.qid.toLowerCase().includes(q) || (L(x.point) || '').toLowerCase().includes(q) || (x.point && (x.point.zh || '').includes(f.q))));
@@ -2567,7 +2612,7 @@
     let d;
     try { d = await api('t_bankGet', { qid }); } catch (e) { showError(e); return; }
     let work = clone(d.question), dirty = false, editing = false, ed = null;
-    leaveGuard = () => !dirty || window.confirm(t('unsaved'));
+    leaveGuard = () => !dirty || { title: t('unsavedTitle'), save: editing ? null : () => saveQ(work) };
     /** 判斷重點、參考答案、評分標準、解析：唯讀顯示，按「編輯題目」修改（V2.3：只改中文，英文送翻譯） */
     function bi(key, label) {
       const v = L(work[key]);
@@ -2588,8 +2633,9 @@
         $('#ceSave').onclick = async () => { const r = ed.get(); if (r.errors) return; if (await saveQ(r.question)) { editing = false; draw(); window.scrollTo({ top: 0 }); } };
         return;
       }
+      UI.title(`${d.info.qid} ${L(work.point) || ''}`);
       const i = d.info, q = work, { left, req } = caseHtml(q), tr = d.tr || { enPending: [] }, trw = !!tr.translateWanted;
-      const opts = (q.options || []).map((o) => `<button type="button" class="opt ${o.id === q.answer ? 'correct' : ''}" data-ans="${esc(o.id)}"><b>${esc(o.id)}.</b> ${esc(L(o.text))}<span class="hint">${o.id === q.answer ? '✓ ' + esc(t('correct')) : esc(t('setAnswer'))}</span></button>`).join('');
+      const opts = (q.options || []).map((o) => `<button type="button" class="opt ${o.id === q.answer ? 'correct' : ''}" data-ans="${esc(o.id)}"><b>${esc(o.id)}.</b> ${esc(L(o.text))}<span class="hint">${o.id === q.answer ? esc(t('correct')) : esc(t('setAnswer'))}</span></button>`).join('');
       main.innerHTML = `<div class="row"><a href="#/bank?tab=q">← ${esc(t('bank'))}</a><h1>${esc(i.qid)}</h1><span class="chip">Type ${esc(i.type)}</span>
           ${i.status === 'retired' ? `<span class="chip">${esc(t('retired'))}</span>` : `<span class="chip ok">${esc(t('active'))}</span>`}<span class="chip">${esc(t('version', { n: i.version }))} · ${esc(i.criteriaVersion)}</span>
           <span class="spacer"></span>${me.can.bankQ ? `<button class="btn ghost danger" id="bdel1">${esc(t('bankDel'))}</button>` : ''}<button class="btn" id="st">${esc(i.status === 'retired' ? t('activate') : t('retire'))}</button></div>
@@ -2606,11 +2652,11 @@
             ${bi('point', t('point'))}${q.type === 'B' || q.type === 'C' ? bi('modelAnswer', t('modelAnswer')) + bi('rubric', t('rubric')) : ''}${bi('explanation', t('explanation'))}
           </div></div>
           <div id="saveErr" class="banner err" style="border-radius:0" hidden></div>
-          <div class="dfoot"><button class="btn sm primary" id="qedit" ${trw ? 'disabled' : ''}>${esc(t('ceEdit'))}</button><span class="spacer"></span><span class="small soft" id="dm">${dirty ? '●' : ''}</span>
+          <div class="dfoot"><button class="btn sm primary" id="qedit" ${trw ? 'disabled' : ''}>${esc(t('ceEdit'))}</button><span class="spacer"></span><span class="small soft" id="dm">${dirty ? esc(t('notSavedYet')) : ''}</span>
             <button class="btn primary" id="save" ${dirty ? '' : 'disabled'}>${esc(t('save'))}</button></div></div>`;
       bind();
     }
-    function setDirty() { dirty = true; $('#save').disabled = false; $('#dm').textContent = '●'; }
+    function setDirty() { dirty = true; $('#save').disabled = false; $('#dm').textContent = t('notSavedYet'); }
     function bind() {
       $$('[data-ans]').forEach((b) => b.addEventListener('click', () => { work.answer = b.dataset.ans; dirty = true; draw(); }));
       bindGroupKey(main, work, () => { dirty = true; draw(); });
@@ -2638,7 +2684,7 @@
   }
 
   /** 發佈測驗：從題庫組卷 */
-  async function composeForm(box, onDone, copyId) {
+  async function composeForm(box, onDone, copyId, srcRow) {
     box.innerHTML = `<div class="card pad"><span class="spin"></span></div>`;
     let meta, src = null;
     try { [meta, src] = await Promise.all([api('t_bankList', {}), copyId ? api('t_getSession', { sessionId: copyId }) : null]); } catch (e) { showError(e, box); return; }
@@ -2646,47 +2692,42 @@
     let picked = [], lastPick = null;
     const start = new Date(); start.setMinutes(Math.ceil(start.getMinutes() / 5) * 5, 0, 0);
     const end = new Date(start.getTime() + 2 * 86400000); end.setHours(18, 0, 0, 0);
-    box.innerHTML = `<form class="card pad" id="sform" style="display:flex;flex-direction:column;gap:16px"><h2>${esc(t('newSession'))}</h2><div id="s_copy" style="display:contents"></div>
-      <div class="form">
-        <label class="k" for="s_emails">${esc(t('assignees'))}</label><div><textarea id="s_emails" rows="5" style="width:min(520px,100%);border:1px solid var(--line2);border-radius:8px;padding:8px 10px" placeholder="maria.santos@shopeemobile-external.com&#10;juan.reyes@shopeemobile-external.com"></textarea><div class="small" id="s_cnt"></div></div>
-      </div>
-      <div class="compose"><div class="row"><h2>${esc(t('compose'))}</h2><span class="small muted">${esc(t('composeHint'))}</span></div>
-        <div class="form">
-          <label class="k">${esc(t('topic'))}</label><select id="c_topic">${meta.topics.filter((x) => x.usage.includes('sample')).map((x) => `<option value="${esc(x.topicId)}">${esc(L(x.name))}</option>`).join('')}</select>
-          <span class="k">${esc(t('prefTags'))}</span><div class="tags" id="c_tags"></div>
-          <span class="k">${esc(t('mix'))}</span><div class="row">
-            <span class="row" id="c_abc"><label class="small">${esc(t('typeA'))} <input type="number" id="c_A" min="0" max="50" value="3"></label>
-            <label class="small">${esc(t('typeB'))} <input type="number" id="c_B" min="0" max="50" value="5"></label>
-            <label class="small">${esc(t('typeC'))} <input type="number" id="c_C" min="0" max="50" value="2"></label></span>
-            <label class="small" id="c_Gl" hidden>${esc(t('typeG'))} <input type="number" id="c_G" min="0" max="50" value="10"></label></div>
-          <span class="k"></span><label class="small"><input type="checkbox" id="c_avoid" checked> ${esc(t('avoidSeen'))}</label>
-        </div>
-        <div class="row"><button type="button" class="btn primary" id="c_pick">${esc(t('autoPick'))}</button><button type="button" class="btn" id="c_add">${esc(t('manualAdd'))}</button><span class="small" id="c_sum"></span></div>
-        <div id="c_short"></div><div id="c_list"></div></div>
-      <div class="form">
-        <label class="k" for="s_tzh">${esc(t('titleZh'))}</label><input type="text" id="s_tzh" maxlength="80" required>
-        <label class="k" for="s_ten">${esc(t('titleEn'))}</label><input type="text" id="s_ten" maxlength="80" required placeholder="e.g. Agreement Check — Wrong Item Sent">
-        <label class="k" for="s_start">${esc(t('startAt'))}</label><div><input type="datetime-local" id="s_start" value="${toLocalInput(start)}" required></div>
-        <label class="k" for="s_end">${esc(t('endAt'))}</label><div><input type="datetime-local" id="s_end" value="${toLocalInput(end)}" required><div class="small soft">${esc(t('tz'))}</div></div>
-        <label class="k" for="s_min">${esc(t('minutes'))}</label><div><input type="number" id="s_min" min="1" max="300" value="30" required></div>
-      </div>
-      <div id="s_err" class="banner err" hidden></div>
-      <div class="row"><button type="submit" class="btn brand" id="s_go">${esc(t('publish'))}</button><button type="button" class="btn" id="s_cancel">${esc(t('cancel'))}</button></div></form>`;
+    const zh = lang === 'zh';
+    box.innerHTML = `<form class="stack" id="sform"><div id="s_copy" style="display:contents"></div>
+      <section class="card sec"><h2>${zh ? '基本資料' : 'Basics'}</h2><div class="g2">${srcRow || ''}
+        <label class="k" for="s_tzh">${esc(t('titleZh'))}</label><input type="text" class="f" id="s_tzh" maxlength="80" style="width:480px" required>
+        <label class="k" for="s_ten">${esc(t('titleEn'))}</label><input type="text" class="f" id="s_ten" maxlength="80" style="width:480px" required placeholder="e.g. Agreement Check — Wrong Item Sent">
+        <label class="k" for="s_start">${esc(t('colWindow'))}</label><div class="inl"><input type="datetime-local" class="f" id="s_start" value="${toLocalInput(start)}" required> – <input type="datetime-local" class="f" id="s_end" aria-label="${esc(t('endAt'))}" value="${toLocalInput(end)}" required><span class="small soft">${esc(t('tz'))}</span></div>
+        <label class="k" for="s_min">${esc(t('minutes'))}</label><div class="inl"><input type="number" class="f" id="s_min" min="1" max="300" value="30" required>${lang === 'zh' ? ' 分鐘' : ''}</div></div></section>
+      <section class="card sec"><h2>${esc(zh ? '指派專員' : 'Assignees')}</h2><textarea class="f" id="s_emails" rows="4" style="width:min(520px,100%)" aria-label="email" placeholder="${zh ? '一行一個 email，或用逗號分隔' : 'One email per line, or separated by commas'}"></textarea><div id="s_cnt" style="margin-top:6px"></div></section>
+      <section class="card sec"><h2>${esc(t('compose'))}</h2><div class="g2">
+          <label class="k" for="c_topic">${esc(t('topic'))}</label><select id="c_topic" style="width:240px">${meta.topics.filter((x) => x.usage.includes('sample')).map((x) => `<option value="${esc(x.topicId)}">${esc(L(x.name))}</option>`).join('')}</select>
+          <span class="k">${esc(t('prefTags'))}</span><div class="opts" id="c_tags"></div>
+          <span class="k">${esc(zh ? '題數' : 'Questions')}</span><div class="inl">
+            <span class="inl" id="c_abc"><label>${esc(t('typeA'))} <input type="number" class="f" id="c_A" min="0" max="50" value="3"></label>
+            <label>${esc(t('typeB'))} <input type="number" class="f" id="c_B" min="0" max="50" value="5"></label>
+            <label>${esc(t('typeC'))} <input type="number" class="f" id="c_C" min="0" max="50" value="2"></label></span>
+            <label id="c_Gl" hidden>${esc(t('typeG'))} <input type="number" class="f" id="c_G" min="0" max="50" value="10"></label>
+            <label><input type="checkbox" id="c_avoid" checked> ${esc(t('avoidSeen'))}</label></div></div>
+        <div class="row" style="margin:14px 0"><button type="button" class="btn" id="c_pick">${esc(t('autoPick'))}</button><button type="button" class="btn" id="c_add">${esc(t('manualAdd'))}</button><span id="c_sum"></span></div>
+        <div id="c_short"></div><div id="c_list"></div></section>
+      <div class="savebar"><b id="s_tot"></b><span id="s_err" class="bad-t" role="alert" hidden></span><span class="spacer"></span><a class="btn" href="#/sessions">${esc(t('cancel'))}</a><button type="submit" class="btn brand" id="s_go">${esc(t('publish'))}</button></div></form>`;
+    const drawTot = () => { $('#s_tot').textContent = zh ? `${emails().ok.length} 位專員・${picked.length} 題` : `${emails().ok.length} agents · ${picked.length} questions`; };
     const tagName = (id) => L((meta.tags.concat(meta.inactiveTags || []).find((x) => x.tagId === id) || {}).name) || id;
-    const drawTags = () => { const tid = $('#c_topic').value; $('#c_tags').innerHTML = meta.tags.filter((x) => x.topicId === tid).map((x) => `<label class="tag-opt"><input type="checkbox" value="${esc(x.tagId)}"> ${esc(L(x.name))}</label>`).join('');
-      $$('#c_tags input').forEach((c) => c.addEventListener('change', () => c.parentElement.classList.toggle('on', c.checked))); };
+    const drawTags = () => { const tid = $('#c_topic').value; $('#c_tags').innerHTML = meta.tags.filter((x) => x.topicId === tid).map((x) => `<label><input type="checkbox" value="${esc(x.tagId)}"> ${esc(L(x.name))}</label>`).join('') || '<span class="soft">—</span>'; };
     const cGroup = () => { const x = meta.topics.find((y) => y.topicId === $('#c_topic').value); return !!(x && x.group); };
     const drawMix = () => { const g = cGroup(); $('#c_abc').hidden = g; $('#c_Gl').hidden = !g; };
     drawTags(); drawMix(); $('#c_topic').onchange = () => { drawTags(); drawMix(); };
     const emails = () => parseEmails($('#s_emails').value);
     const opts = (extra) => Object.assign({ topicId: $('#c_topic').value, tags: $$('#c_tags input:checked').map((c) => c.value), assignees: emails().ok, avoidSeen: $('#c_avoid').checked }, extra);
     function drawList() {
+      drawTot();
       const cnt = { A: 0, B: 0, C: 0, G: 0 }; picked.forEach((q) => { cnt[q.type] = (cnt[q.type] || 0) + 1; });
       $('#c_sum').innerHTML = picked.length ? `<span class="chip ok">${esc(cnt.G ? t('pickedNG', { n: picked.length, g: cnt.G }) : t('pickedN', { n: picked.length, a: cnt.A, b: cnt.B, c: cnt.C }))}</span>` : '';
       $('#c_list').innerHTML = picked.length ? `<div class="scroll-x"><table class="list"><thead><tr><th>#</th><th>${esc(t('colQid'))}</th><th>${esc(t('colType'))}</th><th>${esc(t('colPoint'))}</th><th class="hide-sm">${esc(t('colTags'))}</th><th>${esc(t('colUsed'))}</th><th>${esc(t('colRate'))}</th><th></th></tr></thead><tbody>${
         picked.map((q, i) => `<tr><td class="soft">${i + 1}</td><td><a href="#/bank/${esc(q.qid)}" target="_blank" rel="noopener"><b>${esc(q.qid)}</b></a></td><td><span class="chip">${esc(q.type)}</span></td><td>${esc(L(q.point))}${q.seenBy ? ` <span class="chip warn">${esc(t('seenByN', { n: q.seenBy }))}</span>` : ''}</td>
           <td class="hide-sm small soft">${q.tags.map((g) => esc(tagName(g))).join('、')}</td><td class="small">${esc(t('usedN', { n: q.used }))}</td><td>${rateChip(q.avgRate)}</td>
-          <td style="text-align:right;white-space:nowrap"><button type="button" class="btn sm" data-swap="${i}">${esc(t('swap'))}</button> <button type="button" class="btn sm ghost danger" data-rm="${i}">${esc(t('remove'))}</button></td></tr>`).join('')}</tbody></table></div>` : '';
+          <td style="text-align:right;white-space:nowrap"><button type="button" class="btn sm" data-swap="${i}">${esc(t('swap'))}</button> <button type="button" class="btn sm" data-rm="${i}">${esc(t('remove'))}</button></td></tr>`).join('')}</tbody></table></div>` : '';
       $$('[data-rm]').forEach((b) => b.addEventListener('click', () => { picked.splice(+b.dataset.rm, 1); drawList(); }));
       $$('[data-swap]').forEach((b) => b.addEventListener('click', async () => {
         const i = +b.dataset.swap, q = picked[i];
@@ -2714,7 +2755,7 @@
     };
     let recheck;
     const cnt = () => {
-      const r = emails();
+      const r = emails(); drawTot();
       $('#s_cnt').innerHTML = `<span class="chip ${r.bad.length ? 'warn' : r.ok.length ? 'ok' : ''}">${esc(t('validN', { a: r.ok.length, b: r.bad.length }))}</span>${r.bad.length ? ' <span class="small" style="color:var(--err)">' + r.bad.slice(0, 5).map(esc).join(', ') + '</span>' : ''}`;
       clearTimeout(recheck);
       if (picked.length) recheck = setTimeout(async () => {
@@ -2735,7 +2776,6 @@
       drawList();
     }
     $('#s_emails').addEventListener('input', cnt); cnt();
-    $('#s_cancel').onclick = () => { box.innerHTML = ''; };
     $('#sform').addEventListener('submit', async (e) => {
       e.preventDefault();
       const er = $('#s_err'); er.hidden = true;
@@ -2761,7 +2801,7 @@
 
   // ═════════════════════════ 範例庫（M2，僅 TW 講師） ═════════════════════════
   Object.assign(I18N.zh, {
-    library: '案件匯入', libPending: '待審 DMS 範例', libCases: '未上架 DMS 考題', bankTabQ: '變化題', bankTabCases: 'DMS 考題', sessTabQ: '變化題測驗', sessTabCases: 'DMS 考題測驗', libActive: '範例庫', libRequests: '申請匯入', reqTitle: '申請匯入 DMS 案件', reqHint: '貼上 DMS 的 Return ID，排程會自動讀取 DMS 資料。DMS 考題：整個案件直接當考題，完成後到「待審 DMS 考題」出題、核准，核准後就能考。DMS 範例：去識別化後到「待審 DMS 範例」初審，再到「題庫生成」做變化題（一次最多 30 筆）。兩個都勾，同一筆會兩種都做。',
+    library: '案件匯入', libPending: '待審 DMS 範例', libCases: '未上架 DMS 考題', bankTabQ: '變化題', bankTabCases: 'DMS 考題', sessTabQ: '變化題測驗', sessTabCases: 'DMS 考題測驗', libActive: '範例庫', libRequests: '申請匯入', reqTitle: '申請匯入 DMS 案件', reqHint: '貼上 DMS 的 Return ID，排程會自動讀取 DMS 資料。DMS 考題：整個案件直接當考題，完成後到「未上架 DMS 考題」出題、上架，上架後就能考。DMS 範例：去識別化後到「待審 DMS 範例」初審，再到「題庫生成」做變化題（一次最多 30 筆）。兩個都勾，同一筆會兩種都做。',
     reqUsage: '用途', reqUseCase: 'DMS 考題（原案件直接考）', reqUseSample: 'DMS 範例（AI 出變化題）', reqPickUsage: '請至少勾選一種用途', reqNoIds: '請輸入 Return ID',
     reqCaseOneHint: '勾選 DMS 考題時，一次申請一筆。', reqCaseOne: '勾選 DMS 考題時一次只能申請一筆 Return ID', reqPrevIds: '前幾次申退（選填）', reqPrevShort: '前幾次申退',
     reqPrevHint: '同一筆訂單之前申退的 Return ID，逗號分隔，最多 5 筆。專員作答時可以切換查看前一次申退的完整頁面。', reqCaseAdded: '已送出 DMS 考題申請 {id}',
@@ -2786,15 +2826,15 @@
     tagsNeeded: '請至少選一個標籤', reviewOnlyTw: '範例庫僅開放 TW 講師',
     noteTitle: '情境備註（為什麼導入這個範例）', optional: '（選填）', enPendingN: '{n} 個欄位',
     lkTitle: '鎖定區域', lkCount: '已鎖定 {n} 處', lkOn: '已鎖定：AI 出變化題時不能改（點一下解鎖）', lkOff: '點一下鎖定：AI 出變化題時不能改',
-    lkHint: '在下方案件內容點 🔓 鎖定判斷依據（聊聊、DRC、物流、商品、付款、申退備註、照片都可以鎖）。AI 出變化題時，鎖定的內容只會換句話說，意思和數字不變；要改內容請先解鎖、改完再鎖定。',
+    lkHint: '在下方案件內容點「鎖定」鎖定判斷依據（聊聊、DRC、物流、商品、付款、申退備註、照片都可以鎖）。AI 出變化題時，鎖定的內容只會換句話說，意思和數字不變；要改內容請先解鎖、改完再鎖定。',
     copySample: '複製範例', copyHint: '複製成新的待審範例，自己改出變化版（例如有協議／沒協議）', copyConfirm: '複製 {id} 成新的待審範例？鎖定區域會一起複製。', copyDone: '已複製為 {id}',
     lkWaitHint: '英文翻譯中，翻譯完成後才能修改。', lkReqFixed: '申請的方案、金額、原因、折抵與 DRC 提案，AI 出題時一律不會改，不用鎖；講師可以在「編輯題目」直接修改',
-    qeLockedNote: '有 {n} 處已鎖定，鎖定的欄位不能修改。要修改請先關閉編輯器、在範例頁點 🔒 解鎖，改完再鎖定。',
+    qeLockedNote: '有 {n} 處已鎖定，鎖定的欄位不能修改。要修改請先關閉編輯器、在範例頁點「已鎖定」 解鎖，改完再鎖定。',
     trSend: '送翻譯（{n} 欄）', trHint: '確認正解、判斷重點與內容後再送翻譯；排程下次執行時翻好英文（聊聊、DRC、申退備註用 DMS 翻譯）',
     bankEnPending: '有 {n} 個欄位的英文待翻譯：翻譯完成前，這題不能放進新的試卷（已發佈的試卷不受影響）。', bankEnBlock: '英文待翻譯，翻好前不能放進新試卷', bankEditUsed: '這題已用在已發佈的試卷；修改只影響之後的新試卷，已發佈的不會變。',
     spPick: '選範例', spHint: '勾選要出變化題的範例並填題數（預設 5 題）。只能選已核准、標好鎖定區域的範例；每批只看一個範例出題。',
     spBanked: '題庫已有', spCount: '題數', spNoLock: '還沒標鎖定區域，請先到範例頁鎖定判斷依據', spNoLockShort: '未鎖定', spNone: '這個主題還沒有已核准的範例', spSum: '{s} 個範例，共 {n} 題',
-    spFrom: '來自範例', spLockedNote: '🔒 底色標示的是來自範例鎖定區域的內容（意思應與範例相同），請特別留意。',
+    spFrom: '來自範例', spLockedNote: '底色標示的是來自範例鎖定區域的內容（意思應與範例相同），請特別留意。',
     trHint2: '排程下次執行時翻好英文（聊聊、DRC、申退備註用 DMS 翻譯，其他用 LLM）', trSent: '已送翻譯，排程下次執行時會翻好英文並通知', trWaiting: '已送翻譯，等待排程翻譯英文；翻譯完成前不能修改內容。', trCancel: '取消送翻譯',
   });
   Object.assign(I18N.en, {
@@ -2823,15 +2863,15 @@
     tagsNeeded: 'Pick at least one tag', reviewOnlyTw: 'Only TW trainers can use the sample library',
     noteTitle: 'Scenario note (why this sample was imported)', optional: '(optional)', enPendingN: '{n} field(s)',
     lkTitle: 'Locked areas', lkCount: '{n} locked', lkOn: 'Locked: the AI cannot change this when writing variations (click to unlock)', lkOff: 'Click to lock: the AI cannot change this when writing variations',
-    lkHint: 'Click 🔓 in the case below to lock the evidence for the judgement (chat, DRC, logistics, items, payment, remark, photos). When generating variants the AI may only reword locked content, keeping its meaning and numbers; to edit it, unlock, edit, then lock again.',
+    lkHint: 'Click Lock in the case below to lock the evidence for the judgement (chat, DRC, logistics, items, payment, remark, photos). When generating variants the AI may only reword locked content, keeping its meaning and numbers; to edit it, unlock, edit, then lock again.',
     copySample: 'Copy sample', copyHint: 'Copy into a new pending sample and edit it into a variant', copyConfirm: 'Copy {id} into a new pending sample? Locks are copied too.', copyDone: 'Copied as {id}',
     lkWaitHint: 'English is being translated; editing is available after translation.', lkReqFixed: 'The AI never changes the request solution, amount, reason, deduction or DRC offers, so no need to lock them; trainers can edit them in “Edit question”',
-    qeLockedNote: '{n} area(s) are locked and cannot be edited. To edit, close the editor, click 🔒 on the sample page to unlock, edit, then lock again.',
+    qeLockedNote: '{n} area(s) are locked and cannot be edited. To edit, close the editor, click Locked on the sample page to unlock, edit, then lock again.',
     trSend: 'Translate ({n} fields)', trHint: 'Check the answer, key point and content first; the scheduler translates the English on its next run (chat, DRC and remark via DMS translation)',
     bankEnPending: '{n} field(s) need English translation; this question cannot be added to new quizzes until translated (published quizzes are not affected).', bankEnBlock: 'English pending; cannot be added to new quizzes', bankEditUsed: 'This question is used in published quizzes; edits only affect new quizzes.',
     spPick: 'Samples', spHint: 'Tick the samples to vary and enter how many questions each (default 5). Only approved samples with locked areas can be used; each batch uses one sample.',
     spBanked: 'In bank', spCount: 'Count', spNoLock: 'No locked areas yet; lock the evidence on the sample page first', spNoLockShort: 'not locked', spNone: 'No approved samples for this topic yet', spSum: '{s} sample(s), {n} question(s)',
-    spFrom: 'From sample', spLockedNote: '🔒 Highlighted parts come from the sample’s locked areas (meaning should match the sample); check them carefully.',
+    spFrom: 'From sample', spLockedNote: 'Highlighted parts come from the sample’s locked areas (meaning should match the sample); check them carefully.',
     trHint2: 'The scheduler translates on its next run (chat, DRC and remark via DMS, the rest via LLM)', trSent: 'Sent for translation. The scheduler will translate on its next run and notify the group.', trWaiting: 'Waiting for the scheduler to translate the English; content cannot be edited until then.', trCancel: 'Cancel translation',
   });
   const reqChip = (s) => `<span class="chip ${s === 'done' ? 'ok' : s === 'failed' ? 'warn' : s === 'processing' || s === 'queued' ? 'info' : ''}">${esc(t('r_' + s))}</span>`;
@@ -2908,14 +2948,14 @@
         <div class="lib-main"><div class="lib-search"><input id="lq" type="search" placeholder="${esc(t('libSearchPh'))}" value="${esc(f.q)}" aria-label="${esc(t('libSearchPh'))}"><span class="small muted" id="lc"></span></div><div id="ll"></div></div></div>`;
       const inScope = (s) => !f.topic || s.topicId === f.topic;
       const drawSide = () => {
-        $('#ls').innerHTML = `<div class="lib-side-hd"><b>${esc(t('libTopicTags'))}</b><button class="btn sm" id="addTag" type="button">＋ ${esc(t('libTag'))}</button></div>
+        $('#ls').innerHTML = `<div class="lib-side-hd"><b>${esc(t('libTopicTags'))}</b><button class="btn sm" id="addTag" type="button">${esc(t('libAddTag'))}</button></div>
           <button type="button" class="lib-row ${!f.topic ? 'on' : ''}" data-topic="" data-tag=""><span>${esc(t('libAll'))}</span><span class="n">${all.length}</span></button>
           ${meta.topics.filter((tp) => tp.usage.includes('sample') || all.some((s) => (s.topicId || 'agreement') === tp.topicId)).map((tp) => {
             const mine = all.filter((s) => (s.topicId || 'agreement') === tp.topicId);
             const tags = meta.tags.filter((x) => x.topicId === tp.topicId);
             const untagged = mine.filter((s) => !s.tags.length).length;
             const off = (meta.inactiveTags || []).filter((x) => x.topicId === tp.topicId);
-            const row = (tag, label, n, editable, dim) => `<div class="lib-item ${dim ? 'off' : ''}"><button type="button" class="lib-row ${f.topic === tp.topicId && f.tag === tag ? 'on' : ''}" data-topic="${esc(tp.topicId)}" data-tag="${esc(tag)}"><span>${esc(label)}</span><span class="n">${n}</span></button>${editable ? `<button type="button" class="lib-edit" data-edit="${esc(tag)}" title="${esc(t('editTagTitle'))}" aria-label="${esc(t('editTagTitle'))}：${esc(label)}">✎</button>` : ''}</div>`;
+            const row = (tag, label, n, editable, dim) => `<div class="lib-item ${dim ? 'off' : ''}"><button type="button" class="lib-row ${f.topic === tp.topicId && f.tag === tag ? 'on' : ''}" data-topic="${esc(tp.topicId)}" data-tag="${esc(tag)}"><span>${esc(label)}</span><span class="n">${n}</span></button>${editable ? `<button type="button" class="lib-edit" data-edit="${esc(tag)}" title="${esc(t('editTagTitle'))}" aria-label="${esc(t('editTagTitle'))}：${esc(label)}">${lang === 'zh' ? '編輯' : 'Edit'}</button>` : ''}</div>`;
             return `<div class="lib-grp">${esc(L(tp.name))}</div>${row('', t('libAllInTopic'), mine.length)}
               ${tags.map((x) => row(x.tagId, L(x.name), mine.filter((s) => s.tags.includes(x.tagId)).length, true)).join('')}
               ${untagged ? row('-', t('libUntagged'), untagged) : ''}
@@ -2938,7 +2978,7 @@
         $('#ll').innerHTML = `<div class="card scroll-x"><table class="list"><thead><tr><th>${esc(t('colSampleId'))}</th><th>${esc(t('colPoint'))}</th><th>${esc(t('colAnswer2'))}</th><th>${esc(t('colTags'))}</th>${tab === 'pending' ? `<th>${esc(t('yourExpect'))}</th>` : ''}<th>${esc(t('colStatus2'))}</th><th class="hide-sm">${esc(t('colBy'))}</th></tr></thead><tbody>${
           list.map((s) => {
             const diff = tab === 'pending' && s.wantedTags && s.wantedTags.length && !s.wantedTags.every((x) => s.tags.includes(x));
-            return `<tr class="click" data-s="${esc(s.sampleId)}"><td><b>${esc(s.sampleId)}</b>${s.source === 'seed' ? ' <span class="chip">seed</span>' : ''}${s.fromSample ? ` <span class="chip" title="${esc(t('copySample'))}">⧉ ${esc(s.fromSample)}</span>` : ''}${s.importNotes ? ` <span class="chip warn" title="${esc(t('impNotesTitle'))}">! ${s.importNotes}</span>` : ''}</td><td>${esc(s.pointZh)}</td><td class="small">${esc(s.answer)}</td>
+            return `<tr class="click" data-s="${esc(s.sampleId)}"><td><b>${esc(s.sampleId)}</b>${s.source === 'seed' ? ' <span class="chip">seed</span>' : ''}${s.fromSample ? ` <span class="chip" title="${esc(t('copySample'))}">${lang === 'zh' ? '複製自' : 'From'} ${esc(s.fromSample)}</span>` : ''}${s.importNotes ? ` <span class="chip warn" title="${esc(t('impNotesTitle'))}">! ${s.importNotes}</span>` : ''}</td><td>${esc(s.pointZh)}</td><td class="small">${esc(s.answer)}</td>
               <td class="small">${s.tags.map((x) => `<span class="chip" style="margin:1px">${esc(tagName(x))}</span>`).join('')}</td>
               ${tab === 'pending' ? `<td class="small">${(s.wantedTags || []).map((x) => esc(tagName(x))).join('、')}${diff ? ' <span class="chip warn">≠</span>' : ''}</td>` : ''}
               <td>${smChip(s.status)}</td><td class="hide-sm small muted">${esc(s.requestedBy || s.approvedBy || '')}</td></tr>`;
@@ -3019,7 +3059,7 @@
     function drawReqs(reqs) {
       if (!reqs.length) { $('#rl').innerHTML = `<div class="empty-state">${esc(t('noReq'))}</div>`; return; }
       $('#rl').innerHTML = `<table class="list"><thead><tr><th>${esc(t('colReq'))}</th><th>${esc(t('reqUsage'))}</th><th>${esc(t('colRid'))}</th><th>${esc(t('colStatus2'))}</th><th>${esc(t('colWantedNote'))}</th><th class="hide-sm">${esc(t('colBy'))}</th><th>${esc(t('colResult'))}</th><th></th></tr></thead><tbody>${
-        reqs.map((r) => `<tr><td><b>${esc(r.requestId)}</b><div class="small soft">${esc(fmtDT(r.requestedAt))}</div></td>
+        reqs.map((r) => `<tr><td><b>${esc(r.requestId)}</b><div class="small soft">${esc(dt(r.requestedAt))}</div></td>
           <td><span class="chip ${r.kind === 'case' ? 'brand' : ''}">${esc(t(r.kind === 'case' ? 'reqKindCase' : 'reqKindSample'))}</span></td>
           <td class="mono small">${r.returnId ? esc(r.returnId) : `<span class="soft">${esc(t('ridCleared'))}</span>`}<div class="soft" style="font-family:inherit">${r.kind === 'case' ? caseCut(r) : r.cutoffAt ? esc(t('cutoffAtLabel', { t: fmtTW(r.cutoffAt) })) : r.noCutoff ? esc(t('noCutoffShort')) : ''}</div></td>
           <td>${reqChip(r.status)}${r.reason ? `<div class="small" style="color:var(--err)">${esc(r.reason)}</div>` : ''}</td>
@@ -3117,7 +3157,7 @@
       const sg = s.suggest, q = work.question, trw = !!s.translateWanted, { left, req } = caseHtml(q, trw ? 'show' : 'edit'), grp = topicGroup(meta, s.topicId);
       const nLock = DB().locks ? DB().locks.count(q) : 0, nEn = metaOf(s).enPending.length;
       const diff = s.wantedTags && s.wantedTags.length && sg && !s.wantedTags.every((x) => (sg.tags || []).includes(x));
-      const opts = (q.options || []).map((o) => `<div class="opt ${o.id === q.answer ? 'correct' : ''}"><b>${esc(o.id)}.</b> ${esc(L(o.text))}${o.id === q.answer ? `<span class="hint">✓ ${esc(t('correct'))}</span>` : ''}</div>`).join('');
+      const opts = (q.options || []).map((o) => `<div class="opt ${o.id === q.answer ? 'correct' : ''}"><b>${esc(o.id)}.</b> ${esc(L(o.text))}${o.id === q.answer ? `<span class="hint">${esc(t('correct'))}</span>` : ''}</div>`).join('');
       // ── 審核進度（V2.3）：把要處理的事照順序排成 5 步 ──
       const all = DB() && DB().check ? DB().check(q, meta.dms || dmsNow(), { allowEmptyEn: true }).errors : [];
       const { errors: errs, todo } = DB() && DB().splitKeyTodo ? DB().splitKeyTodo(all) : { errors: all, todo: [] };
@@ -3146,9 +3186,9 @@
       const s5 = s.status === 'active' ? `${esc(t('stApproved'))}${s.approvedBy ? `<br><span class="soft">${esc(s.approvedBy)}</span>` : ''}`
         : `<span class="soft">${esc(t(canAppr ? (ok2 ? 'stApprReady' : 'stApprNoLock') : dirty ? 'stApprSave' : 'stApprWait'))}</span>`;
       const a5 = s.status === 'active' ? '' : `<button class="btn sm ok" id="appr" ${canAppr ? '' : 'disabled'}>${esc(s.status === 'pending' ? t('approve') : t('reactivate'))}</button>`;
-      main.innerHTML = `<div class="row"><a href="#/library${s.status === 'pending' ? '?tab=pending' : '?tab=active'}">← ${esc(t('library'))}</a><h1>${esc(s.sampleId)}</h1>${smChip(s.status)}${s.source ? `<span class="chip">${esc(s.source)}</span>` : ''}${s.fromSample ? `<span class="chip">⧉ ${esc(s.fromSample)}</span>` : ''}
-          <span class="spacer"></span>${grp && q.type !== 'G' ? `<button class="btn brand" id="toG" ${trw ? 'disabled' : ''}>${esc(t('grpConvert'))}</button>` : ''}<button class="btn" id="copyS" title="${esc(t('copyHint'))}">⧉ ${esc(t('copySample'))}</button><button class="btn" id="qedit" ${trw ? 'disabled' : ''}>${esc(t('ceEdit'))}</button>
-          ${me.can.sample || s.status === 'active' || pending ? `<details class="mmenu"><summary class="btn" title="${esc(t('more'))}">⋯</summary><div class="mmenu-pop">
+      main.innerHTML = `<div class="row"><a href="#/library${s.status === 'pending' ? '?tab=pending' : '?tab=active'}">← ${esc(t('library'))}</a><h1>${esc(s.sampleId)}</h1>${smChip(s.status)}${s.source ? `<span class="chip">${esc(s.source)}</span>` : ''}${s.fromSample ? `<span class="chip">${lang === 'zh' ? '複製自' : 'From'} ${esc(s.fromSample)}</span>` : ''}
+          <span class="spacer"></span>${grp && q.type !== 'G' ? `<button class="btn brand" id="toG" ${trw ? 'disabled' : ''}>${esc(t('grpConvert'))}</button>` : ''}<button class="btn" id="copyS" title="${esc(t('copyHint'))}">${esc(t('copySample'))}</button><button class="btn" id="qedit" ${trw ? 'disabled' : ''}>${esc(t('ceEdit'))}</button>
+          ${me.can.sample || s.status === 'active' || pending ? `<details class="mmenu"><summary class="btn" >${esc(t('more'))}</summary><div class="mmenu-pop">
             ${pending ? `<button class="btn ghost danger" id="rej">${esc(t('reject'))}</button>` : s.status === 'active' ? `<button class="btn ghost danger" id="rej">${esc(t('deactivate'))}</button>` : ''}
             ${me.can.sample ? `<button class="btn ghost danger" id="delS">${esc(t('delSample'))}</button>` : ''}</div></details>` : ''}
           <button class="btn ${dirty && !trw ? 'brand' : ''}" id="save" ${dirty && !trw ? '' : 'disabled'} title="${esc(t(dirty ? 'saveHintOn' : 'saveHintOff'))}">${esc(t('save'))}</button></div>
@@ -3178,7 +3218,7 @@
         ${sg ? `<div class="card pad"><h4>${esc(t('aiSuggest'))}</h4>${(sg.tags || []).map((x) => `<span class="chip info" style="margin:2px">${esc(tagName(x))}</span>`).join('')}
             <div style="margin-top:6px"><b>${esc(sg.answer || '')}</b> · ${esc(sg.pointZh || '')}</div><div class="small muted">${esc(sg.reason || '')}</div>
             <button class="btn sm" id="applyAi" style="margin-top:8px">${esc(t('applyAi'))}</button></div>` : ''}
-        <div class="small soft" style="margin:-2px 2px 0">🔒 ${esc(t(trw ? 'lkWaitHint' : 'lkHint'))}</div>
+        <div class="small soft" style="margin:-2px 2px 0">${esc(t(trw ? 'lkWaitHint' : 'lkHint'))}</div>
         <div class="card detail"><div class="qbody"><div>${left}</div><div>${req}${opts ? `<h4>${esc(t('options'))}</h4>${opts}` : ''}
           ${q.type === 'G' ? `<h4>${esc(t('grpTitle', { n: (q.group || []).length }))} <span class="soft">· ${esc(t('grpKeyHint'))}</span></h4>${groupHtml(q, 'key')}` : ''}
           ${[['point', 'qPointIn'], ['modelAnswer', 'modelAnswer'], ['rubric', 'rubric'], ['explanation', 'explanation']].map(([k, lab]) => (q[k] && L(q[k]) ? `<h4>${esc(t(lab))}</h4><div class="box" style="white-space:pre-wrap">${esc(L(q[k]))}</div>` : '')).join('')}</div></div></div>`;
@@ -3314,7 +3354,7 @@
 
   // ───────── 主題設定（TW 講師） ─────────
   Object.assign(I18N.zh, {
-    colWantedNote: '預期分類 / 說明', settings: '主題設定', setTopic: '主題與判斷標準', setTags: '標籤', setOptions: '選項範本', setRoles: '使用者', setSystem: '系統設定', setEdits: '改動紀錄',
+    colWantedNote: '預期分類 / 說明', settings: '設定', setTopic: '主題與判斷標準', setTags: '標籤', setOptions: '選項範本', setRoles: '使用者', setSystem: '系統設定', setEdits: '改動紀錄',
     seedTitle: '建立初始資料', seedHint: '第一次使用 V2 時，請選擇初始資料檔（rrqp_seed.json，放在 RR Quiz Platform\\firebase 資料夾，不在 GitHub 上）。會建立「協議判斷」主題、判斷標準、標籤、選項範本與系統設定，並把你加入使用者名單。',
     seedPick: '選擇初始資料檔', seedRun: '建立初始資料', seedDone: '已建立：主題 {t} 個、標籤 {g} 個、選項範本 {o} 組', seedBad: '檔案不是有效的初始資料（JSON）',
     seedPreview: '主題 {t} 個、標籤 {g} 個、選項範本 {o} 組、系統設定 {s} 項',
@@ -3322,9 +3362,9 @@
     tCriteriaNote: '修改判斷標準並儲存後，版本號會自動 +1；題庫中依舊版本出的題目會標示「需重新確認」。', tHistory: '舊版判斷標準', tNoHistory: '還沒有舊版本。',
     tSave: '儲存主題', tSaved: '主題已儲存', tBumped: '判斷標準已升為 {v}', tBumpConfirm: '判斷標準有修改，儲存後會從 {a} 升為 {b}，題庫中依 {a} 出的題目會標示「需重新確認」。確定儲存？',
     tUntil: '使用到 {t}', zhL: '中文', enL: 'English', none: '（無）', unsavedLeave: '有未儲存的修改，確定要離開嗎？',
-    tagCol: '標籤', descCol: '說明', stateCol: '狀態', enabled: '啟用', editBtn: '編輯', addTagBtn: '＋ 新增標籤', noTags: '這個主題還沒有標籤。',
-    optAdd: '新增選項範本', optEdit: '編輯選項範本', optName: '範本名稱', optItems: '選項', optAddRow: '＋ 新增選項', optDel: '刪除範本', optDelConfirm: '刪除選項範本「{n}」？已經使用這組選項的題目不受影響。', optSaved: '選項範本已儲存', optDeleted: '選項範本已刪除', optIsDefault: '預設',
-    roleEmail: 'Email', roleRole: '身分', roleBy: '加入者', roleAdd: '新增使用者', roleAdmin: '管理員', roleAdminHint: '管理員：TW 講師的全部功能，加上這個「管理」頁（使用者、權限設定、組別、系統設定），而且一律可以刪除。', roleTw: 'TW 講師', roleBpo: 'BPO 講師', roleOwner: '擁有者（固定是管理員，寫在權限規則裡）', roleRemove: '移除', roleRemoveConfirm: '把 {e} 從使用者名單移除？之後他登入只會看到專員畫面。', roleAdded: '已加入 {e}', roleRemoved: '已移除 {e}', roleNotCompany: '非公司帳號，登入後讀不到任何資料，請移除',
+    tagCol: '標籤', descCol: '說明', stateCol: '狀態', enabled: '啟用', editBtn: '編輯', addTagBtn: '新增標籤', noTags: '這個主題還沒有標籤。',
+    optAdd: '新增選項範本', optEdit: '編輯選項範本', optName: '範本名稱', optItems: '選項', optAddRow: '新增選項', optDel: '刪除範本', optDelConfirm: '刪除選項範本「{n}」？已經使用這組選項的題目不受影響。', optSaved: '選項範本已儲存', optDeleted: '選項範本已刪除', optIsDefault: '預設',
+    roleEmail: 'Email', roleRole: '身分', roleBy: '加入者', roleAdd: '新增使用者', roleAdmin: '管理員', roleAdminHint: '管理員：TW 講師的全部功能，加上「設定」裡的系統管理（使用者、權限設定、組別、系統設定），而且一律可以刪除。', roleTw: 'TW 講師', roleBpo: 'BPO 講師', roleOwner: '擁有者（固定是管理員，寫在權限規則裡）', roleRemove: '移除', roleRemoveConfirm: '把 {e} 從使用者名單移除？之後他登入只會看到專員畫面。', roleAdded: '已加入 {e}', roleRemoved: '已移除 {e}', roleNotCompany: '非公司帳號，登入後讀不到任何資料，請移除',
     roleHint: '不在名單上的人用 Google 登入後都是專員，只看得到指派給自己的測驗。', sysKey: '項目', sysNote: '說明', sysValue: '數值', sysSaved: '已儲存', save: '儲存',
     setPerms: '權限設定', setV1: 'V1 資料搬移', setReset: '重置資料',
     setGroups: '組別', grpHint: '整個系統共用的組別（例如 C2C、Mall、CB），講師用來分類 DMS 考題。停用的組別不能再選，已經選了的案件保留。', grpName: '組別名稱', grpActive: '啟用', grpAdd: '新增組別', grpSaved: '已儲存組別',
@@ -3359,7 +3399,7 @@
     tDisable: '停用主題', tEnable: '重新啟用', tDisableConfirm: '停用「{n}」？停用後不能用它建立草稿或申請範例；已有的範例、草稿與題目不受影響。', tDisabled: '主題已停用', tEnabled: '主題已啟用',
     tInactiveNote: '這個主題已停用：不能用它建立草稿或申請範例。', tReasonsMoved: '申退原因與允許的申請方案是 DMS 系統規則，所有主題共用，請到',
     setDms: 'DMS 規則', dmsReasons: '申退原因 × 允許的申請方案', dmsReasonsHint: '題目編輯器、AI 出題與範例匯入都會檢查：申請方案（與買家第一筆 DRC 提案）必須是該原因允許的方案。之後 DRC 協商的提案不受限制。',
-    dmsZh: '中文（DMS 顯示）', dmsEn: '英文（DMS 顯示，題目使用這個）', dmsAliases: '舊名稱（以 ; 分隔）', dmsAliasPh: '例：Damaged Item', dmsAdd: '＋ 新增原因',
+    dmsZh: '中文（DMS 顯示）', dmsEn: '英文（DMS 顯示，題目使用這個）', dmsAliases: '舊名稱（以 ; 分隔）', dmsAliasPh: '例：Damaged Item', dmsAdd: '新增原因',
     dmsNotes: '其他 DMS 系統規則（文字，給 AI 出題與檢查參考）', dmsNotesHint: '無法用表格表示的規則，一行一條，例如「某情況下 DRC 不會出現某種選項」。', dmsSaved: 'DMS 規則已儲存',
     dmsDefault: '目前使用內建的預設規則（2025-Dec）。確認內容後按「儲存」，之後就以這裡為準。',
   });
@@ -3372,8 +3412,8 @@
     tCriteriaNote: 'Saving a change to the criteria bumps the version; bank questions written for the old version are marked Re-check.', tHistory: 'Previous criteria', tNoHistory: 'No previous versions yet.',
     tSave: 'Save topic', tSaved: 'Topic saved', tBumped: 'Criteria updated to {v}', tBumpConfirm: 'The criteria changed. Saving moves them from {a} to {b}, and bank questions written for {a} will be marked Re-check. Save?',
     tUntil: 'used until {t}', zhL: '中文', enL: 'English', none: '(none)', unsavedLeave: 'You have unsaved changes. Leave anyway?',
-    tagCol: 'Tag', descCol: 'Description', stateCol: 'Status', enabled: 'Enabled', editBtn: 'Edit', addTagBtn: '＋ Add tag', noTags: 'This topic has no tags yet.',
-    optAdd: 'Add option set', optEdit: 'Edit option set', optName: 'Name', optItems: 'Options', optAddRow: '＋ Add option', optDel: 'Delete set', optDelConfirm: 'Delete option set "{n}"? Questions that already use it are not affected.', optSaved: 'Option set saved', optDeleted: 'Option set deleted', optIsDefault: 'Default',
+    tagCol: 'Tag', descCol: 'Description', stateCol: 'Status', enabled: 'Enabled', editBtn: 'Edit', addTagBtn: 'Add tag', noTags: 'This topic has no tags yet.',
+    optAdd: 'Add option set', optEdit: 'Edit option set', optName: 'Name', optItems: 'Options', optAddRow: 'Add option', optDel: 'Delete set', optDelConfirm: 'Delete option set "{n}"? Questions that already use it are not affected.', optSaved: 'Option set saved', optDeleted: 'Option set deleted', optIsDefault: 'Default',
     roleEmail: 'Email', roleRole: 'Role', roleBy: 'Added by', roleAdd: 'Add user', roleAdmin: 'Admin', roleAdminHint: 'Admin: everything a TW trainer can do, plus this Admin page (users, permissions, groups, system settings), and can always delete.', roleTw: 'TW trainer', roleBpo: 'BPO trainer', roleOwner: 'Owner (always admin, set in the rules)', roleRemove: 'Remove', roleRemoveConfirm: 'Remove {e} from users? They will only see the agent view.', roleAdded: '{e} added', roleRemoved: '{e} removed', roleNotCompany: 'Not a company account: cannot read anything. Please remove.',
     roleHint: 'Anyone not on this list who signs in with Google is an agent and only sees quizzes assigned to them.', sysKey: 'Item', sysNote: 'Description', sysValue: 'Value', sysSaved: 'Saved', save: 'Save',
     setPerms: 'Permissions', setV1: 'V1 migration', setReset: 'Reset data',
@@ -3409,31 +3449,30 @@
     tDisable: 'Deactivate topic', tEnable: 'Reactivate', tDisableConfirm: 'Deactivate "{n}"? It can no longer be used for new drafts or sample requests. Existing samples, drafts and questions are not affected.', tDisabled: 'Topic deactivated', tEnabled: 'Topic reactivated',
     tInactiveNote: 'This topic is inactive: it cannot be used for new drafts or sample requests.', tReasonsMoved: 'Return reasons and allowed solutions are DMS system rules shared by all topics. Edit them in',
     setDms: 'DMS rules', dmsReasons: 'Return reason × allowed solutions', dmsReasonsHint: "Checked by the question editor, AI generation and sample import: the request solution (and the buyer's first DRC offer) must be allowed for the reason. Later DRC negotiation offers are not restricted.",
-    dmsZh: 'Chinese (as in DMS)', dmsEn: 'English (as in DMS, used in questions)', dmsAliases: 'Old names (separate with ;)', dmsAliasPh: 'e.g. Damaged Item', dmsAdd: '＋ Add reason',
+    dmsZh: 'Chinese (as in DMS)', dmsEn: 'English (as in DMS, used in questions)', dmsAliases: 'Old names (separate with ;)', dmsAliasPh: 'e.g. Damaged Item', dmsAdd: 'Add reason',
     dmsNotes: 'Other DMS system rules (text, for AI generation and checks)', dmsNotesHint: 'Rules that do not fit the table, one per line.', dmsSaved: 'DMS rules saved',
     dmsDefault: 'Using the built-in default rules (2025-Dec). Review them and press Save; from then on this page is the source of truth.',
   });
 
+  // 設定（2026-12-24）：原本的「主題設定」和「管理」合成一頁，左側選單；TW 講師看到出題設定，管理員多系統管理。類別、組別、錯誤主因、缺考原因各自一頁
+  const SET_TW = [['topic', 'setTopic', () => setTopicTab], ['tags', 'setTags', () => setTagsTab], ['options', 'setOptions', () => setOptionsTab], ['qtpl', 'setQtpl', () => setQtplTab], ['dms', 'setDms', () => setDmsTab]];
+  const SET_AD = [['roles', 'setRoles', () => setRolesTab], ['perms', 'setPerms', () => setPermsTab], ['groups', 'setGroups', () => setGroupsTab], ['cats', 'setCats', () => setListTab('cats')], ['errs', 'setErrs', () => setListTab('errs')], ['abs', 'setAbs', () => setListTab('abs')], ['system', 'setSystem', () => setSystemTab], ['edits', 'setEdits', () => setEditsTab]];
+  Object.assign(I18N.zh, { setCats: '測驗類別', setErrs: '錯誤主因', setAbs: '缺考原因', setGTw: '出題設定・TW 講師和管理員', setGAd: '系統管理・只有管理員' });
+  Object.assign(I18N.en, { setCats: 'Quiz categories', setErrs: 'Error causes', setAbs: 'Absence reasons', setGTw: 'Question settings · TW trainers and admins', setGAd: 'System · admins only' });
   async function viewSettings() {
     const params = new URLSearchParams(location.hash.split('?')[1] || '');
-    if (['roles', 'system'].includes(params.get('tab'))) { location.replace(me.isAdmin ? '#/admin?tab=' + params.get('tab') : '#/settings'); return; }
-    const TABS = ['topic', 'tags', 'options', 'qtpl', 'dms'];
-    const NAMES = { topic: 'setTopic', tags: 'setTags', options: 'setOptions', qtpl: 'setQtpl', dms: 'setDms' };
-    const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'topic';
-    shell('settings', `<div class="row"><h1>${esc(t('settings'))}</h1></div><div id="sb"><div class="empty-state"><span class="spin"></span></div></div>`);
-    let st;
-    try { st = await api('tw_status'); } catch (e) { showError(e, $('#sb')); return; }
-    if (!st.seeded) { renderSeed($('#sb')); return; }
-    $('#sb').innerHTML = `<div class="tabs">${TABS.map((k) => `<a class="tab ${k === tab ? 'on' : ''}" href="#/settings?tab=${k}">${esc(t(NAMES[k]))}</a>`).join('')}</div><div id="sp" style="margin-top:14px"><div class="empty-state"><span class="spin"></span></div></div>`;
+    const list = (me.role === 'tw' || me.isAdmin ? SET_TW : []).concat(me.isAdmin ? SET_AD : []), cur = list.find((y) => y[0] === params.get('tab')) || list[0];
+    const link = ([k, n]) => `<a class="side-i ${k === cur[0] ? 'on' : ''}" href="#/settings?tab=${k}"><span>${esc(t(n))}</span></a>`;
+    shell('settings', `<h1>${esc(t('settings'))}</h1><div class="split"><nav aria-label="${esc(t('settings'))}">${me.isAdmin ? `<div class="side-g">${esc(t('setGTw'))}</div>` : ''}${SET_TW.map(link).join('')}${me.isAdmin ? `<div class="side-hr"></div><div class="side-g">${esc(t('setGAd'))}</div>${SET_AD.map(link).join('')}` : ''}</nav>
+      <div><h2 id="spT">${esc(t(cur[1]))}</h2><div id="sp"><div class="empty-state"><span class="spin"></span></div></div></div></div>`);
+    UI.title(t(cur[1]));
     const box = $('#sp');
     try {
-      if (tab === 'topic') await setTopicTab(box);
-      else if (tab === 'tags') await setTagsTab(box);
-      else if (tab === 'options') await setOptionsTab(box);
-      else if (tab === 'qtpl') await setQtplTab(box);
-      else await setDmsTab(box);
-    } catch (e) { showError(e, box); }
+      if (SET_TW.includes(cur)) { const st = await api('tw_status'); if (!st.seeded) { renderSeed(box); return; } }
+      await cur[2]()(box);
+    } catch (e) { loadError(e, box, viewSettings); }
   }
+  const viewAdmin = () => viewSettings();
 
   function renderSeed(box) {
     let seed = null;
@@ -3469,7 +3508,7 @@
   /** 設定頁的主題選擇列（主題與判斷標準、標籤共用）；選擇記在網址 ?topic= */
   function topicPicker(meta, cur, tab) {
     return `<div class="row topic-pick"><b class="small">${esc(t('topic'))}</b>${meta.topics.map((x) => `<a class="tp ${x.topicId === cur ? 'on' : ''} ${x.active ? '' : 'off'}" href="#/settings?tab=${tab}&topic=${esc(x.topicId)}">${esc(L(x.name))}${x.active ? '' : ` <span class="chip warn">${esc(t('tagInactive'))}</span>`}</a>`).join('')}
-      ${tab === 'topic' ? `<span class="spacer"></span><label class="btn sm" style="display:inline-flex;align-items:center">${esc(t('tImport'))}<input type="file" id="tp_imp" accept=".json,application/json" hidden></label><button class="btn sm" id="tp_new" type="button">＋ ${esc(t('tAdd'))}</button>` : ''}</div>`;
+      ${tab === 'topic' ? `<span class="spacer"></span><label class="btn sm" style="display:inline-flex;align-items:center">${esc(t('tImport'))}<input type="file" id="tp_imp" accept=".json,application/json" hidden></label><button class="btn sm" id="tp_new" type="button">${esc(t('tAdd'))}</button>` : ''}</div>`;
   }
   const pickedTopic = (meta) => {
     const want = new URLSearchParams(location.hash.split('?')[1] || '').get('topic');
@@ -3529,7 +3568,7 @@
       <div class="small muted">${esc(t('tReasonsMoved'))} <a href="#/settings?tab=dms">${esc(t('setDms'))} →</a></div>
       <div><b>${esc(t('tRules'))}</b>${ta('t_rules', 12, topic.rules || '')}</div>
       <div><b>${esc(t('tGrading'))}</b><div class="small muted" style="margin:2px 0 6px">${esc(t('tGradingHint'))}</div>${ta('t_grade', 7, topic.gradingGuide || (DB().gradingGuide || ''))}</div>
-      <details><summary class="small">${esc(t('tHistory'))}（${(topic.history || []).length}）</summary>${(topic.history || []).length ? (topic.history || []).slice().reverse().map((h) => `<div style="margin-top:10px"><span class="chip">${esc(h.version)}</span> <span class="small muted">${esc(t('tUntil', { t: fmtDT(h.until) }))} · ${esc(h.by || '')}</span><pre class="small" style="white-space:pre-wrap;background:var(--chip);padding:10px;border-radius:8px">${esc(h.criteria)}</pre></div>`).join('') : `<div class="small muted" style="margin-top:8px">${esc(t('tNoHistory'))}</div>`}</details>
+      <details><summary class="small">${esc(t('tHistory'))}（${(topic.history || []).length}）</summary>${(topic.history || []).length ? (topic.history || []).slice().reverse().map((h) => `<div style="margin-top:10px"><span class="chip">${esc(h.version)}</span> <span class="small muted">${esc(t('tUntil', { t: dt(h.until) }))} · ${esc(h.by || '')}</span><pre class="small" style="white-space:pre-wrap;background:var(--chip);padding:10px;border-radius:8px">${esc(h.criteria)}</pre></div>`).join('') : `<div class="small muted" style="margin-top:8px">${esc(t('tNoHistory'))}</div>`}</details>
       <div class="row"><button class="btn brand" id="t_save" disabled>${esc(t('tSave'))}</button><span class="spacer"></span><button class="btn ${active ? 'danger' : ''}" id="t_act" type="button">${esc(t(active ? 'tDisable' : 'tEnable'))}</button></div></div>`;
     let dirty = false;
     const appendGap = (id) => {
@@ -3564,7 +3603,7 @@
     };
     $('#tp_new').onclick = () => addTopicDialog(meta).then((tp) => { if (tp) { topicsCache = null; libMeta = null; dirty = false; leaveGuard = null; location.hash = '#/settings?tab=topic&topic=' + tp.topicId; } });
     $('#t_act').onclick = async () => {
-      if (dirty && !window.confirm(t('unsavedLeave'))) return;
+      if (dirty && !(await UI.leaveBox({ title: t('unsavedTitle') }))) return;
       if (active && !(await confirmBox(t('tDisableConfirm', { n: L(topic.name) }), t('tDisable'), t('cancel'), true))) return;
       try { await api('tw_saveTopic', { topicId, baseUpdatedAt: topic.updatedAt, patch: { active: !active } }); dirty = false; leaveGuard = null; topicsCache = null; libMeta = null; toast(t(active ? 'tDisabled' : 'tEnabled')); viewSettings(); }
       catch (e) { toast(e.message, 5000); }
@@ -3579,7 +3618,7 @@
           ${real.map((o, k) => `<div class="row" style="gap:6px;margin:3px 0"><b class="mono" style="width:18px">${String.fromCharCode(97 + k)}.</b>
             <input type="text" data-go="${i}.${k}.zh" value="${esc(o.text.zh)}" placeholder="${esc(t('zhL'))}" style="flex:1;min-width:160px">
             <input type="text" data-go="${i}.${k}.en" value="${esc(o.text.en)}" placeholder="${esc(t('enL'))}" style="flex:1;min-width:160px">
-            ${real.length > 2 ? `<button type="button" class="btn sm ghost danger" data-gdel="${i}.${k}" title="${esc(t('grpOptDel'))}">✕</button>` : ''}</div>`).join('')}
+            ${real.length > 2 ? `<button type="button" class="btn sm" data-gdel="${i}.${k}" title="${esc(t('grpOptDel'))}">${esc(t('qeDel'))}</button>` : ''}</div>`).join('')}
           ${x.options.some((o) => o.id === 'na') ? `<div class="small soft" style="margin:3px 0 0 24px">na. ${esc(L(NA_TXT))}</div>` : ''}
           ${real.length < 10 ? `<button type="button" class="btn sm" style="margin:4px 0 0 24px" data-gadd="${i}">${esc(t('grpOptAdd'))}</button>` : ''}</div>`;
       }).join('');
@@ -3599,7 +3638,7 @@
     drawGrp();
     $$('[data-usage]', box).forEach((c) => c.addEventListener('change', () => c.parentElement.classList.toggle('on', c.checked)));
     $$('input,textarea,select', box).forEach((el) => el.addEventListener('input', mark));
-    leaveGuard = () => !dirty || window.confirm(t('unsavedLeave'));
+    leaveGuard = () => !dirty || { title: t('unsavedTitle') };
     $('#t_save').onclick = async () => {
       const crit = $('#t_crit').value;
       if (crit.trim() !== String(topic.criteria || '').trim()) {
@@ -3640,7 +3679,7 @@
     const meta = await api('t_topics');
     const tops = await Promise.all(meta.topics.map((x) => api('tw_getTopic', { topicId: x.topicId })));
     const def = new Set(tops.map((r) => r.topic.defaultOptionSet));
-    box.innerHTML = `<div class="row" style="margin-bottom:10px"><span class="spacer"></span><button class="btn" id="op_new">＋ ${esc(t('optAdd'))}</button></div>
+    box.innerHTML = `<div class="row" style="margin-bottom:10px"><span class="spacer"></span><button class="btn" id="op_new">${esc(t('optAdd'))}</button></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">${meta.optionSets.map((o) => `<div class="card pad" style="display:flex;flex-direction:column;gap:8px">
         <div class="row"><b>${esc(L(o.name))}</b>${def.has(o.setId) ? `<span class="chip info">${esc(t('optIsDefault'))}</span>` : ''}<span class="spacer"></span><button class="btn sm" data-op="${esc(o.setId)}">${esc(t('editBtn'))}</button></div>
         <ol class="small" style="margin:0;padding-left:20px">${o.options.map((x) => `<li>${esc(x.text.zh)} <span class="muted">/ ${esc(x.text.en)}</span></li>`).join('')}</ol></div>`).join('')}</div>`;
@@ -3658,7 +3697,7 @@
       <div class="row" style="margin-top:16px">${set && !isDefault ? `<button class="btn danger" id="os_del" type="button">${esc(t('optDel'))}</button>` : ''}<span class="spacer"></span><button class="btn" data-close="">${esc(t('cancel'))}</button><button class="btn brand" id="os_ok" type="button">${esc(t('save'))}</button></div>`,
     { wide: true, onMount: (el, close) => {
       const draw = () => {
-        $('#os_rows', el).innerHTML = opts.map((o, i) => `<div class="row" style="gap:6px"><b class="mono" style="width:18px">${String.fromCharCode(97 + i)}.</b><input data-i="${i}" data-l="zh" value="${esc(o.text.zh)}" placeholder="${esc(t('zhL'))}" style="${inStyle}"><input data-i="${i}" data-l="en" value="${esc(o.text.en)}" placeholder="${esc(t('enL'))}" style="${inStyle}">${opts.length > 2 ? `<button class="btn sm ghost" data-rm="${i}" type="button" aria-label="remove">✕</button>` : ''}</div>`).join('');
+        $('#os_rows', el).innerHTML = opts.map((o, i) => `<div class="row" style="gap:6px"><b class="mono" style="width:18px">${String.fromCharCode(97 + i)}.</b><input data-i="${i}" data-l="zh" value="${esc(o.text.zh)}" placeholder="${esc(t('zhL'))}" style="${inStyle}"><input data-i="${i}" data-l="en" value="${esc(o.text.en)}" placeholder="${esc(t('enL'))}" style="${inStyle}">${opts.length > 2 ? `<button class="btn sm ghost" data-rm="${i}" type="button" aria-label="remove">${esc(t('qeDel'))}</button>` : ''}</div>`).join('');
         $$('[data-i]', el).forEach((inp) => inp.addEventListener('input', () => { opts[+inp.dataset.i].text[inp.dataset.l] = inp.value; }));
         $$('[data-rm]', el).forEach((b) => b.addEventListener('click', () => { opts.splice(+b.dataset.rm, 1); draw(); }));
       };
@@ -3685,7 +3724,7 @@
         <b>${esc(x.q.zh)}</b><div class="small muted">${esc(x.q.en)}</div>
         ${x.type === 'mc' ? `${x.optSet ? `<div class="small"><span class="chip info">${esc(x.setMissing ? t('qtSetMissing') : t('qtFromSet', { n: L(x.setName) }))}</span></div>` : ''}
           <ol class="small" style="margin:0;padding-left:20px">${x.options.map((o) => `<li>${esc((o.text || {}).zh)} <span class="muted">/ ${esc((o.text || {}).en)}</span></li>`).join('')}</ol>` : ''}</div>`;
-    box.innerHTML = `<div class="row" style="margin-bottom:10px"><span class="small muted">${esc(t('qtHint'))}</span><span class="spacer"></span><button class="btn" id="qt_new">＋ ${esc(t('qtAdd'))}</button></div>
+    box.innerHTML = `<div class="row" style="margin-bottom:10px"><span class="small muted">${esc(t('qtHint'))}</span><span class="spacer"></span><button class="btn" id="qt_new">${esc(t('qtAdd'))}</button></div>
       ${list.length ? ['mc', 'short'].map((k) => { const xs = list.filter((x) => x.type === k); return xs.length ? `<h3 style="margin:14px 0 8px">${esc(t(k === 'short' ? 'qtShort' : 'qtMc'))}（${xs.length}）</h3>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px">${xs.map(card).join('')}</div>` : ''; }).join('') : `<div class="card empty-state">${esc(t('qtNone'))}</div>`}`;
     const open = (x) => qTplDialog(x, sets).then((v) => { if (v) viewSettings(); });
@@ -3710,7 +3749,7 @@
         const set = st.src && sets.find((x) => x.setId === st.src);
         box.innerHTML = `<b class="small">${esc(t('qtSrc'))}</b> <select id="qt_src" style="margin-left:8px;height:36px;border:1px solid var(--line2);border-radius:8px;padding:0 8px"><option value="">${esc(t('qtOwn'))}</option>${sets.map((x) => `<option value="${esc(x.setId)}" ${x.setId === st.src ? 'selected' : ''}>${esc(t('qtFromSet', { n: L(x.name) }))}</option>`).join('')}</select>
           ${set ? `<ol class="small" style="margin:8px 0 0;padding-left:20px">${set.options.map((o) => `<li>${esc(o.text.zh)} <span class="muted">/ ${esc(o.text.en)}</span></li>`).join('')}</ol><div class="small muted" style="margin-top:6px">${esc(t('qtSetNote'))}</div>`
-            : `<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${st.opts.map((o, i) => `<div class="row" style="gap:6px"><b class="mono" style="width:18px">${String.fromCharCode(65 + i)}.</b><input data-i="${i}" data-l="zh" value="${esc(o.text.zh)}" placeholder="${esc(t('zhL'))}" style="${inStyle}"><input data-i="${i}" data-l="en" value="${esc(o.text.en)}" placeholder="${esc(t('enL'))}" style="${inStyle}">${st.opts.length > 2 ? `<button class="btn sm ghost" data-rm="${i}" type="button" aria-label="remove">✕</button>` : ''}</div>`).join('')}</div>
+            : `<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${st.opts.map((o, i) => `<div class="row" style="gap:6px"><b class="mono" style="width:18px">${String.fromCharCode(65 + i)}.</b><input data-i="${i}" data-l="zh" value="${esc(o.text.zh)}" placeholder="${esc(t('zhL'))}" style="${inStyle}"><input data-i="${i}" data-l="en" value="${esc(o.text.en)}" placeholder="${esc(t('enL'))}" style="${inStyle}">${st.opts.length > 2 ? `<button class="btn sm ghost" data-rm="${i}" type="button" aria-label="remove">${esc(t('qeDel'))}</button>` : ''}</div>`).join('')}</div>
               ${st.opts.length < 10 ? `<button class="btn sm" id="qt_add" type="button" style="margin-top:8px">${esc(t('optAddRow'))}</button>` : ''}`}`;
         $('#qt_src', el).onchange = (e) => { st.src = e.target.value; draw(); };
         $$('[data-i]', el).forEach((inp) => inp.addEventListener('input', () => { st.opts[+inp.dataset.i].text[inp.dataset.l] = inp.value; }));
@@ -3775,7 +3814,7 @@
       $('#dm_rows').innerHTML = rows.map((r, i) => `<tr><td><input data-i="${i}" data-k="zh" value="${esc(r.zh)}" style="${cell};min-width:150px"></td><td><input data-i="${i}" data-k="en" value="${esc(r.en)}" style="${cell};min-width:330px"></td>
         ${SOL.map((x) => `<td style="text-align:center"><input type="checkbox" data-i="${i}" data-sol="${x}" ${r.solutions.includes(x) ? 'checked' : ''} aria-label="${esc(r.zh)} ${x}"></td>`).join('')}
         <td><input data-i="${i}" data-k="aliases" value="${esc((r.aliases || []).join('; '))}" placeholder="${esc(t('dmsAliasPh'))}" style="${cell};min-width:160px"></td>
-        <td><button class="btn sm ghost danger" data-rm="${i}" type="button" aria-label="${esc(t('qeDel'))}">✕</button></td></tr>`).join('');
+        <td><button class="btn sm" data-rm="${i}" type="button" aria-label="${esc(t('qeDel'))}">${esc(t('qeDel'))}</button></td></tr>`).join('');
       $$('#dm_rows input[data-k]').forEach((el) => el.addEventListener('input', () => { const r = rows[+el.dataset.i]; if (el.dataset.k === 'aliases') r.aliases = el.value.split(';').map((x) => x.trim()).filter(Boolean); else r[el.dataset.k] = el.value; mark(); }));
       $$('#dm_rows input[data-sol]').forEach((el) => el.addEventListener('change', () => { const r = rows[+el.dataset.i]; r.solutions = SOL.filter((x) => (x === el.dataset.sol ? el.checked : r.solutions.includes(x))); mark(); }));
       $$('#dm_rows [data-rm]').forEach((b) => b.addEventListener('click', () => { rows.splice(+b.dataset.rm, 1); mark(); draw(); }));
@@ -3783,7 +3822,7 @@
     draw();
     $('#dm_add').onclick = () => { rows.push({ zh: '', en: '', solutions: ['Return and Refund'], aliases: [] }); mark(); draw(); };
     $('#dm_notes').addEventListener('input', mark);
-    leaveGuard = () => !dirty || !dms.saved || window.confirm(t('unsavedLeave'));
+    leaveGuard = () => !dirty || !dms.saved || { title: t('unsavedTitle') };
     $('#dm_save').onclick = async () => {
       $('#dm_save').disabled = true;
       try { const r = await api('tw_saveDms', { reasons: rows, notes: $('#dm_notes').value, baseUpdatedAt: dms.updatedAt }); dmsRules = r.dms; topicsCache = null; libMeta = null; dirty = false; leaveGuard = null; toast(t('dmsSaved')); viewSettings(); }
@@ -3813,108 +3852,72 @@
   async function setSystemTab(box) {
     const r = await api('tw_getSettings');
     const keys = Object.keys(r.values);
-    box.innerHTML = `<div class="card scroll-x"><table class="list"><thead><tr><th>${esc(t('sysKey'))}</th><th>${esc(t('sysNote'))}</th><th>${esc(t('sysValue'))}</th><th></th></tr></thead><tbody>${keys.map((k) => `<tr><td class="mono small">${esc(k)}</td><td class="small">${esc(r.values[k].note || '')}</td><td><input type="number" step="any" min="0" data-k="${esc(k)}" value="${esc(r.values[k].value)}" style="width:96px;height:34px;border:1px solid var(--line2);border-radius:8px;padding:0 8px"></td><td style="text-align:right"><button class="btn sm" data-sv="${esc(k)}">${esc(t('save'))}</button></td></tr>`).join('')}</tbody></table></div>`;
+    box.innerHTML = `<div class="card scroll-x"><table class="list"><thead><tr><th>${esc(t('sysKey'))}</th><th>${esc(t('sysNote'))}</th><th>${esc(t('sysValue'))}</th><th></th></tr></thead><tbody>${keys.map((k) => `<tr><td class="mono small">${esc(k)}</td><td class="small">${esc(r.values[k].note || '')}</td><td><input type="number" step="any" min="0" data-k="${esc(k)}" value="${esc(r.values[k].value)}" style="width:96px;height:34px;border:1px solid var(--line2);border-radius:8px;padding:0 8px"></td><td style="text-align:right"><button class="btn sm" data-sv="${esc(k)}">${esc(t('save'))}</button></td></tr>`).join('')}</tbody></table></div>
+      <div class="card panel" style="margin-top:14px"><b>補寫錯題題號</b><div class="small soft">2026-12-24 以前公布的測驗，專員的「要複習」只看得到分數。按一次補上題號，不會動到分數；之後公布的會自動帶。讀取次數大約是已公布的場次 × 每場交卷人數 × 2，建議在當天沒有考試的時候做。</div><div><button class="btn" type="button" id="fillW">補寫</button></div></div>`;
+    $('#fillW').onclick = async () => {
+      if (!(await confirmBox('補寫已公布測驗的錯題題號？\n只補題號，不會動到分數和測驗狀態。', '補寫'))) return;
+      $('#fillW').disabled = true;
+      try { const r = await api('x_fillWrong'); toast(`已檢查 ${r.sessions} 場，補寫 ${r.filled} 筆成績`, 5000); } catch (e) { toast(e.message, 6000); }
+      $('#fillW').disabled = false;
+    };
     $$('[data-sv]', box).forEach((b) => b.addEventListener('click', async () => {
       const k = b.dataset.sv, v = $(`[data-k="${k}"]`, box).value;
       try { await api('tw_saveSetting', { key: k, value: v }); toast(t('sysSaved')); } catch (e) { toast(e.message, 4500); }
     }));
   }
 
-  // ───────── 管理（只有管理員）：使用者、權限設定、組別、系統設定 ─────────
-  async function viewAdmin() {
-    const params = new URLSearchParams(location.hash.split('?')[1] || '');
-    // 2026-11-20 拿掉「重置資料」：只清變化題卻會把 DMS 案件／圖片共用的編號（C、I）一起歸零，上線後不能再用
-    // 2026-12-02 拿掉「V1 資料搬移」（搬完了；舊連結的轉址還在）
-    // 2026-12-10 加「改動紀錄」：講師從匯入到上架改了哪些地方（只有管理員看得到）
-    const TABS = ['roles', 'perms', 'groups', 'system', 'edits'];
-    const NAMES = { roles: 'setRoles', perms: 'setPerms', groups: 'setGroups', system: 'setSystem', edits: 'setEdits', v1: 'setV1', reset: 'setReset' };
-    const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'roles';
-    shell('admin', `<div class="row"><h1>${esc(t('navAdmin'))}</h1><span class="small muted">${esc(t('adminHint'))}</span></div>
-      <div class="tabs">${TABS.map((k) => `<a class="tab ${k === tab ? 'on' : ''}" href="#/admin?tab=${k}">${esc(t(NAMES[k]))}</a>`).join('')}</div><div id="sp" style="margin-top:14px"><div class="empty-state"><span class="spin"></span></div></div>`);
-    const box = $('#sp');
-    try {
-      if (tab === 'roles') await setRolesTab(box);
-      else if (tab === 'perms') await setPermsTab(box);
-      else if (tab === 'groups') await setGroupsTab(box);
-      else if (tab === 'edits') await setEditsTab(box);
-      else await setSystemTab(box);
-    } catch (e) { showError(e, box); }
-  }
-
+  // ───────── 系統管理（只有管理員）：使用者、權限設定、組別、類別、錯誤主因、缺考原因、系統設定、改動紀錄；頁面在 viewSettings ─────────
+  // 2026-11-20 拿掉「重置資料」：只清變化題卻會把 DMS 案件／圖片共用的編號（C、I）一起歸零，上線後不能再用
+  // 2026-12-10 加「改動紀錄」：講師從匯入到上架改了哪些地方（只有管理員看得到）
   /** 組別（管理員）：整個系統共用的分類；停用的組別不能再選，已經用在案件上的保留 */
-  // 2026-12-14：組別頁下面多兩份清單——測驗類別（發佈 DMS 考題測驗必填）、缺考原因（單場頁標註沒交卷的人）
-  async function setGroupsTab(outer) {
-    outer.innerHTML = '<div id="grpBox"></div><div id="catList" style="margin-top:16px"></div><div id="errList" style="margin-top:16px"></div><div id="absList" style="margin-top:16px"></div>';
-    const box = $('#grpBox', outer);
-    if (window.RRQP_EXAM) {
-      const xm = await api('x_meta');
-      listEditor($('#catList', outer), { key: 'quizCats', title: '測驗類別', hint: '發佈 DMS 考題測驗時必選一個，歷史成績的長期追蹤依類別看。停用的類別不能再選，已經用在測驗上的保留。「固定題目」是每場都考同樣題目的類別（例如晨練），依題目順序填名稱，長期追蹤會多出各題正確率；不是固定題目就留空。勾「錯誤註記」的類別，閱卷批改時沒拿滿分的人可以註記錯誤主因和 Remark。「考試預設打亂」是新增考試時自動帶入的打亂順序，講師可以單場再改；已經發佈的測驗不受影響。', items: xm.cats, add: '新增類別', qs: true, note: true, shuffle: true });
-      // 錯誤主因（2026-12-22）：講師、BPO 標註在閱卷批改時選；所有開啟錯誤註記的類別共用
-      listEditor($('#errList', outer), { key: 'errReasons', title: '錯誤主因', hint: '閱卷批改時註記沒拿滿分的原因，所有開啟錯誤註記的類別共用。停用的原因不能再選，已經註記的保留。「其他」要寫 Remark。英文名稱給英文介面用。', items: xm.errReasons || [], add: '新增原因', en: true });
-      listEditor($('#absList', outer), { key: 'absReasons', title: '缺考原因', hint: '測驗結束後，講師在單場頁的「作答進度」幫沒交卷的人標註；有標註的算免考，不算缺考。「離職」標了會問要不要從常用名單移除，「其他」要填備註。', items: xm.reasons, add: '新增原因', en: true });
-    }
+  async function setGroupsTab(box) {
     const meta = await api('t_topics');
     let items = meta.groups.map((x) => Object.assign({}, x)), dirty = false;
-    const draw = () => {
-      box.innerHTML = `<div class="card pad" style="display:flex;flex-direction:column;gap:12px;max-width:640px">
-        <div class="small muted">${esc(t('grpHint'))}</div>
-        <table class="list"><thead><tr><th>${esc(t('grpName'))}</th><th style="text-align:center">${esc(t('grpActive'))}</th><th></th></tr></thead><tbody>
-        ${items.map((x, i) => `<tr><td><input type="text" data-gn="${i}" value="${esc(x.name)}" maxlength="30" style="width:100%;height:34px;border:1px solid var(--line2);border-radius:8px;padding:0 10px"></td>
-          <td style="text-align:center"><input type="checkbox" data-ga="${i}" ${x.active ? 'checked' : ''}></td>
-          <td style="text-align:right;white-space:nowrap"><button class="btn sm ghost" data-gu="${i}" ${i ? '' : 'disabled'}>↑</button><button class="btn sm ghost" data-gd="${i}" ${i < items.length - 1 ? '' : 'disabled'}>↓</button>
-            ${x.id ? '' : `<button class="btn sm ghost danger" data-gx="${i}">${esc(t('del'))}</button>`}</td></tr>`).join('')}</tbody></table>
-        <div class="row"><button class="btn" id="g_add" type="button">＋ ${esc(t('grpAdd'))}</button><span class="spacer"></span><button class="btn brand" id="g_save" ${dirty ? '' : 'disabled'}>${esc(t('save'))}</button></div></div>`;
-      const touch = () => { dirty = true; $('#g_save').disabled = false; leaveGuard = () => !dirty || window.confirm(t('unsavedLeave')); };
-      $$('[data-gn]', box).forEach((el) => el.addEventListener('input', () => { items[+el.dataset.gn].name = el.value; touch(); }));
-      $$('[data-ga]', box).forEach((el) => el.addEventListener('change', () => { items[+el.dataset.ga].active = el.checked; touch(); }));
-      const move = (i, d) => { const x = items.splice(i, 1)[0]; items.splice(i + d, 0, x); dirty = true; draw(); };
-      $$('[data-gu]', box).forEach((el) => el.addEventListener('click', () => move(+el.dataset.gu, -1)));
-      $$('[data-gd]', box).forEach((el) => el.addEventListener('click', () => move(+el.dataset.gd, 1)));
-      $$('[data-gx]', box).forEach((el) => el.addEventListener('click', () => { items.splice(+el.dataset.gx, 1); dirty = true; draw(); }));
-      $('#g_add').onclick = () => { items.push({ id: '', name: '', active: true }); dirty = true; draw(); const ins = $$('[data-gn]', box); ins[ins.length - 1].focus(); };
-      $('#g_save').onclick = async () => {
-        $('#g_save').disabled = true;
-        try { const r = await api('ad_saveGroups', { items }); items = r.groups.map((x) => Object.assign({}, x)); dirty = false; leaveGuard = null; topicsCache = null; libMeta = null; toast(t('grpSaved')); draw(); }
-        catch (e) { toast(e.message, 5000); $('#g_save').disabled = false; }
-      };
-    };
-    draw();
+    listEditor(box, { title: t('setGroups'), hint: t('grpHint'), items, add: t('grpAdd'), save: async (list) => { const r = await api('ad_saveGroups', { items: list }); topicsCache = null; libMeta = null; return r.groups; } });
   }
+  // 測驗類別（發佈 DMS 考題測驗必填）、錯誤主因（閱卷批改註記）、缺考原因（標註沒交卷的人）：2026-12-24 從組別頁拆成各自一頁
+  const setListTab = (kind) => async (box) => {
+    const xm = await api('x_meta'), one = (key, title, cfg) => listEditor(box, Object.assign({ title, save: async (list) => (await api('ad_saveList', { key, items: list })).items }, cfg));
+    if (kind === 'cats') return one('quizCats', '測驗類別', { items: xm.cats, add: '新增類別', qs: true, note: true, shuffle: true, hint: '新增 DMS 考題測驗時必選，長期追蹤依類別看。停用後不能再選，已經用在測驗上的保留。「固定題目」是每場都考同樣題目的類別（例如晨練），依題目順序填，長期追蹤會多出各題正確率。勾「錯誤註記」的類別，閱卷時可以註記錯誤主因和 Remark。「考試預設打亂」在新增考試時自動帶入，講師可以單場再改；已經發佈的測驗不受影響。' });
+    if (kind === 'errs') return one('errReasons', '錯誤主因', { items: xm.errReasons || [], add: '新增原因', en: true, hint: '閱卷時註記沒拿滿分的原因，所有開啟錯誤註記的類別共用。停用的原因不能再選，已經註記的保留。「其他」要寫 Remark。英文名稱給英文介面用。' });
+    return one('absReasons', '缺考原因', { items: xm.reasons, add: '新增原因', en: true, hint: '測驗結束後，講師在「作答進度」幫沒交卷的人標註；有標註的算免考，不算缺考。「離職」標了會問要不要從常用名單移除，「其他」要填 Remark。' });
+  };
 
-  /** 名稱＋啟用的清單編輯器（測驗類別、缺考原因；和組別同樣的樣子） */
+  /** 名稱＋啟用的清單編輯器（組別、測驗類別、錯誤主因、缺考原因共用）。cfg：title、hint、items、add、save(list)＝存檔回傳新清單；qs／note／shuffle／en＝要不要多那幾欄 */
   function listEditor(box, cfg) {
     let items = cfg.items.map((x) => Object.assign({}, x)), dirty = false;
-    const k = cfg.key;
+    const SH = [['opt', '選項'], ['case', '案件'], ['mod', '考題']];
+    const guard = () => { leaveGuard = () => !dirty || { title: t('unsavedTitle'), save: async () => save() }; };
+    const touch = () => { dirty = true; $('[data-lsave]').disabled = false; guard(); };
+    async function save() {
+      try { items = (await cfg.save(items)).map((x) => Object.assign({}, x)); dirty = false; leaveGuard = null; toast('已儲存' + cfg.title); if (box.isConnected) draw(); return true; }
+      catch (e) { toast(e.message, 5000); return false; }
+    }
     const draw = () => {
-      box.innerHTML = `<div class="card pad" style="display:flex;flex-direction:column;gap:12px;max-width:640px"><h2>${esc(cfg.title)}</h2>
-        <div class="small muted">${esc(cfg.hint)}</div>
-        <table class="list"><thead><tr><th>名稱</th><th style="text-align:center">啟用</th>${cfg.note ? '<th style="text-align:center">錯誤註記</th>' : ''}<th></th></tr></thead><tbody>
-        ${items.map((x, i) => `<tr><td><input type="text" data-ln="${i}" value="${esc(x.name)}" maxlength="30" style="width:100%;height:34px;border:1px solid var(--line2);border-radius:8px;padding:0 10px">
-          ${cfg.en ? `<input type="text" data-le="${i}" value="${esc(x.en || '')}" placeholder="English name (optional)" maxlength="40" style="width:100%;height:30px;margin-top:4px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;font-size:13px">` : ''}
-          ${cfg.qs ? `<input type="text" data-lq="${i}" value="${esc((x.qs || []).join('、'))}" placeholder="固定題目（選填，依順序用、分隔）：真實退貨原因判斷、協議判斷" style="width:100%;height:30px;margin-top:4px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;font-size:13px">` : ''}
-          ${cfg.shuffle ? `<div class="row small" style="gap:12px;margin-top:6px"><span class="muted">考試預設打亂</span>${[['opt', '選項'], ['case', '案件順序'], ['mod', '考題順序']].map(([sk, nm]) => `<label style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" data-ls="${i}" data-lsk="${sk}" ${(x.shuffle || {})[sk] ? 'checked' : ''}>${nm}</label>`).join('')}</div>` : ''}</td>
-          <td style="text-align:center"><input type="checkbox" data-la="${i}" ${x.active ? 'checked' : ''}></td>${cfg.note ? `<td style="text-align:center"><input type="checkbox" data-lnote="${i}" ${x.note ? 'checked' : ''} aria-label="錯誤註記"></td>` : ''}
-          <td style="text-align:right;white-space:nowrap"><button class="btn sm ghost" data-lu="${i}" ${i ? '' : 'disabled'}>↑</button><button class="btn sm ghost" data-ld="${i}" ${i < items.length - 1 ? '' : 'disabled'}>↓</button>
-            ${x.id ? '' : `<button class="btn sm ghost danger" data-lx="${i}">${esc(t('del'))}</button>`}</td></tr>`).join('')}</tbody></table>
-        <div class="row"><button class="btn" data-ladd type="button">＋ ${esc(cfg.add)}</button><span class="spacer"></span><button class="btn brand" data-lsave ${dirty ? '' : 'disabled'}>${esc(t('save'))}</button></div></div>`;
-      const sv = $('[data-lsave]', box);
-      const touch = () => { dirty = true; sv.disabled = false; leaveGuard = () => !dirty || window.confirm(t('unsavedLeave')); };
-      $$('[data-ln]', box).forEach((el) => el.addEventListener('input', () => { items[+el.dataset.ln].name = el.value; touch(); }));
-      $$('[data-la]', box).forEach((el) => el.addEventListener('change', () => { items[+el.dataset.la].active = el.checked; touch(); }));
-      $$('[data-lnote]', box).forEach((el) => el.addEventListener('change', () => { items[+el.dataset.lnote].note = el.checked; touch(); }));
-      $$('[data-ls]', box).forEach((el) => el.addEventListener('change', () => { const x = items[+el.dataset.ls]; x.shuffle = Object.assign({}, x.shuffle, { [el.dataset.lsk]: el.checked }); touch(); }));
-      $$('[data-le]', box).forEach((el) => el.addEventListener('input', () => { items[+el.dataset.le].en = el.value; touch(); }));
-      $$('[data-lq]', box).forEach((el) => el.addEventListener('input', () => { items[+el.dataset.lq].qs = el.value.split(/[、,，;；\n]+/).map((q) => q.trim()).filter(Boolean); touch(); }));
-      const move = (i, d) => { const x = items.splice(i, 1)[0]; items.splice(i + d, 0, x); dirty = true; draw(); };
+      if ($('#spT')) $('#spT').outerHTML = `<div class="row" id="spT"><h2>${esc(cfg.title)}</h2><span class="spacer"></span><button class="btn" type="button" data-ladd>${esc(cfg.add)}</button><button class="btn brand" type="button" data-lsave ${dirty ? '' : 'disabled'}>${esc(t('save'))}</button></div>`;
+      box.innerHTML = `<div class="stack"><div class="small soft">${esc(cfg.hint)}</div>
+        <div class="card scroll-x"><table class="list setl"><thead><tr><th>${cfg.en || !cfg.qs ? '名稱' : '類別名稱'}</th>${cfg.en ? '<th>英文名稱</th>' : ''}${cfg.qs ? '<th style="width:30%">固定題目</th>' : ''}${cfg.shuffle ? '<th>考試預設打亂</th>' : ''}${cfg.note ? '<th>錯誤註記</th>' : ''}<th>啟用</th><th></th></tr></thead><tbody>
+        ${items.map((x, i) => `<tr><td><input type="text" class="f" data-ln="${i}" value="${esc(x.name)}" maxlength="30" aria-label="名稱"></td>
+          ${cfg.en ? `<td><input type="text" class="f" data-le="${i}" value="${esc(x.en || '')}" placeholder="選填" maxlength="40" aria-label="英文名稱"></td>` : ''}
+          ${cfg.qs ? `<td><input type="text" class="f" data-lq="${i}" value="${esc((x.qs || []).join('、'))}" placeholder="選填，用、分隔" aria-label="固定題目"></td>` : ''}
+          ${cfg.shuffle ? `<td class="nowrap">${SH.map(([sk, nm]) => `<label style="margin-right:10px"><input type="checkbox" data-ls="${i}" data-lsk="${sk}" ${(x.shuffle || {})[sk] ? 'checked' : ''}> ${nm}</label>`).join('')}</td>` : ''}
+          ${cfg.note ? `<td><input type="checkbox" data-lnote="${i}" ${x.note ? 'checked' : ''} aria-label="錯誤註記"></td>` : ''}
+          <td><input type="checkbox" data-la="${i}" ${x.active ? 'checked' : ''} aria-label="啟用"></td>
+          <td class="acts-c"><button class="btn sm" type="button" data-lu="${i}" ${i ? '' : 'disabled'}>上移</button> <button class="btn sm" type="button" data-ld="${i}" ${i < items.length - 1 ? '' : 'disabled'}>下移</button>${x.id ? '' : ` <button class="btn sm" type="button" data-lx="${i}">刪除</button>`}</td></tr>`).join('')}</tbody></table></div>
+        <div class="small soft">已經存過的只能停用，不能刪除；剛新增還沒存的可以刪除。</div></div>`;
+      const on = (sel, ev, fn) => $$(sel, box).forEach((el) => el.addEventListener(ev, () => { fn(el); touch(); }));
+      on('[data-ln]', 'input', (el) => { items[+el.dataset.ln].name = el.value; });
+      on('[data-le]', 'input', (el) => { items[+el.dataset.le].en = el.value; });
+      on('[data-lq]', 'input', (el) => { items[+el.dataset.lq].qs = el.value.split(/[、,，;；\n]+/).map((q) => q.trim()).filter(Boolean); });
+      on('[data-la]', 'change', (el) => { items[+el.dataset.la].active = el.checked; });
+      on('[data-lnote]', 'change', (el) => { items[+el.dataset.lnote].note = el.checked; });
+      on('[data-ls]', 'change', (el) => { const x = items[+el.dataset.ls]; x.shuffle = Object.assign({}, x.shuffle, { [el.dataset.lsk]: el.checked }); });
+      const move = (i, d) => { const x = items.splice(i, 1)[0]; items.splice(i + d, 0, x); touch(); draw(); };
       $$('[data-lu]', box).forEach((el) => el.addEventListener('click', () => move(+el.dataset.lu, -1)));
       $$('[data-ld]', box).forEach((el) => el.addEventListener('click', () => move(+el.dataset.ld, 1)));
-      $$('[data-lx]', box).forEach((el) => el.addEventListener('click', () => { items.splice(+el.dataset.lx, 1); dirty = true; draw(); }));
-      $('[data-ladd]', box).onclick = () => { items.push(Object.assign({ id: '', name: '', active: true }, cfg.shuffle ? { shuffle: { opt: true, case: true, mod: false } } : {})); dirty = true; draw(); const ins = $$('[data-ln]', box); ins[ins.length - 1].focus(); };
-      sv.onclick = async () => {
-        sv.disabled = true;
-        try { const r = await api('ad_saveList', { key: k, items }); items = r.items.map((x) => Object.assign({}, x)); dirty = false; leaveGuard = null; toast('已儲存' + cfg.title); draw(); }
-        catch (e) { toast(e.message, 5000); sv.disabled = false; }
-      };
+      $$('[data-lx]', box).forEach((el) => el.addEventListener('click', () => { items.splice(+el.dataset.lx, 1); touch(); draw(); }));
+      $('[data-ladd]').onclick = () => { items.push(Object.assign({ id: '', name: '', active: true }, cfg.shuffle ? { shuffle: { opt: true, case: true, mod: false } } : {})); touch(); draw(); const ins = $$('[data-ln]', box); ins[ins.length - 1].focus(); };
+      $('[data-lsave]').onclick = async () => { $('[data-lsave]').disabled = true; if (!(await save())) $('[data-lsave]').disabled = false; };
     };
     draw();
   }
@@ -3945,7 +3948,7 @@
       <div class="card scroll-x"><table class="list"><thead><tr><th>${esc(t('permPage'))}</th><th>${esc(t('permAction'))}</th>${th(ROLES)}</tr></thead><tbody>
       ${r.keys.map((k) => `<tr><td class="small">${esc(t(PAGE[k]))}</td><td><b>${esc(t('perm_' + k))}</b><div class="small soft">${esc(t('permd_' + k))}</div></td>${ROLES.map((x) => `<td style="text-align:center">${cell(k, x)}</td>`).join('')}</tr>`).join('')}
       </tbody></table></div>
-      <div class="row" style="margin-top:12px"><span class="small muted">${r.updatedBy ? esc(t('permLast', { by: r.updatedBy, at: fmtDT(r.updatedAt) })) : ''}</span><span class="spacer"></span><button class="btn brand" id="pm_save" disabled>${esc(t('save'))}</button></div>`;
+      <div class="row" style="margin-top:12px"><span class="small muted">${r.updatedBy ? esc(t('permLast', { by: r.updatedBy, at: dt(r.updatedAt) })) : ''}</span><span class="spacer"></span><button class="btn brand" id="pm_save" disabled>${esc(t('save'))}</button></div>`;
     const flip = (obj, k, role, on) => { if (on && !obj[k].includes(role)) obj[k].push(role); else if (!on) obj[k] = obj[k].filter((x) => x !== role); $('#pm_save').disabled = false; };
     $$('[data-pk]', box).forEach((c) => c.addEventListener('change', () => flip(perms, c.dataset.pk, c.dataset.pr, c.checked)));
     $$('[data-gk]', box).forEach((c) => c.addEventListener('change', () => flip(pages, c.dataset.gk, c.dataset.pr, c.checked)));
@@ -4041,7 +4044,7 @@
       // 3 案件
       const caseHtml = !list.length ? '<div class="small muted">沒有資料</div>'
         : `<table class="list"><thead><tr><th>案件</th><th>主要講師</th><th>上架</th><th>實際編輯</th><th>改動</th><th>存檔</th><th>原樣</th><th>英文檢查</th></tr></thead><tbody>
-          ${list.map((r) => `<tr class="click" data-case="${esc(r.id)}"><td><b>${esc(r.id)}</b> ${esc(r.title)}${r.copyOf ? `<div class="small muted">複製自 ${esc(r.copyOf)}</div>` : ''}</td><td>${esc(short(r.main)) || '-'}</td><td class="small">${r.at ? esc(fmtDT(r.at)) : '-'}</td>
+          ${list.map((r) => `<tr class="click" data-case="${esc(r.id)}"><td><b>${esc(r.id)}</b> ${esc(r.title)}${r.copyOf ? `<div class="small muted">複製自 ${esc(r.copyOf)}</div>` : ''}</td><td>${esc(short(r.main)) || '-'}</td><td class="small">${r.at ? esc(dt(r.at)) : '-'}</td>
             <td>${r.at ? mins(r.sec) + ' 分鐘' : '-'}</td><td>${r.ok !== 'none' ? count(r) + ' 處' : '-'}</td><td>${savesTxt(r)}</td><td class="small">${r.at ? ORIG[r.ok] || '' : '-'}</td>
             <td class="small">${r.tx ? `${mins(txSecOf(r))} 分鐘<div class="muted">改 ${r.tx.man || 0}／確認 ${r.tx.ok || 0}</div>` : '-'}</td></tr>
             ${F.caseOpen === r.id ? `<tr><td colspan="8" id="ed_case"><span class="spin"></span></td></tr>` : ''}`).join('')}</tbody></table>`;
@@ -4093,7 +4096,7 @@
       if (!$('#ed_case')) return;
       const by = new Map();
       (log.changes || []).forEach((c) => { if (!by.has(c.a)) by.set(c.a, []); by.get(c.a).push(c); });
-      const times = [['匯入', log.importAt], ['第一次編輯', log.firstEditAt], ['上架', log.approvedAt]].filter((x) => x[1]).map(([n, v]) => `${n} ${fmtDT(v)}`).join('　');
+      const times = [['匯入', log.importAt], ['第一次編輯', log.firstEditAt], ['上架', log.approvedAt]].filter((x) => x[1]).map(([n, v]) => `${n} ${dt(v)}`).join('　');
       const eds = Object.entries(log.editSec || {}).map(([w, x]) => `${short(w)} ${mins(x)} 分鐘`).join('、');
       $('#ed_case').innerHTML = `<div class="small" style="display:flex;flex-direction:column;gap:6px">
         <div class="muted">${esc(times)}${eds ? '　實際編輯：' + esc(eds) : ''}${log.origKind ? '　原樣：' + esc(ORIG[log.origKind] || log.origKind) + (log.origKind === 'partial' ? '（第 ' + log.origRev + ' 次存檔後的內容，之前的改動沒有算到）' : '') : ''}</div>

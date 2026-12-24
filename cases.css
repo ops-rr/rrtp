@@ -40,7 +40,7 @@ main.cq-full{max-width:none;padding:0;gap:0}
 
 /* ───────── 案件庫清單 ───────── */
 .cql-req{display:grid;grid-template-columns:200px 1fr 1fr auto;gap:10px;align-items:end}
-.cql-req label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.cql-req label{display:flex;flex-direction:column;gap:4px;font-size: 13px;color:var(--muted)}
 .cql-req input{height:38px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;background:#fff}
 .cql-filter{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .cql-filter input[type=search]{height:36px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;min-width:260px;background:#fff}
@@ -89,7 +89,7 @@ main.cq-full{max-width:none;padding:0;gap:0}
 .cq .thumb{position:relative;width:40px;height:40px;border-radius:4px;overflow:hidden;background:#eee;cursor:zoom-in;border:1px solid var(--line)}
 .cq .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .cq .thumb.video:after{content:"▶";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;background:rgba(0,0,0,.25)}
-.cq .thumb .x{position:absolute;top:1px;right:1px;width:15px;height:15px;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:9px;line-height:15px;padding:0;z-index:2}
+.cq .thumb .x{position:absolute;top:1px;right:1px;height:16px;border:0;border-radius:4px;padding:0 4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;line-height:16px;z-index:2}
 .cq .tblwrap{overflow-x:auto;margin-top:18px;border:1px solid var(--line);border-radius:4px}
 .cq .tbltitle{font-weight:500;color:var(--ink);margin:18px 0 0}
 .cq table{border-collapse:collapse;min-width:100%}
@@ -234,13 +234,13 @@ main.cq-full{max-width:none;padding:0;gap:0}
 .cq-bar .extimer.warn{color:#b91c1c;background:#fef2f2}
 .cq-bar .exscore{font-size:14px}.cq-bar .exscore b{font-size:18px;color:var(--brand)}
 /* 講師看作答足跡（在測驗頁，不在 .cq 裡） */
-.fp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff;font-size:13px}
+.fp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff;font-size: 13px}
 .fpm{display:flex;gap:10px;flex-wrap:wrap}
 .fpm>div{background:var(--chip);border-radius:8px;padding:6px 12px;min-width:110px}
-.fpm b{display:block;font-size:17px}.fpm span{font-size:12px;color:var(--muted)}
-.fpl{font-size:12px;color:var(--muted);margin:10px 0 4px}
+.fpm b{display:block;font-size: 18px}.fpm span{font-size: 13px;color:var(--muted)}
+.fpl{font-size: 13px;color:var(--muted);margin:10px 0 4px}
 .fpr{display:flex;gap:6px;flex-wrap:wrap}
-.fpc{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--soft)}
+.fpc{font-size: 13px;border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--soft)}
 .fpc.ok{background:#ecfdf3;border-color:#b7e4c7;color:#166534}
 .fpflag{margin-top:10px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:8px;padding:6px 10px}
 .fpv{margin:0;padding-left:18px}
@@ -441,28 +441,28 @@ main.cq-full{max-width:none;padding:0;gap:0}
 .cq .sop-rec{margin-left:6px;font-size:11px;padding:1px 6px;border-radius:8px;background:#eef7ee;color:#2e7d32;white-space:nowrap}
 
 /* SOP 路徑批改比對（2026-11-21 第 3 步）；講師畫面（exam.js）也用 */
-.sop-rv{border:1px solid #e3e6ec;border-radius:8px;padding:10px;margin:6px 0;background:#fff;font-size:13px}
+.sop-rv{border:1px solid #e3e6ec;border-radius:8px;padding:10px;margin:6px 0;background:#fff;font-size: 13px}
 .sop-rv-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-weight:700;margin-bottom:6px}
 .sop-rv-auto{margin-left:auto;font-weight:400;color:#555}
 .sop-ok{color:#2e7d32}.sop-ng{color:#c62828}.sop-chk{color:#b26a00;font-size:12px;border:1px solid #f0c36d;border-radius:8px;padding:0 5px}
-.sop-chg{font-size:11px;font-weight:400;color:#b26a00;margin-left:6px}
-.sop-tag{font-size:11px;color:#2673dd;border:1px solid #b9d3f5;border-radius:6px;padding:0 4px;margin-right:4px}
+.sop-chg{font-size: 13px;font-weight:400;color:#b26a00;margin-left:6px}
+.sop-tag{font-size: 13px;color:#2673dd;border:1px solid #b9d3f5;border-radius:6px;padding:0 4px;margin-right:4px}
 .sop-rv-t{width:100%;border-collapse:collapse;table-layout:fixed}
 .sop-rv-t td,.sop-rv-t th{white-space:normal;word-break:break-word;overflow-wrap:anywhere}
 .sop-rv-t th,.sop-rv-t td{border-bottom:1px solid #eef0f4;padding:5px 6px;text-align:left;vertical-align:top}
 .sop-rv-t th:first-child,.sop-rv-t td:first-child{width:3em;color:#888;white-space:nowrap;word-break:keep-all;overflow-wrap:normal}
-.sop-rv-t th .soft{font-weight:400;font-size:12px}
+.sop-rv-t th .soft{font-weight:400;font-size: 13px}
 .sop-rv-bad td{background:#fdecea}.sop-rv-after td{color:#999}
 .sop-rv-sub{margin:10px 0 4px;font-weight:700}
 .sop-rv-act{border-top:1px dashed #e3e6ec;padding:6px 0}
 .sop-rv-node{font-weight:600}
 .sop-rv-op{margin:6px 0 0 12px}
 .sop-rv-opk{display:flex;align-items:center;gap:6px;font-weight:600;flex-wrap:wrap}
-.sop-rv-ft{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:4px;font-size:12px}
+.sop-rv-ft{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:4px;font-size: 13px}
 .sop-rv-ft th,.sop-rv-ft td{border-bottom:1px solid #eef0f4;padding:4px 6px;text-align:left;vertical-align:top;white-space:normal;word-break:break-word;overflow-wrap:anywhere}
 .sop-rv-ft th{color:#888;font-weight:400;background:#fafbfc}
 .sop-rv-ft th:nth-child(1){width:30%}
-.sop-rv-legend{margin-left:12px;font-weight:400;font-size:12px;color:#666}
+.sop-rv-legend{margin-left:12px;font-weight:400;font-size: 13px;color:#666}
 .sop-rv-legend i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin:0 3px 0 6px}
 .sop-rv-legend i.bad{background:#fdecea;border:1px solid #f3b6b0}.sop-rv-legend i.chk{background:#fff8e6;border:1px solid #f0d48a}
 .sop-rv-ft tr.bad td{background:#fdecea}.sop-rv-ft tr.chk td{background:#fff8e6}
@@ -471,9 +471,9 @@ main.cq-full{max-width:none;padding:0;gap:0}
 .xsop{border:1px solid var(--line,#e5e5e5);border-radius:8px;padding:10px 12px;margin-bottom:10px;background:#fff}
 .xsop-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .xsop-em{word-break:break-all}
-.xsop-tag{font-size:12px;padding:2px 8px;border-radius:10px;background:#f1f1f1;color:#555;white-space:nowrap}
+.xsop-tag{font-size: 13px;padding:2px 8px;border-radius:10px;background:#f1f1f1;color:#555;white-space:nowrap}
 .xsop-tag.ok{background:#e8f5ec;color:#1e7a3c}.xsop-tag.bad{background:#fdecea;color:#c0392b}.xsop-tag.chk{background:#fff8e6;color:#8a6100}
-.xsop-sc{white-space:nowrap;font-size:14px}
+.xsop-sc{white-space:nowrap;font-size: 14px}
 .xsop-d{margin-top:8px}.xsop-d>summary{cursor:pointer;color:var(--brand,#ee4d2d)}
 .xsop-d .sop-rv{max-width:none}
 
@@ -490,7 +490,7 @@ main.cq-full{max-width:none;padding:0;gap:0}
 .sopi-html a{color:var(--brand,#ee4d2d);text-decoration:underline}
 
 /* 選擇題：複選標示（2026-11-23） */
-.mc-multi{display:inline-block;white-space:nowrap;margin-left:8px;padding:1px 8px;border-radius:10px;background:#fff3e0;color:#b45309;font-size:12px;font-weight:600;vertical-align:middle}
+.mc-multi{display:inline-block;white-space:nowrap;margin-left:8px;padding:1px 8px;border-radius:10px;background:#fff3e0;color:#b45309;font-size: 13px;font-weight:600;vertical-align:middle}
 .cq .copt.multi .l{border-radius:3px}
 
 /* 編輯畫面上方（2026-11-23 改版）：路徑＋大字標題、右邊精簡動作、設定摘要列＋提醒標籤 */
@@ -540,7 +540,7 @@ main.cq-full{max-width:none;padding:0;gap:0}
 .cq .sopc-q .cbtn:hover{border-color:#a8a8b3}
 .lib-row.sys,.lib-row.sys .n{color:#c2410c}
 .lib-row.sys.on{background:#fdeee8}
-.cql-sopline{font-size:12px;color:#c2410c;margin-top:3px}
+.cql-sopline{font-size: 13px;color:#c2410c;margin-top:3px}
 .cq .cqa-c.on{border-color:currentColor}
 .cq #cqSettings.ed2{position:sticky}
 .cq .cqa-pop{position:absolute;right:16px;top:calc(100% - 4px);z-index:30;width:420px;max-width:calc(100vw - 32px);box-sizing:border-box;background:#fff;border:1px solid #e5e5ea;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.10);padding:10px 12px;font-size:13px;line-height:1.6}
@@ -557,7 +557,7 @@ main.cq-full{max-width:none;padding:0;gap:0}
 .cql-tb td:not(.t){white-space:nowrap}
 .cql-tb td:nth-child(3){white-space:normal;min-width:120px}
 /* 批改頁的標準答案：保留講師填的換行，太長在框裡捲動（2026-11-24） */
-.xstd{white-space:pre-wrap;word-break:break-word;background:#f7f7f9;border:1px solid #ececf0;border-radius:8px;padding:8px 10px;margin:4px 0 10px;font-size:13px;line-height:1.6;color:#444}
+.xstd{white-space:pre-wrap;word-break:break-word;background:#f7f7f9;border:1px solid #ececf0;border-radius:8px;padding:8px 10px;margin:4px 0 10px;font-size: 13px;line-height:1.6;color:#444}
 /* 已上架的「答案與詳解」：唯讀 */
 .cq.view [contenteditable]{cursor:text;outline:none}
 /* 英文對照（2026-11-24）：視窗放在 #cq 外面，顏色寫死（.cq 的變數讀不到） */
@@ -616,3 +616,11 @@ main.cq-full{max-width:none;padding:0;gap:0}
 .cq .dt-line .fl-ed:empty::before{content:attr(data-ph);color:#b0b4bc}
 .cq .dt-line .fl-x,.cq .dt-line .fl-add{border:1px solid #e3e3e8;background:#fff;border-radius:4px;font-size:11px;line-height:18px;padding:0 6px;margin-left:4px;color:#e11d48;cursor:pointer}
 .cq .dt-line .fl-add{color:#555;margin-left:0}
+
+/* 作答狀態列（2026-12-24）：已作答的文字、儲存失敗的整條提示、交卷按鈕和全站一樣用橘色 */
+.cq-bar .exdone{color:var(--ok);font-size:12px;margin-left:4px}.cq-bar .exnav button.on{background:#fff;border-color:#c2410c;color:#c2410c;font-weight:700}
+.cq-bar .cbtn.go{background:#c2410c;border-color:#c2410c;color:#fff;font-weight:700}
+.exalert{flex:1 0 100%;display:flex;align-items:center;gap:16px;background:#b91c1c;color:#fff;border-radius:8px;padding:10px 16px;font-size:14px}.exalert>div{flex:1}.exalert>div>b{font-size:15px}
+.exalert.ok{background:#eaf6ee;color:#15803d}
+
+.cq .ectl button,.cq .mbtn{white-space:nowrap;flex:none}.cq .ectl{display:inline-flex;gap:4px}

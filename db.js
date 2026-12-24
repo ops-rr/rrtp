@@ -121,7 +121,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-23d';
+const VERSION = 'V2-2026-12-24a';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -189,10 +189,10 @@ const needSop = async () => { const m = await whoAmI(); if (!m.can.sopTeach && !
 const needSopEdit = async () => { const m = await whoAmI(); if (!m.can.sopEdit) fail('沒有編輯教學場景的權限 / No permission to edit lessons'); return m; };
 const needTeacher = async () => { const m = await whoAmI(); if (!m.isTeacher) fail('Teacher access only / 僅限講師'); return m; };
 const needTW = async () => { const m = await whoAmI(); if (m.role !== 'tw') fail('TW teacher access only / 僅限 TW 講師'); return m; };
-const needRetake = async () => { const m = await whoAmI(); if (!m.can.retake) fail('你沒有退回重考的權限（管理員可在「管理 → 權限設定」開放） / You do not have permission to return attempts'); return m; };
+const needRetake = async () => { const m = await whoAmI(); if (!m.can.retake) fail('你沒有退回重考的權限（管理員可在「設定 → 權限設定」開放） / You do not have permission to return attempts'); return m; };
 const needReader = async () => { const m = await whoAmI(); if (!m.isReader) fail('Teacher or TL access only / 僅限講師或 TL'); return m; };
 const needAdmin = async () => { const m = await whoAmI(); if (!m.isAdmin) fail('只有管理員可以使用 / Admins only'); return m; };
-const needDelete = async (k) => { const m = await whoAmI(); if (!m.can[k]) fail('你沒有刪除權限（管理員可在「管理 → 權限設定」設定） / You do not have delete permission'); return m; };
+const needDelete = async (k) => { const m = await whoAmI(); if (!m.can[k]) fail('你沒有刪除權限（管理員可在「設定 → 權限設定」設定） / You do not have delete permission'); return m; };
 
 /** 主題用途：sample = 範例出題（AI）、case = DMS 考題；舊資料沒有設定 = 兩種都用 */
 const TOPIC_USAGE = ['sample', 'case'];
@@ -1696,7 +1696,7 @@ const M4 = {
     const rows = await S.query('sessions', 'assignees', 'array-contains', m.email);
     const atts = await Promise.all(rows.map((s) => S.get('sessions/' + s.id + '/attempts/' + m.email).catch(() => null)));
     const res = await Promise.all(rows.map((s) => (s.released ? S.get('results/' + s.id + '_' + m.email).catch(() => null) : null)));
-    return { serverNow: t, sessions: rows.map((s, i) => { const at = attemptOut(s, atts[i], t); if (res[i]) at.score = res[i].score; return Object.assign(sessionOut(s.id, s, t), { attempt: at }); })
+    return { serverNow: t, sessions: rows.map((s, i) => { const at = attemptOut(s, atts[i], t); if (res[i]) { at.score = res[i].score; at.total = res[i].total; at.wrong = (res[i].review || []).map((y) => y.seq); } return Object.assign(sessionOut(s.id, s, t), { attempt: at }); })
       .sort((a, b) => b.sessionId.localeCompare(a.sessionId)) };
   },
 
@@ -3314,6 +3314,8 @@ function xScore(key, att, grade) {
   });
   return { score: Math.round(score * 10) / 10, total: 100, raw: r2(raw), rawTotal: r2(rawTotal), pending, detail };
 }
+/** 沒拿滿分的題號（1-2、2-1）：部分給分、沒給分（算 0 分）也算 */
+const xWrongNos = (key, detail) => (key.cases || []).flatMap((c, i) => c.mods.map((m, qi) => (m.points > 0 && !((detail[i + ':' + m.id] || 0) >= m.points - 1e-9) ? `${i + 1}-${qi + 1}` : '')).filter(Boolean));
 const xAnswersIn = (v, n) => {
   const out = {};
   for (let i = 0; i < n; i++) {
@@ -3845,6 +3847,24 @@ const EXAM = {
     return { ok: true };
   },
 
+  /**
+   * 補寫錯題題號（2026-12-24，管理員在「設定 → 系統設定」按一次）：12-24 以前公布的測驗，專員的成績沒有存錯題題號，「要複習」只看得到分數。
+   * 只補 v3results 的 wrong，不動分數、不動測驗狀態。
+   */
+  x_fillWrong: async () => {
+    const m = await whoAmI();
+    if (!m.isAdmin) fail('只有管理員可以補寫 / Admins only');
+    const all = (await S.list('v3sessions')).filter((s) => s.released);
+    let n = 0;
+    for (const s of all) {
+      const [key, atts] = await Promise.all([S.get(`v3sessions/${s.id}/paper/key`), S.list(`v3sessions/${s.id}/attempts`)]);
+      const res = await Promise.all(atts.filter((a) => a.submittedAt).map((a) => S.get(`v3results/${s.id}_${a.id}`).then((r) => (r ? { id: a.id, r } : null)).catch(() => null)));
+      const ops = res.filter((y) => y && !Array.isArray(y.r.wrong)).map((y) => ({ op: 'update', path: `v3results/${s.id}_${y.id}`, data: { wrong: xWrongNos(key || {}, y.r.detail || {}) } }));
+      if (ops.length) { await S.batch(ops); n += ops.length; }
+    }
+    return { sessions: all.length, filled: n };
+  },
+
   /** 考試：公布成績（寫 v3results 給專員看；專員也讀得到正解與詳解） */
   x_release: async (b) => {
     const m = await needTeacher();
@@ -3854,7 +3874,7 @@ const EXAM = {
     const [atts, key, grades] = await Promise.all([S.list(`v3sessions/${sid}/attempts`), S.get(`v3sessions/${sid}/paper/key`), S.list(`v3sessions/${sid}/grades`)]);
     const ops = atts.filter((a) => a.submittedAt).map((a) => {
       const r = xScore(key || {}, a, grades.find((g) => g.id === a.id));
-      return { op: 'set', path: `v3results/${sid}_${a.id}`, data: { email: a.id, sessionId: sid, title: s.title, score: r.score, total: r.total, raw: r.raw, rawTotal: r.rawTotal, detail: r.detail, releasedAt: t, releasedBy: m.email } };
+      return { op: 'set', path: `v3results/${sid}_${a.id}`, data: { email: a.id, sessionId: sid, title: s.title, score: r.score, total: r.total, raw: r.raw, rawTotal: r.rawTotal, detail: r.detail, wrong: xWrongNos(key || {}, r.detail), releasedAt: t, releasedBy: m.email } };
     });
     ops.push({ op: 'update', path: 'v3sessions/' + sid, data: { released: true, releasedAt: t } },
       { op: 'update', path: 'meta/v3SessionIndex', data: { ['items.' + sid + '.released']: true } });
@@ -3905,7 +3925,7 @@ const EXAM = {
     const rows = await S.query('v3sessions', 'assignees', 'array-contains', m.email);
     const atts = await Promise.all(rows.map((s) => S.get(`v3sessions/${s.id}/attempts/${m.email}`).catch(() => null)));
     const res = await Promise.all(rows.map((s) => (s.released ? S.get(`v3results/${s.id}_${m.email}`).catch(() => null) : null)));
-    return { serverNow: t, sessions: rows.map((s, i) => Object.assign(xSessionOut(s.id, s, t), { attempt: attemptOut(s, atts[i], t), score: res[i] ? res[i].score : null, total: res[i] ? res[i].total : null }))
+    return { serverNow: t, sessions: rows.map((s, i) => Object.assign(xSessionOut(s.id, s, t), { attempt: attemptOut(s, atts[i], t), score: res[i] ? res[i].score : null, total: res[i] ? res[i].total : null, wrong: res[i] ? res[i].wrong || null : null }))
       .sort((a, b) => b.sessionId.localeCompare(a.sessionId)) };
   },
 
@@ -4022,7 +4042,7 @@ async function xResultsOf(sid, s) {
   const det = {};
   const rows = (s.assignees || []).map((email) => {
     const a = atts.find((x) => x.id === email), st = attemptOut(s, a, t);
-    if (st.status !== 'submitted') return { email, absence: sessionState(s, t) === 'open' ? null : absOf(s, email), status: st.status === 'not_started' && sessionState(s, t) !== 'open' ? 'expired' : st.status, score: null, total: null, pct: null, mcRate: null, wrong: [], flags: [], secs: 0, leaves: 0, leaveSecs: 0, extraMin: (a && Number(a.extraMin)) || 0 };
+    if (st.status !== 'submitted') return { email, absence: sessionState(s, t) === 'open' ? null : absOf(s, email), status: st.status === 'not_started' && !['open', 'scheduled'].includes(sessionState(s, t)) ? 'expired' : st.status, score: null, total: null, pct: null, mcRate: null, wrong: [], flags: [], secs: 0, leaves: 0, leaveSecs: 0, extraMin: (a && Number(a.extraMin)) || 0 };
     const r = xScore(key || {}, a, grades.find((x) => x.id === email)), track = xTrackOut(a.track) || {};
     det[email] = r.detail;
     const nts = notesOf(grades.find((x) => x.id === email));      // 錯誤註記（2026-12-22）
@@ -4582,14 +4602,14 @@ const EXAM_RESULTS = {
       const sum = await S.get(`v3sessions/${sid}/summary/main`).catch(() => null);
       if (!sum || sum.fp !== xSummaryFp(s)) await xSaveSummary(sid, s, r, t);
     }
-    return Object.assign(r, { reasons: await loadList('absReasons'), errReasons, noteOn: !!(cats.find((c) => c.id === s.cat) || {}).note });
+    return Object.assign(r, { reasons: await loadList('absReasons'), cats, errReasons, noteOn: !!(cats.find((c) => c.id === s.cat) || {}).note });
   },
   x_agentHistory: async (b) => {
     await needReader();
     const email = String(b.email || '').trim().toLowerCase();
     const rows = await S.query('v3sessions', 'assignees', 'array-contains', email);
     const items = await Promise.all(rows.map(async (s) => { const r = await xResultsOf(s.id, s); return { session: r.session, row: r.rows.find((x) => x.email === email) }; }));
-    return { email, coachLine: await coachLine(), items: items.sort((x, y) => x.session.startAt - y.session.startAt) };
+    return { email, coachLine: await coachLine(), reasons: await loadList('absReasons'), items: items.sort((x, y) => x.session.startAt - y.session.startAt) };
   },
   /**
    * 錯誤註記（2026-12-22 Chris）：一次存多位專員 { email: { '案件序:題': { r: 原因, t: Remark } 或 null（清掉） } }
@@ -4677,7 +4697,7 @@ async function api(action, payload = {}) {
     devReads: PREVIEW ? () => S.reads : undefined,
     check: (q, rules, opt) => checkQuestion(q, rules, opt),
     caseAgentView,
-    xFlags, sopGrade, qRight, xRight, mcKey, mcMulti, mcOk,                                                   // V3 DMS 考題：足跡的「需要留意」                                            // V3 DMS 考題：專員版案件
+    xFlags, xScore, sopGrade, qRight, xRight, mcKey, mcMulti, mcOk,                                                   // V3 DMS 考題：足跡的「需要留意」                                            // V3 DMS 考題：專員版案件
     caseCheck,                                                // V3 DMS 考題：核准前檢查   // 題目格式檢查（編輯器套用前先檢查；rules = DMS 規則）
     splitKeyTodo,                                             // 從檢查結果分出「講師待填」（正解、判斷重點）
     stickerUrl,                                               // 貼圖圖片網址（由貼圖包代碼組出）

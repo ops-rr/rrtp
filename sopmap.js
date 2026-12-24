@@ -390,7 +390,7 @@
       return `<a class="sm-row sub ${PG.view === l.id ? 'on' : ''}" href="#/sop/${esc(l.id)}" ${iss ? `title="${esc(iss)}"` : ''}>${esc(lName(l))}<span class="sm-sub ${iss ? 'warn' : ''}">${esc(iss ? U('要重設', 'Fix') : pageTxt(l.page))}</span></a>`; };
     let h = '';
     handoutList().forEach((ho) => {
-      h += `<div class="sm-hd"><a class="${PG.view === ho.id ? 'on' : ''}" href="#/sop/${esc(ho.id)}">${esc(ho.name)}</a>${isT() ? `<a class="sm-add" href="#/sop/new?h=${esc(ho.id)}">${esc(U('＋ 場景', '+ Lesson'))}</a>` : ''}</div>`;
+      h += `<div class="sm-hd"><a class="${PG.view === ho.id ? 'on' : ''}" href="#/sop/${esc(ho.id)}">${esc(ho.name)}</a>${isT() ? `<a class="sm-add" href="#/sop/new?h=${esc(ho.id)}">${esc(U('新增場景', 'New lesson'))}</a>` : ''}</div>`;
       const ls = lessonsOf(ho.id);
       h += ls.length ? ls.map(row).join('') : `<div class="small soft" style="padding:2px 22px 6px">${esc(U('還沒有場景', 'No lessons yet'))}</div>`;
     });
@@ -398,8 +398,8 @@
     if (loose.length) h += `<div class="sm-hd"><span>${esc(U('沒有對應講義', 'No handout'))}</span></div>` + loose.map(row).join('');
     if (!h) h = `<div class="small muted pad">${esc(U('講師還沒有建立教學場景。', 'No lessons yet.'))}</div>`;
     if (isT()) {
-      h += `<div class="sm-tools2"><a class="sm-add" href="#/sop/hnew">${esc(U('＋ 新增講義', '+ Handout'))}</a>
-        ${handoutList().length ? '' : `<a class="sm-add" href="#/sop/new">${esc(U('＋ 新增場景', '+ Lesson'))}</a>`}</div>`;
+      h += `<div class="sm-tools2"><a class="sm-add" href="#/sop/hnew">${esc(U('新增講義', 'New handout'))}</a>
+        ${handoutList().length ? '' : `<a class="sm-add" href="#/sop/new">${esc(U('新增場景', 'New lesson'))}</a>`}</div>`;
       const orph = orphanNotes().length;
       if (orph) h += `<a class="sm-row ${PG.view === 'notes' ? 'on' : ''}" href="#/sop/notes"><span class="warn-t">${esc(U(`備註節點已刪除 ${orph} 則`, `${orph} notes on removed nodes`))}</span></a>`;
     }
@@ -413,7 +413,7 @@
     const hs = handoutList(), loose = lessonsOf('');
     if (!Object.keys(LES.lessons).length && !hs.length) {
       box.innerHTML = `<div class="card empty-state"><h2>${esc(U('還沒有教學場景', 'No lessons yet'))}</h2>
-        <p>${esc(isT() ? U('先在左邊「＋ 新增講義」建立講義，再到講義底下新增場景；也可以在「SOP 全圖」點節點，從那裡建立。', 'Add a handout on the left, then add lessons under it. You can also start a lesson from a node in All SOPs.')
+        <p>${esc(isT() ? U('先在左邊「新增講義」建立講義，再到講義底下新增場景；也可以在「SOP 全圖」點節點，從那裡建立。', 'Add a handout on the left, then add lessons under it. You can also start a lesson from a node in All SOPs.')
           : canFull() ? U('講師會依講義建立教學場景，對照講義每一段在 SOP Tool 實際會走的路線。在那之前，可以先到「SOP 全圖」查看完整路徑。', 'Trainers will add lessons that match each part of the handouts to the actual SOP Tool route. Meanwhile, see All SOPs for the full routes.')
           : U('講師會依講義建立教學場景，對照講義每一段在 SOP Tool 實際會走的路線。', 'Trainers will add lessons that match each part of the handouts to the actual SOP Tool route.'))}</p>
         ${canFull() ? `<button class="btn" type="button" id="smToFull">${esc(U('查看 SOP 全圖', 'See all SOPs'))}</button>` : ''}</div>`;
@@ -421,7 +421,7 @@
       return;
     }
     const card = (title, link, ls, hid) => `<div class="card sm-ho"><div class="row" style="gap:8px;align-items:center"><h2 style="margin:0">${title}</h2>${link ? `<a class="small" href="${esc(link)}" target="_blank" rel="noopener">${esc(U('開啟講義', 'Open handout'))}</a>` : ''}
-        <span class="spacer"></span>${hid && isT() ? `<a class="btn sm" href="#/sop/new?h=${esc(hid)}">${esc(U('＋ 場景', '+ Lesson'))}</a>` : ''}</div>
+        <span class="spacer"></span>${hid && isT() ? `<a class="btn sm" href="#/sop/new?h=${esc(hid)}">${esc(U('新增場景', 'New lesson'))}</a>` : ''}</div>
       ${ls.length ? `<table class="list"><tbody>${ls.map((l) => `<tr class="click" data-l="${esc(l.id)}"><td style="width:70px" class="small soft">${esc(pageTxt(l.page))}</td><td>${esc(lName(l))}</td><td class="small soft">${esc(tbOf(l.start))}</td></tr>`).join('')}</tbody></table>`
         : `<div class="small soft">${esc(U('還沒有場景', 'No lessons yet'))}</div>`}</div>`;
     box.innerHTML = hs.map((ho) => card(esc(ho.name), ho.link, lessonsOf(ho.id), ho.id)).join('') + (loose.length ? card(esc(U('沒有對應講義', 'No handout')), '', loose, '') : '');
@@ -442,7 +442,7 @@
             <span class="spacer"></span>${hid ? `<button class="btn ghost" type="button" id="hoDel">${esc(U('刪除講義', 'Delete handout'))}</button>` : ''}</div>`
           : `<h1 style="margin:0">${esc(ho.name)}</h1>${ho.link ? `<a href="${esc(ho.link)}" target="_blank" rel="noopener">${esc(U('開啟講義', 'Open handout'))}</a>` : ''}`}
       </div>
-      ${hid ? `<div class="card sm-ho"><div class="row" style="gap:8px"><h2 style="margin:0">${esc(U('教學場景', 'Lessons'))}</h2><span class="spacer"></span>${isT() ? `<a class="btn sm" href="#/sop/new?h=${esc(hid)}">${esc(U('＋ 場景', '+ Lesson'))}</a>` : ''}</div>
+      ${hid ? `<div class="card sm-ho"><div class="row" style="gap:8px"><h2 style="margin:0">${esc(U('教學場景', 'Lessons'))}</h2><span class="spacer"></span>${isT() ? `<a class="btn sm" href="#/sop/new?h=${esc(hid)}">${esc(U('新增場景', 'New lesson'))}</a>` : ''}</div>
         ${ls.length ? `<table class="list"><tbody>${ls.map((l) => `<tr class="click" data-l="${esc(l.id)}"><td style="width:70px" class="small soft">${esc(pageTxt(l.page))}</td><td>${esc(lName(l))}</td><td class="small soft">${esc(tbOf(l.start))}</td></tr>`).join('')}</tbody></table>` : `<div class="small soft">${esc(U('還沒有場景', 'No lessons yet'))}</div>`}</div>` : ''}`;
     $$('[data-l]', box).forEach((tr) => { tr.onclick = () => { location.hash = '#/sop/' + tr.dataset.l; }; });
     if (!isT()) return;
@@ -791,8 +791,8 @@
         <textarea id="ntZh" rows="3" placeholder="${esc(U('備註（中文）', 'Note (Chinese)'))}">${esc(nt ? nt.zh : '')}</textarea>
         <textarea id="ntEn" rows="3" placeholder="${esc(U('英文（選填，給 BPO；沒填會顯示中文）', 'English (optional)'))}">${esc(nt ? nt.en || '' : '')}</textarea>
         <div class="row" style="gap:6px"><button class="btn sm brand" type="button" id="ntSave">${esc(U('儲存備註', 'Save note'))}</button><button class="btn sm" type="button" id="ntCancel">${esc(U('取消', 'Cancel'))}</button><span class="spacer"></span>${nt ? `<button class="btn sm ghost" type="button" id="ntDel">${esc(U('刪除', 'Delete'))}</button>` : ''}</div></div>`
-      : nt ? `<div class="sm-note k-${nt.kind}"><b>${esc(nt.kind === 'diff' ? U('講義與 SOP 不同', 'Differs from handout') : U('講義備註', 'Note'))}</b><div>${esc(noteText(nt))}</div>${isT() ? `<a class="sm-go" id="ntEdit">${esc(U('編輯備註', 'Edit note'))}</a>` : ''}</div>`
-        : isT() ? `<a class="sm-go" id="ntEdit">${esc(U('＋ 講義備註', '+ Note'))}</a>` : '';
+      : nt ? `<div class="sm-note k-${nt.kind}"><b>${esc(nt.kind === 'diff' ? U('講義與 SOP 不同', 'Differs from handout') : U('新增講義備註', 'Note'))}</b><div>${esc(noteText(nt))}</div>${isT() ? `<a class="sm-go" id="ntEdit">${esc(U('編輯備註', 'Edit note'))}</a>` : ''}</div>`
+        : isT() ? `<a class="sm-go" id="ntEdit">${esc(U('新增講義備註', 'Add note'))}</a>` : '';
     box.innerHTML = `<div class="row" style="gap:6px"><span class="chip">${esc(typeName(n.type))}</span><span class="spacer"></span><button class="btn sm ghost" type="button" id="smDetX">${esc(U('關閉', 'Close'))}</button></div>
       <div class="sm-dt">${esc(optName(n))}</div>
       ${full && full !== n.name ? `<div class="sm-full">${esc(tx(full))}</div>` : ''}

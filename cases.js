@@ -48,7 +48,7 @@
   // 已上架：講師可以看「答案與詳解」（編輯畫面但全部唯讀，2026-11-24）；要改還是要先下架
   const isView = () => !EX && mode === 'edit' && !!CUR && CUR.status === 'approved';
   const isEdit = () => mode === 'edit' && (canMod() || isView());
-  const fmtTime = (ms) => (ms ? new Date(ms).toLocaleString('sv-SE').slice(0, 16) : '-');
+  const fmtTime = (ms) => window.RRQP_UI.dt(ms);      // 全站同一種寫法（ui.js，2026-12-24）；模擬 DMS 的時間照 DMS 原本格式，不走這裡
 
   // 黏在上方的高度：V2 頂部列＋案件工具列（左側導覽、右側面板從這裡開始）
   function cqTop() {
@@ -141,7 +141,7 @@
     walk(tpl.content);
     return tpl.innerHTML;
   }
-  const filt = { tab: 'pending', q: '', usage: '', lang: '', kind: '', id: '' };     // kind：group / topic / tag；lang：tw / bpo（使用對象）
+  const KP = window.RRQP_UI.keep, filt = { tab: 'pending', q: '', usage: KP.get('c:use', 1), lang: KP.get('c:lang', 1), kind: '', id: '', all0: false };     // kind：group / topic / tag；lang：tw / bpo（使用對象）
   const backOf = (status) => (status === 'approved' ? '#/bank?tab=cases' : '#/library?tab=cases');
   const L = (n) => (n && typeof n === 'object' ? n.zh || n.en || '' : String(n || ''));
 
@@ -168,7 +168,7 @@
   function drawCases(d, box) {
     const pend = d.cases.filter((c) => c.status !== 'approved'), appr = d.cases.filter((c) => c.status === 'approved');
     if ($('#cqNP')) $('#cqNP').innerHTML = pend.length ? `<span class="cnt g" title="未上架 ${pend.length}">${pend.length}</span>` : '';
-    if ($('#cqNA')) $('#cqNA').textContent = appr.length ? `(${appr.length})` : '';
+    if ($('#cqNA')) $('#cqNA').textContent = appr.length || '';
     const all = filt.tab === 'approved' ? appr : pend;
     if (!box || !document.body.contains(box)) return;
     if (!all.length) {
@@ -178,29 +178,33 @@
     const gName = (id) => (d.groups.find((x) => x.id === id) || {}).name || id;
     const tpName = (id) => L((d.topics.find((x) => x.topicId === id) || {}).name) || id;
     const tgName = (id) => L((d.tags.find((x) => x.tagId === id) || {}).name) || id;
-    box.innerHTML = `<div class="lib-grid"><aside class="card lib-side" id="cqSideF"></aside>
-      <div class="lib-main"><div class="cql-filter">
+    box.innerHTML = `<div class="split"><nav id="cqSideF" aria-label="分類"></nav>
+      <div><div class="fbar">
         <input type="search" id="cqQ" placeholder="搜尋案件編號、標題、Return ID、講師" value="${esc(filt.q)}">
         <select id="cqU"><option value="">練習＋考試</option><option value="practice" ${filt.usage === 'practice' ? 'selected' : ''}>練習用</option><option value="exam" ${filt.usage === 'exam' ? 'selected' : ''}>考試用</option></select>
         <select id="cqL"><option value="">全部對象</option><option value="tw" ${filt.lang === 'tw' ? 'selected' : ''}>TW</option><option value="bpo" ${filt.lang === 'bpo' ? 'selected' : ''}>TW＋BPO</option></select>
-        <span class="small muted" id="cqC"></span></div><div id="cqRows"></div></div></div>`;
+        <span class="spacer"></span><span class="small soft" id="cqC"></span></div><div id="cqRows"></div></div></div>`;
     // 系統提醒（2026-11-27）：不存在案件裡，開清單時即時算；處理完下次打開就不在了
     const sopN = () => all.filter((c) => (c.sopStale || []).length).length;
     const inF = (c) => !filt.kind || (filt.kind === 'sys' ? (c.sopStale || []).length : filt.kind === 'none' ? !(c.groups || []).length
       : (filt.kind === 'group' ? c.groups : filt.kind === 'topic' ? c.topics : c.tags || []).includes(filt.id));
     const drawSide = () => {
-      const row = (kind, id, label, n, sub) => `<button type="button" class="lib-row ${filt.kind === kind && filt.id === id ? 'on' : ''}" data-k="${kind}" data-id="${esc(id)}" ${sub ? 'style="padding-left:22px"' : ''}><span>${esc(label)}</span><span class="n">${n}</span></button>`;
+      const row = (kind, id, label, n, sub) => (n || !id || filt.all0 || (filt.kind === kind && filt.id === id) ? `<button type="button" class="side-i ${filt.kind === kind && filt.id === id ? 'on' : ''}" data-k="${kind}" data-id="${esc(id)}" ${sub ? 'style="padding-left:26px"' : ''}><span>${esc(label)}</span><span class="small soft">${n}</span></button>` : (hid++, ''));
+      let hid = 0;      // 沒有案件的組別、主題先收起來（2026-12-24）
       const used = (key) => [...new Set(all.flatMap((c) => c[key] || []))];
       const noGroup = all.filter((c) => !(c.groups || []).length).length, nSop = sopN();
       if (!nSop && filt.kind === 'sys') filt.kind = '';
-      $('#cqSideF').innerHTML = `<div class="lib-side-hd"><b>分類</b></div>${row('', '', '全部', all.length)}
-        ${nSop ? `<div class="lib-grp">系統提醒</div>${row('sys', 'sop', 'SOP 調整檢查', nSop).replace('class="lib-row', 'class="lib-row sys')}` : ''}
-        <div class="lib-grp">組別</div>
+      $('#cqSideF').innerHTML = `${row('', '', '全部', all.length)}
+        ${nSop ? `<div class="side-g">系統提醒</div>${row('sys', 'sop', 'SOP 調整檢查', nSop)}` : ''}
+        <div class="side-g">組別</div>
         ${d.groups.filter((g) => g.active || used('groups').includes(g.id)).map((g) => row('group', g.id, g.name, all.filter((c) => (c.groups || []).includes(g.id)).length)).join('')}
         ${noGroup ? row('none', '', '（還沒分組）', noGroup) : ''}
-        <div class="lib-grp">主題與標籤</div>
+        <div class="side-g topic">主題與標籤</div>
         ${d.topics.filter((tp) => tp.active || used('topics').includes(tp.topicId)).map((tp) => row('topic', tp.topicId, L(tp.name), all.filter((c) => (c.topics || []).includes(tp.topicId)).length)
           + d.tags.filter((tg) => tg.topicId === tp.topicId && used('tags').includes(tg.tagId)).map((tg) => row('tag', tg.tagId, L(tg.name), all.filter((c) => (c.tags || []).includes(tg.tagId)).length, true)).join('')).join('')}`;
+      const tg0 = $('#cqSideF .side-g.topic'); if (tg0 && !tg0.nextElementSibling) tg0.remove();
+      if (hid || filt.all0) $('#cqSideF').insertAdjacentHTML('beforeend', `<div class="side-hr"></div><button type="button" class="side-i" id="cqAll0"><span class="small soft">${filt.all0 ? '收起沒有案件的分類' : `顯示 ${hid} 個沒有案件的分類`}</span></button>`);
+      if ($('#cqAll0')) $('#cqAll0').onclick = () => { filt.all0 = !filt.all0; drawSide(); };
       $$('#cqSideF [data-k]').forEach((b) => b.addEventListener('click', () => { filt.kind = b.dataset.k; filt.id = b.dataset.id; drawSide(); draw(); }));
     };
     const draw = () => {
@@ -223,8 +227,8 @@
       $$('#cqRows tr[data-id]').forEach((tr) => tr.addEventListener('click', () => { location.hash = '#/case/' + encodeURIComponent(tr.dataset.id); }));
     };
     $('#cqQ').oninput = (e) => { filt.q = e.target.value; draw(); };
-    $('#cqU').onchange = (e) => { filt.usage = e.target.value; draw(); };
-    $('#cqL').onchange = (e) => { filt.lang = e.target.value; draw(); };
+    $('#cqU').onchange = (e) => { filt.usage = e.target.value; KP.set('c:use', filt.usage, 1); draw(); };
+    $('#cqL').onchange = (e) => { filt.lang = e.target.value; KP.set('c:lang', filt.lang, 1); draw(); };
     drawSide();
     draw();
   }
@@ -282,7 +286,7 @@
       lbScale = Math.min(5, Math.max(1, lbScale * (e.deltaY < 0 ? 1.15 : 0.87)));
       $('#cqLbImg').style.transform = `scale(${lbScale})`;
     }, { passive: false });
-    X.setLeaveGuard(() => !dirty || confirm('還有修改正在儲存或儲存失敗，確定離開？'));
+    X.setLeaveGuard(() => !dirty || { title: '還有修改沒存完', body: saveErr ? '儲存失敗：' + saveErr : '正在自動儲存，等幾秒就好。', save: () => doSave() });
     renderAll();
     if (CUR.version && C.version && CUR.version !== C.version) X.toast('案件格式版本不同，部分欄位可能顯示不完整');
   }
@@ -312,7 +316,7 @@
 
   // ───────── 工具列：返回、案件編號、標題、模式、儲存狀態、核准、刪除 ─────────
   // 2026-11-23 Chris 選的版面（參考 Notion／Google 文件）：上方小字路徑；大字標題（點了才編輯）＋狀態＋儲存狀態；
-  // 右邊只有復原／重做圖示、編輯／預覽切換、一個主要按鈕，少用的（複製、Return ID、刪除）收進「⋯」選單
+  // 右邊只有復原／重做圖示、編輯／預覽切換、一個主要按鈕，少用的（複製、Return ID、刪除）收進「更多」選單
   const ICON_UNDO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14l-4-4 4-4"/><path d="M5 10h11a4 4 0 1 1 0 8h-1"/></svg>';
   const ICON_REDO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l4-4-4-4"/><path d="M19 10h-11a4 4 0 1 0 0 8h1"/></svg>';
   let MORE_OPEN = false;
@@ -325,6 +329,7 @@
       : dirty ? '<span class="sv dirty">有修改，稍後自動儲存</span>'
       : `<span class="sv">已儲存 ${esc(fmtTime(CUR.updatedAt))}</span>`;
     const tl = String(CUR.title || '');
+    window.RRQP_UI.title(`${CUR.caseId} ${tl}`);
     const title = canMod()
       ? `<input type="text" class="cqh-title" id="cqTitle" size="${Math.min(60, Math.max(16, tl.length * 2 + 2))}" placeholder="輸入案件標題（專員看不到）" title="案件標題：只有講師看得到" value="${esc(tl)}" onchange="CQ.setTitle(this.value)">`
       : `<span class="cqh-title ro">${esc(tl || '（未命名）')}</span>`;
@@ -341,7 +346,7 @@
         ${canMod() ? `<button class="cqh-ib" onclick="CQ.undo()" ${HIST.undo.length ? '' : 'disabled'} title="復原（Ctrl+Z）" aria-label="復原">${ICON_UNDO}</button><button class="cqh-ib" onclick="CQ.redo()" ${HIST.redo.length ? '' : 'disabled'} title="重做（Ctrl+Y）" aria-label="重做">${ICON_REDO}</button>
 ` : ''}${canMod() || (st && CUR.canView !== false) ? `<span class="seg"><button class="${isEdit() ? 'on' : ''}" onclick="CQ.setMode('edit')">${st ? '答案與詳解' : '編輯'}</button><button class="${!isEdit() ? 'on' : ''}" onclick="CQ.setMode('agent')">專員預覽</button></span>` : ''}
         ${CUR.canEdit ? (st ? '<button class="cbtn ok" onclick="CQ.unapprove()" title="從可用題庫拿掉，改完再上架；已發佈的測驗不受影響">下架修改</button>' : '<button class="cbtn ok" onclick="CQ.approve()">上架到題庫</button>') : ''}
-        ${menu ? `<span class="cqh-more"><button class="cbtn" onclick="event.stopPropagation();CQ.moreToggle()" aria-label="更多動作" title="更多動作">⋯</button>${MORE_OPEN ? `<div class="cqh-menu" onclick="event.stopPropagation()">${menu}</div>` : ''}</span>` : ''}</div>`;
+        ${menu ? `<span class="cqh-more"><button class="cbtn" onclick="event.stopPropagation();CQ.moreToggle()" aria-label="更多動作" title="更多動作">更多</button>${MORE_OPEN ? `<div class="cqh-menu" onclick="event.stopPropagation()">${menu}</div>` : ''}</span>` : ''}</div>`;
   }
   function moreToggle() { MORE_OPEN = !MORE_OPEN; renderBar(); }
   document.addEventListener('click', () => { if (MORE_OPEN) { MORE_OPEN = false; if ($('#cqBar') && CUR && !EX) renderBar(); } });
@@ -915,7 +920,7 @@
       <div class="blk" id="blk-${b.id}">
         <h2>${esc(T(b.title))}${(b.titleTags || []).map((tg) => ` <span class="tag" style="font-size:13px;font-weight:400;vertical-align:middle;${tg.style ? esc(`color:${tg.style.color};background:${tg.style.background};border-color:${tg.style.borderColor}`) : ''}">${esc(T(tg.text))}</span>`).join('')}${VIEW >= 0 ? ' <span class="prevtag">前一次申退</span>' : ''}</h2>
         ${b.fields ? `<div class="grid${b.id === 'general' ? ' g4' : ''}">${b.fields.map((fd, fi) => fieldHtml(bi, fi, fd)).join('')}</div>` : ''}
-        ${isEdit() && b.fields ? `<button class="addfd" onclick="CQ.addField(${bi})">＋ 新增欄位</button>` : ''}
+        ${isEdit() && b.fields ? `<button class="addfd" onclick="CQ.addField(${bi})">新增欄位</button>` : ''}
         ${b.timeline ? timelineHtml(bi, b.timeline) : ''}
         ${(b.tables || []).map((t, ti) => tableHtml(bi, ti, t)).join('')}
         ${b.cards ? `<div class="cards">${b.cards.map((cd, ci) => cardHtml(bi, ci, cd)).join('')}</div>` : ''}
@@ -932,22 +937,22 @@
         <div><span contenteditable data-set="tl" data-b="${bi}" data-i="${i}" data-k="k">${esc(n.k)}</span></div>
         <div class="t"><span contenteditable data-set="tl" data-b="${bi}" data-i="${i}" data-k="t">${esc(n.t)}</span></div>
         ${n.leak ? '<span class="leak">可能洩漏結果</span>' : ''}
-        <div class="ectl"><button class="del" onclick="CQ.delTl(${bi},${i})">✕</button>
+        <div class="ectl"><button class="del" onclick="CQ.delTl(${bi},${i})">刪除</button>
         <button onclick="CQ.cutTl(${bi},${i})" title="刪除這個節點之後的所有節點">之後全刪</button></div></div>`;
     }).join('');
-    return `<div class="tlh">${items}</div>${isEdit() ? `<button class="addfd" onclick="CQ.addTl(${bi})">＋ 新增節點</button>` : ''}`;
+    return `<div class="tlh">${items}</div>${isEdit() ? `<button class="addfd" onclick="CQ.addTl(${bi})">新增節點</button>` : ''}`;
   }
   function delTl(bi, i) { C.blocks[bi].timeline.splice(i, 1); saveCase(); renderAll(); }
-  function cutTl(bi, i) {
+  async function cutTl(bi, i) {
     const list = C.blocks[bi].timeline, n = list.length - i - 1;
-    if (!n) return alert('這已經是最後一個節點');
-    if (!confirm(`刪除這個節點之後的 ${n} 個節點？`)) return;
+    if (!n) return X.toast('這已經是最後一個節點');
+    if (!(await X.confirmBox(`刪除這個節點之後的 ${n} 個節點？`, '刪除', undefined, true))) return;
     list.splice(i + 1); saveCase(); renderAll();
   }
-  function addTl(bi) {
-    const k = prompt('節點名稱（例如 Return Processing）');
-    if (!k) return;
-    const t = prompt('時間（YYYY-MM-DD HH:mm +0800）', '');
+  async function addTl(bi) {
+    const v = await window.RRQP_UI.inputBox('新增節點', [{ k: 'k', label: '名稱', ph: '例如 Return Processing', required: true }, { k: 't', label: '時間', type: 'datetime-local' }], '新增');
+    if (!v) return;
+    const k = v.k, t = v.t ? v.t.replace('T', ' ').slice(0, 16) + ' +0800' : '';
     C.blocks[bi].timeline.push({ k, t: t || '-' }); saveCase(); renderMain();
   }
 
@@ -978,9 +983,9 @@
       (fd.lines || []).forEach((ln, li) => {
         if (!isEdit()) { val += `<div class="dt-line">${Array.isArray(ln) ? esc(T(ln[0])) + ' ' + esc(ln[1]) : esc(T(ln))}</div>`; return; }
         const t = Array.isArray(ln) ? `${ln[0]} ${ln[1]}`.trim() : ln;
-        val += `<div class="dt-line"><span contenteditable data-set="fline" data-b="${bi}" data-f="${fi}" data-l="${li}" data-ph="到期時間 YYYY-MM-DD HH:mm +0800" class="fl-ed">${esc(t)}</span><button class="fl-x" onclick="CQ.delLine(${bi},${fi},${li})" title="刪除這一行">✕</button></div>`;
+        val += `<div class="dt-line"><span contenteditable data-set="fline" data-b="${bi}" data-f="${fi}" data-l="${li}" data-ph="到期時間 YYYY-MM-DD HH:mm +0800" class="fl-ed">${esc(t)}</span><button class="fl-x" onclick="CQ.delLine(${bi},${fi},${li})" title="刪除這一行">刪除</button></div>`;
       });
-      if (isEdit() && /Proof Status/i.test(fd.k) && !(fd.lines || []).length) val += `<div class="dt-line"><button class="fl-add" onclick="CQ.addLine(${bi},${fi})" title="狀態需要時間時（例如待上傳的到期時間）加一行">＋ 時間</button></div>`;
+      if (isEdit() && /Proof Status/i.test(fd.k) && !(fd.lines || []).length) val += `<div class="dt-line"><button class="fl-add" onclick="CQ.addLine(${bi},${fi})" title="狀態需要時間時（例如待上傳的到期時間）加一行">新增時間</button></div>`;
       if (isEdit() && isMasked(fd.mask)) val += `<span class="leak" style="background:#f1f5f9;color:#64748b;border-color:#cbd5e1">專員看到 ***</span>`;
     }
     let ctl = '';
@@ -988,7 +993,7 @@
       ctl = `<span class="ectl">
         ${fd.tags ? `<button onclick="CQ.editTags(${bi},${fi})">標籤</button>` : ''}
         <button onclick="CQ.toggleHidden(${bi},${fi})">${fd.hidden ? '顯示給專員' : '隱藏'}</button>
-        <button class="del" onclick="CQ.delField(${bi},${fi})">✕</button></span>`;
+        <button class="del" onclick="CQ.delField(${bi},${fi})">刪除</button></span>`;
       if (fd.leak) ctl += `<span class="leak">可能洩漏結果</span>`;
     }
     return `<div class="${cls}">${label}<span class="v">${val}${ctl}</span></div>`;
@@ -1032,10 +1037,10 @@
   function mediaHtml(list, delTpl) {
     if (!list.length) return '<span class="ph">（沒有附件）</span>';
     return `<div class="thumbs">${list.map((m, i) => m.type === 'file' ? `
-      <a class="thumb dt-file" href="${src(m.url)}" target="_blank" rel="noreferrer" title="另開分頁（需要公司內網／VPN）">📄</a>` : `
+      <a class="thumb dt-file" href="${src(m.url)}" target="_blank" rel="noreferrer" title="另開分頁（需要公司內網／VPN）">檔案</a>` : `
       <div class="thumb ${m.type === 'video' ? 'video' : ''}" onclick="CQ.openLightbox('${src(m.src)}','${m.type}','${m.url ? src(m.url) : ''}','${mediaKey(m)}')">
         ${m.src ? `<img src="${src(m.src)}" alt="">` : ''}
-        ${delTpl ? `<button class="x" onclick="event.stopPropagation();${delTpl.replace('IDX', i)}">✕</button>` : ''}
+        ${delTpl ? `<button class="x" onclick="event.stopPropagation();${delTpl.replace('IDX', i)}">刪除</button>` : ''}
       </div>`).join('')}</div>`;
   }
 
@@ -1052,7 +1057,7 @@
     const cls = (ci) => (ci < fz.left ? `fz-l${ci === fz.left - 1 ? ' fz-le' : ''}` : ci >= n - fz.right ? `fz-r${ci === n - fz.right ? ' fz-re' : ''}` : '');
     const head = t.cols.map((c, ci) => `<th class="${cls(ci)}">${esc(T(c))}</th>`).join('') + (ed ? '<th></th>' : '');
     const rows = t.rows.map((r, ri) => `<tr>${r.map((cell, ci) => `<td class="${cls(ci)}">${cellHtml(bi, ti, ri, ci, cell)}</td>`).join('')}
-      ${ed ? `<td><span class="ectl"><button class="del" onclick="CQ.delRow(${bi},${ti},${ri})">✕ 刪除列</button></span></td>` : ''}</tr>`).join('');
+      ${ed ? `<td><span class="ectl"><button class="del" onclick="CQ.delRow(${bi},${ti},${ri})">刪除列</button></span></td>` : ''}</tr>`).join('');
     return `<div id="tbl-${bi}-${ti}">${t.title ? `<div class="tbltitle">${esc(T(t.title))}</div>` : ''}
       <div class="tblwrap"><table data-fl="${fz.left}" data-fr="${ed ? 0 : fz.right}"><tr>${head}</tr>${rows}</table></div>${qcHtml(bi, ti, t)}</div>`;
   }
@@ -1169,7 +1174,7 @@
       const leak = isEdit() && r[2] === 'leak' ? '<span class="leak">可能洩漏結果</span>' : '';
       const val = isEdit()
         ? `<span contenteditable data-set="card" data-b="${bi}" data-c="${ci}" data-r="${ri}">${esc(r[1])}</span>
-           <span class="ectl"><button class="del" onclick="CQ.delCardRow(${bi},${ci},${ri})">✕</button></span>`
+           <span class="ectl"><button class="del" onclick="CQ.delCardRow(${bi},${ci},${ri})">刪除</button></span>`
         : esc(T(r[1]));
       return `<div class="r ${inSub ? 'sub' : ''}"><span>${esc(T(r[0]))}:${leak}</span><span>${val}</span></div>`;
     }).join('');
@@ -1233,25 +1238,26 @@
     (fd.lines = fd.lines || []).push([other ? other.lines[0][0] : '到期時間', '']);
     saveCase(); renderMain();
   }
-  function addField(bi) {
-    const k = prompt('欄位名稱（例如 Order Type）');
-    if (!k) return;
+  async function addField(bi) {
+    const v = await window.RRQP_UI.inputBox('新增欄位', [{ k: 'k', label: '欄位名稱', ph: '例如 Order Type', required: true }], '新增');
+    if (!v) return;
+    const k = v.k;
     C.blocks[bi].fields.push({ k, v: '-' });
     saveCase(); renderMain();
   }
-  function delField(bi, fi) {
-    if (!confirm(`刪除欄位「${C.blocks[bi].fields[fi].k}」？`)) return;
+  async function delField(bi, fi) {
+    if (!(await X.confirmBox(`刪除欄位「${C.blocks[bi].fields[fi].k}」？`, '刪除', undefined, true))) return;
     C.blocks[bi].fields.splice(fi, 1); saveCase(); renderAll();
   }
   function toggleHidden(bi, fi) {
     const fd = C.blocks[bi].fields[fi];
     fd.hidden = !fd.hidden; saveCase(); renderAll();
   }
-  function editTags(bi, fi) {
+  async function editTags(bi, fi) {
     const fd = C.blocks[bi].fields[fi];
-    const v = prompt('標籤，用逗號分隔', fd.tags.join(', '));
-    if (v == null) return;
-    fd.tags = v.split(',').map(s => s.trim()).filter(Boolean);
+    const r = await window.RRQP_UI.inputBox('編輯標籤', [{ k: 'v', label: '標籤', value: fd.tags.join(', '), ph: '用逗號分隔' }], '儲存');
+    if (!r) return;
+    fd.tags = r.v.split(/[,，、]/).map(s => s.trim()).filter(Boolean);
     saveCase(); renderMain();
   }
   function delMedia(bi, fi, i) {
@@ -1307,7 +1313,7 @@
     const isChat = room === 'chat';
     return list.map((m, i) => {
       const ctl = isEdit() ? `<span class="ectl">
-        <button class="del" onclick="CQ.delMsg('${room}',${i})">✕</button>
+        <button class="del" onclick="CQ.delMsg('${room}',${i})">刪除</button>
         <button onclick="CQ.cutAfter('${room}',${i})" title="刪除這則之後的所有訊息">之後全刪</button></span>` : '';
       if (m.type === 'system') {
         // DMS：系統訊息下面可以有買家說明（note，粗體）和照片影片（已上傳證明）
@@ -1340,11 +1346,11 @@
     }).join('') + (isChat ? `<div class="nomore">No more message</div>` : '');
   }
   function delMsg(room, i) { msgList(room).splice(i, 1); saveCase(); renderSide(); renderSettings(); }
-  function cutAfter(room, i) {
+  async function cutAfter(room, i) {
     const list = msgList(room);
     const n = list.length - i - 1;
-    if (!n) return alert('這已經是最後一則');
-    if (!confirm(`刪除這則之後的 ${n} 則訊息？（用來設定判斷時點）`)) return;
+    if (!n) return X.toast('這已經是最後一則');
+    if (!(await X.confirmBox(`刪除這則之後的 ${n} 則訊息？\n用來設定判斷時點。`, '刪除', undefined, true))) return;
     list.splice(i + 1); saveCase(); renderSide(); renderSettings();
   }
 
@@ -1385,7 +1391,7 @@
     const media = n.media ? `<div style="margin-bottom:12px">${mediaHtml(n.media, isEdit() ? `CQ.delOpMedia(${i},IDX)` : '')}</div>` : '';
     const ctl = isEdit() ? `<div class="ectl" style="margin:0">
         <button onclick="CQ.toggleOp(${i})">${n.hidden ? '顯示給專員' : '隱藏'}</button>
-        <button class="del" onclick="CQ.delOp(${i})">✕</button>
+        <button class="del" onclick="CQ.delOp(${i})">刪除</button>
         <button onclick="CQ.cutOp(${i})" title="刪除這個節點之後的所有節點">之後全刪</button></div>
         ${n.leak ? '<span class="leak">可能洩漏結果</span>' : ''}${n.hidden ? '<span class="leak" style="background:#f1f5f9;color:#64748b;border-color:#cbd5e1">專員看不到</span>' : ''}` : '';
     return `<div class="op ${n.hidden ? 'hid' : ''}">
@@ -1396,10 +1402,10 @@
   }
   function toggleOp(i) { C.ops[i].hidden = !C.ops[i].hidden; saveCase(); renderSide(); renderSettings(); }
   function delOp(i) { C.ops.splice(i, 1); saveCase(); renderSide(); renderSettings(); }
-  function cutOp(i) {
+  async function cutOp(i) {
     const n = C.ops.length - i - 1;
-    if (!n) return alert('這已經是最後一個節點');
-    if (!confirm(`刪除這個節點之後的 ${n} 個節點？`)) return;
+    if (!n) return X.toast('這已經是最後一個節點');
+    if (!(await X.confirmBox(`刪除這個節點之後的 ${n} 個節點？`, '刪除', undefined, true))) return;
     C.ops.splice(i + 1); saveCase(); renderSide(); renderSettings();
   }
   function delOpMedia(i, k) { C.ops[i].media.splice(k, 1); saveCase(); renderSide(); }
@@ -1427,7 +1433,7 @@
       if (md.type === 'sop') html += sopAgentHtml(md, C.modules.indexOf(md), qn[md.id]);
       if (md.type === 'short') {
         const bind = md.bindTo && qn[md.bindTo] ? `<div class="hint">${U(`說明第 ${qn[md.bindTo]} 題的選擇`, `Explain your answer to question ${qn[md.bindTo]}`)}</div>` : '';
-        html += `<div class="mod qmod"><div class="mh">${qn[md.id]}. ${TQ(md)}<span class="sp"></span><span class="pts">${ptsLabel(md)}</span></div>${bind}
+        html += `<div class="mod qmod" id="qm-${esc(md.id)}"><div class="mh">${qn[md.id]}. ${TQ(md)}<span class="sp"></span><span class="pts">${ptsLabel(md)}</span></div>${bind}
           <textarea ${A.submitted ? 'disabled' : ''} oninput="CQ.shortAns('${md.id}',this.value)" onpaste="CQ.paste('${md.id}',event)">${esc(A.short[md.id] || '')}</textarea>
           ${A.submitted && reveal() && md.standard ? `<div class="explain"><b>${U('參考答案：', 'Reference answer: ')}</b>${TX(md.standard)}</div>` : ''}${exShortScore(md)}</div>`;
       }
@@ -1447,7 +1453,7 @@
       const en = dmsLang() === 'en' && (md.optionsEn || [])[i];        // 套用選項範本的選項：用範本裡人寫的英文
       return `<div class="${cls}" onclick="CQ.pickMc('${md.id}',${i},${multi ? 1 : 0})"><span class="l">${LETTERS[no]}</span><span>${en ? esc(en) : TE(o)}</span></div>`;
     }).join('');
-    return `<div class="mod qmod"><div class="mh">${no}. ${TQ(md)}${multi ? `<span class="mc-multi">${U('複選', 'Multiple answers')}</span>` : ''}<span class="sp"></span><span class="pts">${ptsLabel(md)}</span></div>
+    return `<div class="mod qmod" id="qm-${esc(md.id)}"><div class="mh">${no}. ${TQ(md)}${multi ? `<span class="mc-multi">${U('複選', 'Multiple answers')}</span>` : ''}<span class="sp"></span><span class="pts">${ptsLabel(md)}</span></div>
       ${multi && !A.submitted ? `<div class="hint">${U('選出所有正確的選項，全部選對才給分', 'Select all correct options; points are given only when all are correct')}</div>` : ''}${opts}
       ${showAns && md.explain ? `<div class="explain"><b>${U('詳解：', 'Explanation: ')}</b>${TX(md.explain)}</div>` : ''}</div>`;
   }
@@ -1464,14 +1470,14 @@
   // 專員預覽：練習用顯示正解；測驗：依測驗設定（隨時檢討、公布解答、公布成績）
   const reveal = () => (EX ? EX.reveal : C.meta.usage === 'practice');
 
-  function submitAnswer(auto) {
+  async function submitAnswer(auto) {
     if (A.submitted) return;
-    if (!auto && !confirm('確定交卷？交卷後不能再修改。')) return;
+    if (!auto && !(await X.confirmBox('確定交卷？交卷後不能再修改。', '交卷'))) return;
     A.submitted = true; A.submitAt = Date.now(); saveAnswer();
     sideTab = 'quiz'; renderAll();
   }
-  function retry() {
-    if (!confirm('清除作答重新開始？')) return;
+  async function retry() {
+    if (!(await X.confirmBox('清除作答重新開始？', '重新開始'))) return;
     A = newAnswer(); saveAnswer(); renderAll();
   }
 
@@ -1521,7 +1527,7 @@
     C.modules.forEach((md, i) => {
       const head = `<div class="mh">${qn[md.id] ? qn[md.id] + '. ' : ''}${TYPE_NAME[md.type]}${md.type === 'mc' && mcMulti(md) ? '<span class="mc-multi">複選</span>' : ''}<span class="sp"></span>
         <button class="mbtn" onclick="CQ.moveMod(${i},-1)">↑</button><button class="mbtn" onclick="CQ.moveMod(${i},1)">↓</button>
-        <button class="mbtn del" onclick="CQ.delMod(${i})">✕</button></div>`;
+        <button class="mbtn del" onclick="CQ.delMod(${i})">刪除</button></div>`;
       let body = '';
       if (md.type === 'note') {
         body = `<textarea onchange="CQ.setMod(${i},'text',this.value)">${esc(md.text)}</textarea>`;
@@ -1541,8 +1547,8 @@
             ${sets.length ? `<select style="width:auto" onchange="CQ.applySet(${i},this.value);this.value=''"><option value="">套用選項範本…</option>${sets.map((x) => `<option value="${esc(x.setId)}">${esc((x.name || {}).zh || x.setId)}（${(x.options || []).length} 個）</option>`).join('')}</select>` : ''}</div>
           ${md.options.map((o, oi) => `<div class="erow"><input type="checkbox" ${key.includes(oi) ? 'checked' : ''} onchange="CQ.togAns(${i},${oi},this.checked)" title="正解">
             <b style="width:14px">${LETTERS[oi]}</b><input type="text" value="${esc(o)}" onchange="CQ.setOpt(${i},${oi},this.value)">
-            <button class="mbtn del" onclick="CQ.delOpt(${i},${oi})">✕</button></div>`).join('')}
-          ${md.options.length < 10 ? `<button class="mbtn" onclick="CQ.addOpt(${i})">＋ 新增選項</button>` : ''}
+            <button class="mbtn del" onclick="CQ.delOpt(${i},${oi})">刪除</button></div>`).join('')}
+          ${md.options.length < 10 ? `<button class="mbtn" onclick="CQ.addOpt(${i})">新增選項</button>` : ''}
           ${(md.optionsEn || []).some(Boolean) ? `<div class="hint">選項套用自範本${(() => { const x = (Array.isArray(OPTSETS) ? OPTSETS : []).find((y) => y.setId === md.optSet); return x ? `「${esc((x.name || {}).zh || x.setId)}」` : ''; })()}：BPO 專員看到的英文直接用範本的；改了文字的選項會改成翻譯。</div>` : ''}
           ${pctInput(md, i)}
           <div class="lbl">詳解（練習模式交卷後顯示）</div><textarea onchange="CQ.setMod(${i},'explain',this.value)">${esc(md.explain || '')}</textarea>`;
@@ -1558,7 +1564,7 @@
       if (md.type === 'sop') body = sopEditHtml(md, i) + pctInput(md, i);
       html += `<div class="mod ${md.type === 'note' ? 'note' : isQ(md) ? 'qmod' : ''}" id="emod-${esc(md.id)}">${head}${body}</div>`;
     });
-    html += `<div class="addbar"><span class="hint" style="width:100%;margin:0">＋ 插入模組</span>
+    html += `<div class="addbar"><span class="hint" style="width:100%;margin:0">插入模組</span>
       ${Object.keys(TYPE_NAME).map(t => `<button onclick="CQ.addMod('${t}')">${TYPE_NAME[t]}</button>`).join('')}</div>`;
     return html;
   }
@@ -1581,12 +1587,12 @@
       <button class="mbtn" onclick="CQ.saveQTpl(${i})" title="把這題的題目${md.type === 'mc' ? '和選項' : ''}存成題目範本，之後其他案件可以直接套用">存成題目範本</button></div>
       ${md.qEn ? `<div class="hint" style="margin-top:0">題目套用自題目範本${cur ? `（${esc(cur.tplId)}）` : ''}：BPO 專員看到的英文是「${esc(md.qEn)}」；改了題目文字就改走翻譯。</div>` : ''}`;
   }
-  function applyQTpl(i, id) {
+  async function applyQTpl(i, id) {
     const md = C.modules[i], tp = qtplOf(md.type).find((x) => x.tplId === id);
     if (!tp) return;
     const has = String(md.q || '').trim() && !/^請(選擇正確的|說明你選擇這個答案的理由)$/.test(md.q);
-    if (md.type === 'mc' && (has || md.options.some((o) => String(o || '').trim())) && !confirm('用題目範本取代目前的題目和選項？正解要重新勾選。')) return;
-    if (md.type === 'short' && has && !confirm('用題目範本取代目前的題目？')) return;
+    if (md.type === 'mc' && (has || md.options.some((o) => String(o || '').trim())) && !(await X.confirmBox('用題目範本取代目前的題目和選項？正解要重新勾選。', '取代'))) return;
+    if (md.type === 'short' && has && !(await X.confirmBox('用題目範本取代目前的題目？', '取代'))) return;
     md.q = tp.q.zh; md.qEn = tp.q.en; md.qTpl = tp.tplId;
     if (md.type === 'mc') {
       md.options = tp.options.map((o) => (o.text || {}).zh || '');
@@ -1692,8 +1698,8 @@
     [C.modules[i], C.modules[j]] = [C.modules[j], C.modules[i]];
     saveCase(); renderSide();
   }
-  function delMod(i) {
-    if (!confirm(`刪除「${TYPE_NAME[C.modules[i].type]}」模組？`)) return;
+  async function delMod(i) {
+    if (!(await X.confirmBox(`刪除「${TYPE_NAME[C.modules[i].type]}」模組？\n裡面的內容會一起刪除。`, '刪除', undefined, true))) return;
     const id = C.modules[i].id;
     C.modules.splice(i, 1);
     C.modules.forEach(m => { if (m.bindTo === id) m.bindTo = ''; });
@@ -1704,7 +1710,7 @@
   function addOpt(i) { const md = C.modules[i]; md.options.push(''); if (md.optionsEn) md.optionsEn.push(''); saveCase(); renderSide(); }
   function delOpt(i, oi) {
     const md = C.modules[i];
-    if (md.options.length <= 2) return alert('至少要 2 個選項');
+    if (md.options.length <= 2) return X.toast('至少要 2 個選項');
     md.options.splice(oi, 1);
     if (md.optionsEn) md.optionsEn.splice(oi, 1);
     setKey(md, mcKey(md).filter((x) => x !== oi).map((x) => (x > oi ? x - 1 : x)));
@@ -1717,10 +1723,10 @@
     setKey(md, on ? k.concat(oi).sort((a, b) => a - b) : k);
     saveCase(); renderSide();
   }
-  function applySet(i, setId) {
+  async function applySet(i, setId) {
     const md = C.modules[i], set = (Array.isArray(OPTSETS) ? OPTSETS : []).find((x) => x.setId === setId);
     if (!set) return;
-    if (md.options.some((o) => String(o || '').trim()) && !confirm(`用「${(set.name || {}).zh || setId}」取代目前的選項？正解要重新勾選。`)) return;
+    if (md.options.some((o) => String(o || '').trim()) && !(await X.confirmBox(`用「${(set.name || {}).zh || setId}」取代目前的選項？正解要重新勾選。`, '取代'))) return;
     md.options = set.options.map((o) => (o.text || {}).zh || '');
     md.optionsEn = set.options.map((o) => (o.text || {}).en || '');
     md.optSet = setId; setKey(md, []);
@@ -1731,7 +1737,7 @@
   // 補充資訊圖片：貼上或選檔，縮到最長邊 2400px 後存起來
   function pasteImg(ev, i) {
     const item = [...ev.clipboardData.items].find(x => x.type.startsWith('image/'));
-    if (!item) return alert('剪貼簿裡沒有圖片');
+    if (!item) return X.toast('剪貼簿裡沒有圖片');
     ev.preventDefault();
     addImageFile(item.getAsFile(), i);
   }
@@ -2052,7 +2058,7 @@
       if (!ACT_KINDS[b.kind]) { h += `<button class="sopi-btn" disabled title="判決不用操作，走到這裡就結束">${esc(ST(b.text))}</button>`; return; }
       r++;
       const on = clicked.includes(r);
-      h += `<button class="sopi-btn ${on ? 'clicked' : ''}" ${it.done || on || lock ? 'disabled' : ''} onclick="CQ.${ag ? 'agBtn' : 'sopBtn'}(${i},${r})">${on ? '✓ ' : ''}${esc(ST(b.text))}</button>`;
+      h += `<button class="sopi-btn ${on ? 'clicked' : ''}" ${it.done || on || lock ? 'disabled' : ''} onclick="CQ.${ag ? 'agBtn' : 'sopBtn'}(${i},${r})">${esc(ST(b.text))}</button>`;
     });
     if (!req.length && !it.done && !lock && !['judge', 'end', 'final'].includes(node.type)) h += `<button class="sopi-btn" onclick="CQ.${ag ? `agPick(${i},${it.k},0)` : `sopPick(${i},0)`}">${esc(SOP_BTN[node.type] || 'Done')}</button>`;
     const acts = (st.acts || []).filter((a) => a.link && a.link.n === it.n);
@@ -2073,7 +2079,7 @@
     const items = (f.items || []).length ? `<div class="sop-rmk">${U('證據項目', 'Evidence items')}：${f.items.map((x, k) => `${k + 1}. ${esc(x.hint)}${x.req ? '' : '（Optional）'}`).join('　')}</div>` : '';
     const ck = f.checklist ? `<div class="sop-rmk">Checklist：${esc(f.checklist)}</div>` : '';
     return `<div class="sop-act-line"><div class="sop-act-txt"><b>${no ? no + '. ' : ''}${esc(ACT_KINDS[a.kind] || a.kind)}</b> ${esc(actSummary(a))}${ck}${items}${f.remark ? `<div class="sop-rmk">${a.kind === 'fraud' ? 'Description' : 'Remark'}：${esc(f.remark)}</div>` : ''}</div>
-      ${isEdit() ? `<button class="mbtn del" title="刪除這筆操作紀錄" onclick="CQ.actDel(${i},${a.seq})">✕</button>` : ''}</div>`;
+      ${isEdit() ? `<button class="mbtn del" title="刪除這筆操作紀錄" onclick="CQ.actDel(${i},${a.seq})">刪除</button>` : ''}</div>`;
   }
   function sopBtn(i, r) {
     const md = C.modules[i], sop = SOPS[md.taskbot];
@@ -2298,7 +2304,7 @@
     return { steps, cur: nid, node: { type: 'final' }, end: 'final' };
   }
   /** 專員在第 k 步選 opt：還沒答的＝往下一步；答過的＝改答案（下面的路線重走，記一次修改；已經做過的操作不收回，跟 DMS 一樣） */
-  function agPick(i, k, opt) {
+  async function agPick(i, k, opt) {
     const md = C.modules[i];
     if (A.submitted) return;
     const st = agSt(md), w = agWalk(md);
@@ -2306,7 +2312,7 @@
     if (k < w.steps.length) {
       const s = w.steps[k];
       if (s.pick === opt) return;
-      if (k < w.steps.length - 1 || w.end) { if (!confirm(U('確定要重新選擇這個節點？之後的節點會重新走。', 'Choose this node again? The nodes after it will be reset.'))) { renderSide(); return; } }
+      if (k < w.steps.length - 1 || w.end) { if (!(await X.confirmBox(U('確定要重新選擇這個節點？之後的節點會重新走。', 'Choose this node again? The nodes after it will be reset.'), U('重新選擇', 'Choose again'))) || A.submitted) { renderSide(); return; } }
       const e = st.route[s.r], hist = (e.hist && e.hist.length ? e.hist : [[e.pick, e.t || 0]]).concat([[opt, t]]);
       st.route = st.route.slice(0, s.r).concat([Object.assign({}, e, { pick: opt, clicked: [], chg: (e.chg || 0) + 1, hist })]);
     } else {
@@ -2394,7 +2400,7 @@
 
   const sopPreviewKey = (md) => ({ route: md.answer || [], acts: md.acts || [], snap: md.snap || {}, stopAfter: agStopAfter(md), finals: {} });
   function sopAgentHtml(md, i, no) {
-    let h = `<div class="mod qmod"><div class="mh">${no}. ${U('SOP 路徑', 'SOP path')}<span class="sp"></span><span class="pts">${ptsLabel(md)}</span></div>`;
+    let h = `<div class="mod qmod" id="qm-${esc(md.id)}"><div class="mh">${no}. ${U('SOP 路徑', 'SOP path')}<span class="sp"></span><span class="pts">${ptsLabel(md)}</span></div>`;
     if (!md.start) return h + `<div class="hint">${U('這題沒有設定 SOP。', 'No SOP has been set for this question.')}</div></div>`;
     if (!EX) sopLoadList();
     if (A.submitted && EX && EX.reveal && md.keySop) h += sopReviewHtml(md.keySop, agSt(md), EX.sops, { finals: md.keyFin });
@@ -2438,12 +2444,12 @@
   function sopToggle(i, nid, v) { const id = C.modules[i].id; (SOP_OPEN[id] = SOP_OPEN[id] || {})[nid] = !!v; renderSide(); }
   function sopCopy(t) { try { navigator.clipboard.writeText(t); X.toast(U('已複製 ', 'Copied ') + t); } catch (_) { /* 複製失敗不影響 */ } }
   /** 在第 k 步選 opt：k 是已走過的步驟就像 DMS「重新選擇這個節點」，之後的節點一起更新 */
-  function sopPickAt(i, k, opt) {
+  async function sopPickAt(i, k, opt) {
     const md = C.modules[i], sop = SOPS[md.taskbot];
     const w = sopWalk(md, sop);
     if (k < w.steps.length) {
       if (w.steps[k].pick === opt) return;
-      if (k < w.steps.length - 1 || w.end) { if (!confirm(U('確定要重新選擇這個節點？之後的節點會一起更新。', 'Choose this node again? The nodes after it will be updated.'))) { renderSide(); return; } }
+      if (k < w.steps.length - 1 || w.end) { if (!(await X.confirmBox(U('確定要重新選擇這個節點？之後的節點會一起更新。', 'Choose this node again? The nodes after it will be updated.'), U('重新選擇', 'Choose again')))) { renderSide(); return; } }
       md.answer = w.steps.slice(0, k).map(stepOut).concat([{ n: w.steps[k].n, pick: opt }]);
       md.acts = (md.acts || []).filter((a) => !a.link || a.link.k < k);      // 被重選掉的節點，它的操作紀錄一起拿掉
       md.stop = '';                                                          // 路線變了，結束點重設
@@ -2505,7 +2511,7 @@
     return `<div class="h">SOP 調整檢查</div><div class="q">這個案件用到的 SOP 有新版本，請確認題目還正確。</div>` + groups.map((g) => `
       <div class="sopc-g"><div><b>${esc(g.tb)} 已調整</b> <span class="soft">${esc(g.from)} → ${esc(g.to)}${g.at ? `（${esc(day(g.at))} 更新）` : ''}</span></div>
       ${g.mods.map((x) => `<div class="sopc-q"><div style="flex:1;min-width:0"><b>第 ${x.no} 題 SOP 路徑</b>：<span class="${x.res === 'same' ? 'sopc-ok' : x.res === 'diff' ? 'sopc-ng' : 'soft'}">${esc(x.msg)}</span>
-        ${x.res === 'diff' && ro ? '<div class="soft small">已上架的案件要先按「⋯ → 下架修改」才能重走。</div>' : ''}</div>
+        ${x.res === 'diff' && ro ? '<div class="soft small">已上架的案件要先按「下架修改」才能重走。</div>' : ''}</div>
         ${x.res === 'same' ? `<button class="cbtn" onclick="CQ.sopUpgrade(${x.i})">改用新版</button>` : x.res === 'diff' ? `<button class="cbtn" onclick="CQ.sopGoMod(${x.i})">前往第 ${x.no} 題</button>` : ''}</div>`).join('')}</div>`).join('');
   }
   async function sopUpgrade(i) {
@@ -2542,8 +2548,8 @@
     Object.assign(md, { taskbot: tb, sopName: '', flowId: '', version: '', start: '', answer: [], snap: {}, acts: [], cur: null });
     SOP_PICKSTART[md.id] = true; saveCase(); renderSide();
   }
-  function sopReset(i) {
-    if ((C.modules[i].answer || []).length && !confirm('更換 SOP 會清掉目前設定的路線，確定？')) return;
+  async function sopReset(i) {
+    if ((C.modules[i].answer || []).length && !(await X.confirmBox('更換 SOP？目前設定的路線會清掉。', '更換'))) return;
     sopSet(i, '');
   }
   function sopSearch(i, q) {
@@ -2574,12 +2580,12 @@
         <div class="sop-hit-id">ID: <span>${esc(sopPointId(x.sop, x.id))}</span>　${esc(x.sop.taskbotName || '')}</div></div>`; }).join('')
       : `<div class="sop-hit-none">找不到符合的節點${SOP_LIST && Object.keys(SOPS).length < SOP_LIST.length ? '（SOP 還在載入，等一下再試）' : ''}</div>`;
   }
-  function sopStart(i, nid, tb) {
+  async function sopStart(i, nid, tb) {
     const md = C.modules[i];
     tb = tb || md.taskbot;
     const sop = SOPS[tb];
     if (!sop) return;
-    if (md.start && (md.start !== nid || md.taskbot !== tb) && (md.answer || []).length && !confirm('更換起點會清掉目前設定的路線，確定？')) return;
+    if (md.start && (md.start !== nid || md.taskbot !== tb) && (md.answer || []).length && !(await X.confirmBox('更換起點？目前設定的路線會清掉。', '更換'))) return;
     if (md.start !== nid || md.taskbot !== tb) { md.answer = []; md.acts = []; md.cur = null; md.stop = ''; }
     md.taskbot = tb; md.start = nid; delete SOP_PICKSTART[md.id];
     delete SOP_OPEN[md.id]; sopAutoSys(md); sopSnap(md, sop); saveCase(); renderSide(); sopScrollLast();
@@ -2759,10 +2765,14 @@
       X.api('x_sops', { sessionId: ex.sid }).then((r) => { ex.sops = r.sops || {}; }).catch((e) => { ex.sops = {}; X.toast(U('讀取 SOP 失敗：', 'Failed to load SOP: ') + e.message, 6000); })
         .then(() => { if (EX === ex && $('#cq')) { renderSide(); exBar(); } });
     }
-    exShow(EX.order[0] || 0);
+    // 複習錯題（2026-12-24）：直接停在第一題沒拿滿分的題目
+    const miss = opt.review && d.result && d.key ? EX.order.flatMap((i) => (d.key.cases[i].mods || []).filter((m) => m.points > 0 && !((d.result.detail[i + ':' + m.id] || 0) >= m.points - 1e-9)).map((m) => ({ i, id: m.id })))[0] : null;
+    exShow(miss ? miss.i : EX.order[0] || 0);
+    if (miss) setTimeout(() => { const el = document.getElementById('qm-' + miss.id); if (el) { toQ(el); el.classList.add('hit'); } }, 60);
     if (!readOnly) {
       EX.tick = setInterval(exTick, 1000);
-      X.setLeaveGuard(() => { exSave(true); return true; });
+      X.setLeaveGuard(() => { if (EX && !EX.readOnly && (EX.saveErr || EX.submitErr)) return { title: U('答案還沒存到', 'Your answers are not saved yet'), body: U('現在離開，最後一次儲存之後的作答會不見。', 'If you leave now, anything after the last save will be lost.') }; exSave(true); return true; });
+      window.RRQP_UI.title(d.session.title);
     }
   }
   // SOP 作答存成 JSON 字串（db.js xSopAnsIn），讀回來時轉回物件
@@ -2774,6 +2784,8 @@
     if (!c.t) c.t = 0;
     return c;
   };
+  // 右側考題捲到某一題：只捲題目區塊，左邊的 DMS 畫面不動
+  function toQ(el) { const p = el.closest('.pane'); if (p) p.scrollTop += el.getBoundingClientRect().top - p.getBoundingClientRect().top - 8; }
   function exShow(i) {
     EX.idx = i; MAIN = C = EX.cases[i]; VIEW = -1; A = EX.ans[i]; sideDrawn = '';
     renderAll();
@@ -2784,20 +2796,33 @@
     if (!EX.readOnly) exSave(true);
     exShow(i);
   }
-  const answeredAll = (i) => EX.cases[i].modules.every((m) => (m.type === 'mc' ? mcPicks(EX.ans[i].mc[m.id]).length > 0 : m.type === 'short' ? String(EX.ans[i].short[m.id] || '').trim()
-    : m.type === 'sop' ? !EX.sops || !m.start || !!agWalk(m, agSt(m, EX.ans[i])).end : true));
+  const modDone = (i, m) => (m.type === 'mc' ? mcPicks(EX.ans[i].mc[m.id]).length > 0 : m.type === 'short' ? !!String(EX.ans[i].short[m.id] || '').trim()
+    : m.type === 'sop' ? !EX.sops || !m.start || !!agWalk(m, agSt(m, EX.ans[i])).end : true);
+  const answeredAll = (i) => EX.cases[i].modules.every((m) => modDone(i, m));
+  /** 還沒作答的題目：[{ i 案件, no 畫面上第幾個案件, list: [{ id, no: '2-1' }] }]（題號照專員看到的順序） */
+  const missing = () => EX.order.map((i, k) => ({ i, no: k + 1, list: EX.cases[i].modules.filter((m) => ['mc', 'short', 'sop'].includes(m.type)).map((m, q) => ({ m, no: `${k + 1}-${q + 1}` })).filter((x) => !modDone(i, x.m)).map((x) => ({ id: x.m.id, no: x.no })) }));
+  const hhmm = (ms) => new Date(ms).toLocaleTimeString('sv-SE').slice(0, 5);
+  const leftTxt = () => { const l = EX.deadline ? Math.max(0, EX.deadline - (Date.now() + EX.offset)) : 0; return `${String(Math.floor(l / 60000)).padStart(2, '0')}:${String(Math.floor((l % 60000) / 1000)).padStart(2, '0')}`; };
+  /** 存不進去、交卷失敗：整條紅色提示，留到成功為止；存回來了給綠色提示（2026-12-24，原本只有一小段錯誤訊息） */
+  function exAlert() {
+    if (EX.readOnly) return '';
+    if (EX.submitErr) return `<div class="exalert" role="alert"><div><b>${U('交卷沒有成功，請再按一次', 'Your quiz was not submitted. Please try again.')}</b><div>${U('答案還在這一頁，請不要關閉。如果一直失敗，請告訴講師。', 'Your answers are still on this page. Do not close it. If it keeps failing, tell your trainer.')}</div></div><button class="cbtn" onclick="CQ.exSubmit(true, true)">${U('再交一次', 'Submit again')}</button></div>`;
+    if (EX.saveErr) return `<div class="exalert" role="alert" title="${esc(EX.saveErr)}"><div><b>${U('答案還沒存到，請不要關閉或重新整理這一頁', 'Your answers are not saved yet. Do not close or refresh this page.')}</b><div>${U(`可以繼續作答，系統會自動重試。最後一次存到是 ${hhmm(EX.lastSave)}。`, `You can keep answering. We will keep retrying. Last saved at ${hhmm(EX.lastSave)}.`)}</div></div><button class="cbtn" onclick="CQ.exRetry()">${U('立即重試', 'Retry now')}</button></div>`;
+    if (EX.okUntil > Date.now()) return `<div class="exalert ok" role="status"><b>${U('答案已經存到了', 'Your answers are saved')}</b></div>`;
+    return '';
+  }
   function exBar() {
     const s = EX.session, left = EX.deadline ? Math.max(0, EX.deadline - (Date.now() + EX.offset)) : 0;
-    const mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
-    const sv = EX.saveErr ? `<span class="sv err">${esc(EX.saveErr.slice(0, 40))}</span>` : EX.saving ? `<span class="sv">${U('儲存中…', 'Saving…')}</span>`
-      : `<span class="sv">${U('已自動儲存', 'Saved')} ${new Date(EX.lastSave).toLocaleTimeString('sv-SE').slice(0, 5)}</span>`;
-    $('#cqBar').innerHTML = `<a class="cbtn" href="${X.me.isTeacher ? '#/mine' : '#/'}">← ${U('我的測驗', 'My quizzes')}</a><span class="cid">${esc(s.sessionId)}</span><b>${esc(s.title)}</b>
+    const sv = EX.saveErr ? `<span class="sv err">${U(`${hhmm(EX.lastSave)} 之後沒有存到`, `Not saved since ${hhmm(EX.lastSave)}`)}</span>` : EX.saving ? `<span class="sv">${U('儲存中…', 'Saving…')}</span>`
+      : `<span class="sv">${U(`${hhmm(EX.lastSave)} 已自動儲存`, `Saved at ${hhmm(EX.lastSave)}`)}</span>`;
+    $('#cqBar').innerHTML = `<a class="cbtn" href="${X.me.isTeacher ? '#/mine' : '#/'}">← ${U('我的測驗', 'My quizzes')}</a><b title="${esc(s.sessionId)}">${esc(s.title)}</b>
       <span class="chipc ${EX.readOnly ? 'ok' : ''}">${s.mode === 'practice' ? U('練習', 'Practice') : U('考試', 'Exam')}${EX.readOnly ? U('・已交卷', ' · Submitted') : ''}</span>
-      <span class="exnav">${EX.order.map((i, no) => `<button class="${i === EX.idx ? 'on' : ''}" onclick="CQ.exCase(${i})">${U('案件', 'Case')} ${no + 1}${!EX.readOnly && answeredAll(i) ? ' ✓' : ''}</button>`).join('')}</span>
+      <span class="exnav">${EX.order.map((i, no) => `<button class="${i === EX.idx ? 'on' : ''}" onclick="CQ.exCase(${i})">${U('案件', 'Case')} ${no + 1}${!EX.readOnly && answeredAll(i) ? ` <span class="exdone">${U('已作答', 'Done')}</span>` : ''}</button>`).join('')}</span>
       <span style="flex:1"></span>
       ${EX.readOnly ? (EX.result ? `<span class="exscore">${U('成績', 'Score')} <b>${EX.result.score}</b> / ${EX.result.total}</span>` : '')
-        : `${sv}<span class="extimer ${left < 300000 ? 'warn' : ''}" id="cqTimer">${U('剩餘', 'Time left')} ${mm}:${String(ss).padStart(2, '0')}</span>
-           <button class="cbtn ok" onclick="CQ.exSubmit()">${U('交卷', 'Submit')}</button>`}`;
+        : `${sv}<span class="extimer ${left < 300000 ? 'warn' : ''}" id="cqTimer">${U('剩餘', 'Time left')} ${leftTxt()}</span>
+           <button class="cbtn go" onclick="CQ.exSubmit()">${U('交卷', 'Submit')}</button>`}${exAlert()}`;
+    const ak = $('#cqBar .exalert') ? $('#cqBar .exalert').className : ''; if ((EX.alertOn || '') !== ak) { EX.alertOn = ak; layout(); }      // 提示列會讓上方變高，下面黏住的區塊跟著移
   }
   function exNotice(box) {
     box.className = 'pv';
@@ -2860,10 +2885,11 @@
     const tm = $('#cqTimer');
     if (tm) {
       const left = Math.max(0, EX.deadline - (Date.now() + EX.offset));
-      tm.textContent = `${U('剩餘', 'Time left')} ${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}`;
+      tm.textContent = `${U('剩餘', 'Time left')} ${leftTxt()}`;
+      const xs = document.getElementById('xsLeft'); if (xs) xs.textContent = leftTxt();      // 交卷視窗裡的倒數
       tm.classList.toggle('warn', left < 300000);
     }
-    if ((EX.dirtyAns || EX.dirtyTrack) && Date.now() - EX.lastSave >= SAVE_MS) exSave();
+    if (EX.saveErr ? Date.now() - (EX.lastTry || 0) >= 10000 : (EX.dirtyAns || EX.dirtyTrack) && Date.now() - EX.lastSave >= SAVE_MS) exSave(true);      // 存失敗後每 10 秒重試一次
     if (nowS % 60 === 0) X.api('x_status', { sessionId: EX.sid }).then(exSync).catch(() => {});
   }
   /** 伺服器的最新狀態：截止時間可能被延長；講師提前結束就自動交卷 */
@@ -2927,28 +2953,48 @@
     if (!EX || EX.readOnly || EX.saving || EX.submitting) return;
     if (!force && !(EX.dirtyAns || EX.dirtyTrack)) return;
     const ex = EX;            // 儲存途中換頁時 EX 會被清成 null，後面一律用這份
-    ex.saving = true; ex.dirtyAns = false; ex.dirtyTrack = false;
-    try { await X.api('x_save', { sessionId: ex.sid, answers: exAnswersOut(), track: exTrackOut() }); ex.lastSave = Date.now(); ex.saveErr = ''; }
+    ex.saving = true; ex.dirtyAns = false; ex.dirtyTrack = false; ex.lastTry = Date.now();
+    try { await X.api('x_save', { sessionId: ex.sid, answers: exAnswersOut(), track: exTrackOut() }); ex.lastSave = Date.now(); if (ex.saveErr) { ex.okUntil = Date.now() + 5000; setTimeout(() => { if (EX === ex && !ex.readOnly && $('#cqBar')) exBar(); }, 5100); } ex.saveErr = ''; }
     catch (e) { ex.dirtyAns = true; ex.saveErr = e.message || String(e); }
     ex.saving = false;
     if ($('#cqBar') && EX === ex) exBar();
   }
-  async function exSubmit(auto) {
-    if (!EX || EX.readOnly || EX.submitting) return;
-    if (!auto) {
-      const miss = EX.order.map((i, no) => (answeredAll(i) ? '' : U('案件 ', 'Case ') + (no + 1))).filter(Boolean);
-      if (!confirm((miss.length ? U(`還有沒作答完的題目：${miss.join('、')}\n`, `Unanswered questions remain: ${miss.join(', ')}\n`) : '') + U('確定交卷？交卷後不能再修改。', 'Submit now? You cannot change your answers after submitting.'))) return;
+  /** 交卷前的視窗（2026-12-24）：列出每個案件還有哪幾題沒作答，可以直接跳過去；全部作答完就問一次。回傳 true＝交卷 */
+  async function askSubmit() {
+    const ms = missing(), n = ms.reduce((t, x) => t + x.list.length, 0), qn = EX.cases.reduce((t, c) => t + c.modules.filter((m) => ['mc', 'short', 'sop'].includes(m.type)).length, 0), sep = U('、', ', ');
+    const left = `${U('剩餘時間', 'Time left')} <span id="xsLeft">${leftTxt()}</span>${U('。', '. ')}${U('交卷後不能再修改。', 'You cannot change your answers after submitting.')}`;
+    const UIx = window.RRQP_UI, first = ms.find((x) => x.list.length);
+    const v = await UIx.modal(!n ? `<h2>${U('確定交卷？', 'Submit now?')}</h2><div>${U(`${EX.cases.length} 個案件、${qn} 題都已作答。`, `All ${qn} questions in ${EX.cases.length} cases are answered. `)}<span class="soft">${left}</span></div>
+        <div class="row modal-foot"><button class="btn" data-close="">${U('取消', 'Cancel')}</button><button class="btn brand" data-close="ok" data-focus>${U('交卷', 'Submit')}</button></div>`
+      : `<h2>${U(`還有 ${n} 題沒作答`, `${n} question${n > 1 ? 's' : ''} not answered`)}</h2><div class="card">${ms.map((x) => `<div class="nextrow" style="gap:12px"><b style="min-width:64px">${U('案件', 'Case')} ${x.no}</b><span>${x.list.length ? `${x.list.map((q) => q.no).join(sep)} ${U('沒作答', 'not answered')}` : ''}</span>${x.list.length ? `<a href="#" data-close="go:${x.i}:${esc(x.list[0].id)}">${U('前往作答', 'Go to question')}</a>` : `<span class="done-t">${U('已完成', 'Completed')}</span>`}</div>`).join('')}</div>
+        <div class="soft">${left}</div>
+        <div class="row modal-foot"><button class="btn" data-close="ok">${U('仍要交卷', 'Submit anyway')}</button><button class="btn brand" data-close="go:${first.i}:${esc(first.list[0].id)}" data-focus>${U('回去作答', 'Keep answering')}</button></div>`,
+    { onMount: (el) => el.addEventListener('click', (e) => { if (e.target.closest('a[data-close]')) e.preventDefault(); }) });
+    if (v && v.startsWith('go:') && EX) {
+      const [, i, id] = v.split(':');
+      sideTab = 'quiz'; if (Number(i) !== EX.idx) exSwitch(Number(i)); else renderSide();
+      setTimeout(() => { const el = document.getElementById('qm-' + id); if (el) toQ(el); }, 60);
     }
-    EX.submitting = true;
+    return v === 'ok';
+  }
+  async function exSubmit(auto, again) {      // again＝交卷失敗後按「再交一次」，已經問過了
+    if (!EX || EX.readOnly || EX.submitting) return;
+    const ex = EX;
+    if (!auto && !(await askSubmit())) return;
+    if (EX !== ex || ex.submitting || ex.readOnly) return;      // 視窗開著的時候時間到，已經自動交卷
+    if (auto) window.RRQP_UI.closeModals();
+    const byTimer = again ? !!EX.autoOut : !!auto;      // 再交一次：沿用上次是自己交卷還是時間到
+    EX.autoOut = byTimer;
+    EX.submitting = true; EX.submitErr = '';
     clearInterval(EX.tick);
     try {
-      await X.api('x_submit', { sessionId: EX.sid, answers: exAnswersOut(), track: exTrackOut(), auto: !!auto });
+      await X.api('x_submit', { sessionId: EX.sid, answers: exAnswersOut(), track: exTrackOut(), auto: byTimer });
     } catch (e) {
       EX.submitting = false;
-      if (!/已交卷|closed|window/i.test(e.message)) { EX.tick = setInterval(exTick, 1000); X.toast(U('交卷失敗：', 'Submit failed: ') + e.message, 6000); return; }
+      if (!/已交卷|closed|window/i.test(e.message)) { EX.submitErr = e.message || 'error'; EX.tick = setInterval(exTick, 1000); exBar(); return; }
     }
     X.setLeaveGuard(null);
-    X.toast(auto ? U('時間到，已自動交卷', "Time's up. Your answers were submitted automatically.") : U('已交卷', 'Submitted'));
+    X.toast(byTimer ? U('時間到，已自動交卷', "Time's up. Your answers were submitted automatically.") : U('已交卷', 'Submitted'));
     const sid = EX.sid;
     try { take(document.getElementById('main'), await X.api('x_result', { sessionId: sid }), X, { result: true }); }
     catch (e) { location.hash = X.me.isTeacher ? '#/mine' : '#/'; }
@@ -3017,7 +3063,7 @@
     addField, delLine, addLine, delTl, cutTl, addTl, delMedia, showFieldPop, editTags, toggleHidden, delField, openLightbox, closeLightbox,
     delRow, showTrack, delCardRow, delMsg, cutAfter, toggleOp, delOp, cutOp, delOpMedia,
     pickMc, togAns, applySet, applyQTpl, saveQTpl: qtsOpen, undo, redo, moreToggle, copyRid, setToggle, alertOpen, alertStep, alertClose, shortAns: (id, v) => { A.short[id] = v; exEdit(id); saveAnswer(); }, submitAnswer, retry,
-    paste: (id, ev) => exPaste(id, ev), exCase: (i) => exSwitch(i), exSubmit: () => exSubmit(false),
+    paste: (id, ev) => exPaste(id, ev), exCase: (i) => exSwitch(i), exSubmit: (auto, again) => exSubmit(!!auto, !!again), exRetry: () => exSave(true),
     addMod, moveMod, delMod, setMod, cycleTag, setOpt, addOpt, delOpt, delImg, pickImg, pasteImg,
   };
 

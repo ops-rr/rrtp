@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SeaTalk 試發</title>
+<style>
+body { font: 15px/1.6 system-ui, 'Noto Sans TC', sans-serif; background: #F4F5F7; color: #16191D; margin: 0; }
+main { max-width: 620px; margin: 0 auto; padding: 32px 20px; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-size: 22px; margin: 0; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #5A6270; }
+input { font: inherit; padding: 9px 11px; border: 1px solid #CDD2D9; border-radius: 8px; color: #16191D; }
+button { font: inherit; font-weight: 600; padding: 9px 18px; border: 0; border-radius: 8px; background: #000184; color: #fff; align-self: flex-start; cursor: pointer; }
+button:disabled { opacity: .5; }
+ol { margin: 0; padding-left: 20px; }
+.err { color: #B42318; }
+</style></head><body><main>
+<h1>SeaTalk 群組試發</h1>
+<div>會發 6 則訊息到你貼上的群組，看文字、Markdown、卡片和 mention 哪些能用。webhook 不會存下來。</div>
+<label>測試群組的 webhook<input id="hook" type="password" autocomplete="off"></label>
+<label>要 mention 的 Email（填你自己的，要在群組裡）<input id="mail" type="email"></label>
+<button id="go" type="button">發送 6 則測試訊息</button>
+<div id="msg" role="status"></div>
+<ol id="out"></ol>
+</main><script>
+const $ = (id) => document.getElementById(id);
+const card = (m) => {
+  const link = { type: 'web', path: 'https://www.google.com' };
+  return { tag: 'interactive_message', interactive_message: { elements: [
+    { element_type: 'title', title: { text: 'RRACT 測試：輪到你處理' } },
+    { element_type: 'description', description: { format: 1, text: `${m}ACT-TEST\n第 5 站 TW 管理單位結案\n期限：測試` } },
+    { element_type: 'button', button: { button_type: 'redirect', text: '開啟案件', desktop_link: link, mobile_link: link } }] } };
+};
+$('go').onclick = async () => {
+  const url = $('hook').value.trim(), mail = $('mail').value.trim(), msg = $('msg'), out = $('out');
+  out.innerHTML = ''; msg.className = 'err';
+  if (!/^https:\/\/openapi\.seatalk\.io\/webhook\/group\/[\w-]+$/.test(url)) { msg.textContent = 'webhook 要是 https://openapi.seatalk.io/webhook/group/…'; return; }
+  if (!/^[^@\s"<>]+@[^@\s"<>]+$/.test(mail)) { msg.textContent = '請填 Email'; return; }
+  const tag = `<mention-tag target="seatalk://user?email=${mail}"/> `;
+  const list = [
+    ['純文字', { tag: 'text', text: { content: 'RRACT 測試 1：純文字' } }],
+    ['文字＋mention（清單寫法）', { tag: 'text', text: { content: 'RRACT 測試 2：mention 清單寫法', mentioned_email_list: [mail] } }],
+    ['文字＋mention（標籤寫法）', { tag: 'text', text: { content: `${tag}RRACT 測試 3：mention 標籤寫法` } }],
+    ['Markdown＋mention', { tag: 'markdown', markdown: { content: `${tag}**RRACT 測試 4**：Markdown` } }],
+    ['卡片（測試 5）', card('')],
+    ['卡片＋mention（測試 6）', card(tag)],
+  ];
+  $('go').disabled = true; msg.className = ''; msg.textContent = '發送中';
+  for (const [name, body] of list) {
+    const li = document.createElement('li');
+    try { await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) }); li.textContent = `${name}：已送出`; }
+    catch (e) { li.textContent = `${name}：連線失敗`; li.className = 'err'; }
+    out.appendChild(li); await new Promise((r) => setTimeout(r, 1000));
+  }
+  $('go').disabled = false; msg.textContent = '「已送出」只代表網頁有送，SeaTalk 有沒有收下要看群組。請截圖群組畫面，缺的就是不支援。';
+};
+</script></body></html>
