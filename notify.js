@@ -21,7 +21,7 @@
   const fmt = (ms) => { const x = NT.tw(ms); return `${x.m + 1}/${x.d}${U(`（${'日一二三四五六'[x.w]}）`, ' ')}${p2(x.h)}:${p2(x.i)}`; };
   const opts = (l, v, off) => l.map(([k, n]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''} ${off && off(k) ? 'disabled' : ''}>${esc(n)}</option>`).join('');
   const whenTxt = (n) => (n.when === 'before' ? U(`開始前 ${n.min} 分鐘`, `${n.min} min before start`) : Number(n.min) ? U(`公布成績後 ${n.min} 分鐘`, `${n.min} min after release`) : U('公布成績時', 'On release'));
-  const howTxt = (n) => { const w = n.who === 'unit' ? (unitOf(n.unit) || {}).name || U('未選單位', 'no unit') : nm(WHO(), n.who); return n.how === 'dm' ? `${U('Bot 私訊', 'Direct message')}・${w}` : `${n.how === 'hook' ? U('系統帳號', 'Webhook') : 'Bot'} → ${n.grp ? gName(n.grp) : U('未選群組', 'no group')}・${n.who === 'none' ? w : '@ ' + w}`; };
+  const howTxt = (n) => { const w = n.who === 'unit' ? (unitOf(n.unit) || {}).name || U('未選單位', 'no unit') : nm(WHO(), n.who); return n.how === 'dm' ? `${U('Bot 私訊', 'Direct message')}・${w}` : `${n.how === 'hook' ? U('系統帳號', 'Webhook') : 'Bot'} → ${n.grp ? gName(n.grp) : U('未選群組', 'no group')}・${n.who === 'none' ? w : '@ ' + w}${n.how === 'bot' && n.thr === false ? U('・單獨發', ' · separate') : ''}`; };
   /** 訊息裡 @ 的樣子（畫面用）：單位、指定的人列出每一位，其他寫人數 */
   function atText(n, q) {
     if (n.who === 'unit') return ((unitOf(n.unit) || {}).mem || []).map((x) => '@' + x.n).join(' ') || '@—';
@@ -45,6 +45,7 @@
       ${tpl ? el('範本名稱', `<input type="text" data-k="name" value="${esc(n.name)}" maxlength="60" style="width:420px" aria-label="範本名稱">`) : ''}
       ${el(U('發送時機', 'When'), `<div class="inl"><select data-k="when" aria-label="${U('發送時機', 'When')}">${opts([['before', U('測驗開始前', 'Before start')], ['after', U('公布成績後', 'After release')]], n.when, (k) => k === 'after' && !tpl && q.mode !== 'exam')}</select><input type="number" data-k="min" min="0" max="10080" value="${esc(n.min)}" aria-label="${U('分鐘', 'Minutes')}"> ${U('分鐘', 'min')}${n.when === 'after' ? `<span class="small soft">${U('0＝按下公布成績就發', '0 = right after release')}</span>` : ''}</div>`)}
       ${el(U('通知方式', 'Send by'), `<div class="inl"><select data-k="how" aria-label="${U('通知方式', 'Send by')}">${opts(HOW(), n.how)}</select>${n.how === 'dm' ? '' : `<select data-k="grp" aria-label="${U('群組', 'Group')}"><option value="">${U('選擇群組', 'Choose a group')}</option>${opts(gs, n.grp)}</select>`}</div>${n.how !== 'dm' && !gs.length ? `<div class="small soft">${U('沒有可用的群組。請管理員到 RRACT 的「設定 → SeaTalk 群組」勾「開放給 RRTP 使用」', 'No group available. An admin can open one to RRTP in RRACT Settings → SeaTalk groups')}</div>` : ''}`)}
+      ${n.how === 'bot' ? el(U('討論串', 'Thread'), `<label class="nt-ck"><input type="checkbox" data-thr ${n.thr === false ? '' : 'checked'}> ${U('接在同一場的討論串', 'Post in this quiz\'s thread')}</label><div class="small soft">${U('同一場測驗發到同一個群組的通知收在同一串，第一則是主訊息。討論串裡的訊息比較不顯眼，要人處理的建議 @ 人；想單獨跳出來就取消勾選', 'Notifications for the same quiz and group stay in one thread. Thread replies are easy to miss, so mention people when action is needed, or untick to post separately')}</div>`) : ''}
       ${el(n.how === 'dm' ? U('發給誰', 'To') : U('@ 誰', 'Mention'), `<div class="inl"><select data-k="who" aria-label="${U('收件人', 'Recipients')}">${opts(WHO().filter(([k]) => (n.how !== 'dm' || k !== 'none') && (n.when === 'after' || (k !== 'sub' && k !== 'abs'))), n.who)}</select>${n.who === 'unit' ? `<select data-k="unit" aria-label="${U('單位', 'Unit')}"><option value="">${U('選擇單位', 'Choose a unit')}</option>${opts(META.units.map((x) => [x.code, x.name]), n.unit)}</select>` : ''}</div>
         ${n.who === 'unit' && u ? `<div class="small soft" style="margin-top:6px">${U(`目前 ${u.mem.length} 位：`, `${u.mem.length} now: `)}${esc(u.mem.map((x) => x.n).join('、'))}${U('。成員在 RRACT 的使用者名單維護，發送時用最新的', '. Managed in RRACT; the latest list is used when sending')}</div>` : ''}
         ${n.who === 'custom' ? `<textarea class="mail" data-k="mails" placeholder="${U('一行一個 email', 'One email per line')}" aria-label="${U('指定的人', 'Specific people')}">${esc(Array.isArray(n.mails) ? n.mails.join('\n') : n.mails || '')}</textarea>` : ''}`)}
@@ -84,6 +85,7 @@
       if (k === 'when' && n.when === 'before' && (n.who === 'sub' || n.who === 'abs')) n.who = 'all';
       if (sel) again(k); else pv();
     }); });
+    const thr = $('[data-thr]', box); if (thr) thr.onchange = () => { n.thr = thr.checked; touch(); pv(); };
     $$('[data-l]', box).forEach((b) => { b.onclick = () => { n.lang = b.dataset.l; touch(); $$('[data-l]', box).forEach((x) => x.classList.toggle('on', x === b)); pv(); }; });
     $$('[data-tok]', box).forEach((b) => { b.onclick = () => { const t = $('textarea[data-k=text]', box); t.setRangeText(`{${b.dataset.tok}}`, t.selectionStart, t.selectionEnd, 'end'); n.text = t.value; touch(); t.focus(); pv(); }; });
   }

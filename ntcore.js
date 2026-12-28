@@ -108,6 +108,7 @@ const RRTP_NT = (() => {
   /** 存進資料庫的欄位；多的丟掉 */
   function clean(n) {
     const o = { name: String(n.name || '').trim().slice(0, 60), when: n.when === 'after' ? 'after' : 'before', min: Math.max(0, Math.round(Number(n.min) || 0)), how: ['hook', 'bot', 'dm'].includes(n.how) ? n.how : '', lang: n.lang === 'en' ? 'en' : 'zh', text: String(n.text || '').replace(/\r/g, '') };
+    if (o.how === 'bot' && n.thr === false) o.thr = false;      // 不接在同一場的討論串，單獨發（2026-12-28b）；沒有這個欄位＝接在同一串
     return Object.assign(o, { grp: o.how === 'dm' ? '' : String(n.grp || ''), who: WHO.includes(n.who) ? n.who : 'none', unit: n.who === 'unit' ? String(n.unit || '') : '', mails: n.who === 'custom' ? mails(n.mails) : [] });
   }
   /** 通知預設：類別＋組別對到的範本，多組別合在一起、不重複。規則的 grp 空白＝這個類別不分組別 */
