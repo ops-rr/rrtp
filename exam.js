@@ -139,6 +139,7 @@
             <input type="search" id="x_q" placeholder="搜尋" aria-label="搜尋案件" style="min-width:110px;width:130px"><span class="small soft" id="x_cnt"></span></div><div class="poolbox" id="x_pool"></div></div>
         <div><div class="row"><b>這場的案件</b><span class="spacer"></span><span class="small soft" id="x_sum"></span><button type="button" class="btn sm" id="x_even">平均分配</button></div><div id="x_sel" style="margin-top:6px"></div>
           <div class="small soft" style="margin-top:8px">順序就是作答順序。每個案件的分數可以改，合計要 100 分；練習不計分，不用設定。</div></div></div></section>
+      <section class="card sec" id="x_nt" hidden></section>
       <div class="savebar"><b id="x_tot"></b><span id="x_err" class="bad-t" role="alert" hidden></span><span class="spacer"></span><a class="btn" href="#/sessions">取消</a><button class="btn brand" type="submit" id="x_go">發佈測驗</button></div></form>`;
     const modeOf = () => (($('input[name=x_mode]:checked') || {}).value === 'prac' ? $('input[name=x_rev]:checked').value : 'exam');
     const drawMode = () => $$('[data-prac]', box).forEach((el) => { el.hidden = modeOf() === 'exam'; });
@@ -252,6 +253,9 @@
         ${out.length ? `<div class="banner warn">這些案件不能用，沒有放進來，請從左邊另外挑選：<br>${out.map(esc).join('<br>')}${m === 'exam' ? '<br>案件分數已重新平均分配。' : ''}</div>` : ''}`;
     }
     drawPool(); drawSel();
+    // SeaTalk 通知（2026-12-28）：依類別和組別帶入，講師可以改；管理員沒開放就不顯示
+    const nt = window.RRQP_NT.compose($('#x_nt'), { kind: 'x', form: $('#xf'), toast: X.toast, quiz: () => window.RRTP_NT_CORE.quizOf('x', 'X___', { title: $('#x_title').value, startAt: new Date($('#x_s').value).getTime() || Date.now(), endAt: new Date($('#x_e').value).getTime() || Date.now(),
+      minutes: Number($('#x_min').value) || 0, caseCount: st.picked.length, questionCount: st.picked.reduce((n, id) => n + ((all.find((c) => c.caseId === id) || {}).questions || 0), 0), points: 100, mode: modeOf() === 'exam' ? 'exam' : 'practice', cat: $('#x_cat').value, groups: st.grps.slice(), assignees: emails() }) });
     $('#xf').addEventListener('submit', async (e) => {
       e.preventDefault();
       // 類別必填（2026-12-14）：先檢查，不要讓講師按完英文提醒才發現
@@ -263,13 +267,14 @@
       // 英文對照（2026-11-24）：講師寫的字還有機器翻譯沒人確認；發佈後再改英文要重新發佈，所以先提醒（不擋）
       const unEn = st.picked.map((id) => all.find((c) => c.caseId === id)).filter((c) => c && c.twOnly === false && c.tx === 'done' && Number(c.txUn) > 0);
       if (unEn.length && !(await X.confirmBox(`這些案件講師寫的字（題目、選項、詳解…）還有英文沒確認\n${unEn.map((c) => `${c.caseId} ${c.title || ''}（${c.txUn} 句）`).join('\n')}\n\n可以在案件的「更多 → 英文對照」確認或修改；發佈後再改要重新發佈。`, '繼續發佈'))) return;
+      if (!(await nt.ok())) return;
       const btn = $('#x_go'); btn.disabled = true; $('#x_err').hidden = true;
       const m = modeOf();
       try {
         const r = await X.api('x_create', { title: $('#x_title').value, mode: m === 'exam' ? 'exam' : 'practice', review: m === 'exam' ? '' : m,
           startAt: new Date($('#x_s').value).getTime(), endAt: new Date($('#x_e').value).getTime(), minutes: Number($('#x_min').value), assignees: emails(), caseIds: st.picked,
-          weights: Object.fromEntries(st.picked.map((id) => [id, Number(st.w[id]) || 0])), cat, groups: st.grps, shuffle: shuffleRead('x_shuf') });
-        X.toast('已發佈 ' + r.sessionId);
+          weights: Object.fromEntries(st.picked.map((id) => [id, Number(st.w[id]) || 0])), cat, groups: st.grps, shuffle: shuffleRead('x_shuf'), nt: nt.list() });
+        X.toast(r.ntErr ? `已發佈 ${r.sessionId}，但通知沒有排入（${r.ntErr}），請到這場的「通知」重新新增` : '已發佈 ' + r.sessionId, r.ntErr ? 9000 : undefined);
         location.hash = '#/xsession/' + r.sessionId;
       } catch (err) { $('#x_err').textContent = err.message; $('#x_err').hidden = false; btn.disabled = false; }
     });
@@ -290,7 +295,7 @@
       ${X.me.can && X.me.can.session ? '<button class="btn danger" type="button" id="xDel">刪除測驗</button>' : ''}`;
     const meta = [s.cat ? esc(nameIn(o.cats, s.cat)) : `<span class="chip warn">${U('未分類', 'Uncategorized')}</span>`, ...(o.groups ? (s.groups || []).map((g) => esc(nameIn(o.groups, g))) : []), MODE(s),
       ...(o.view === 'grade' || o.view === 'results' ? [rangeH(s.startAt, s.endAt)] : []), ...(shuffleTxt(s.shuffle) && o.view !== 'results' ? [U('打亂', 'Shuffled: ') + esc(shuffleTxt(s.shuffle))] : [])].join('・');
-    const T = [['content', U('考題內容', 'Questions')], ['progress', U('作答進度', 'Progress')], ['grade', exam && (!ro || tg) ? U('閱卷批改', 'Grading') : U('查看作答', 'Answers')], ['results', U('成績與分析', 'Results & analysis')]];
+    const T = [['content', U('考題內容', 'Questions')], ['progress', U('作答進度', 'Progress')], ['grade', exam && (!ro || tg) ? U('閱卷批改', 'Grading') : U('查看作答', 'Answers')], ['results', U('成績與分析', 'Results & analysis')], ...(!ro && window.RRQP_NT.on('x') ? [['notify', U('通知', 'Notifications')]] : [])];
     UI.title(`${s.sessionId} ${T.find((t) => t[0] === o.view)[1]}`);
     return UI.head({ back: ro && !tg ? ['#/results', '歷史成績'] : ['#/sessions', U('測驗管理', 'Quizzes')], title: `${esc(s.sessionId)} ${esc(s.title)}`,
       chips: `${stChip(s.state)}${s.answersOpen ? `<span class="chip ok">${U('已公布解答', 'Answers shown')}</span>` : ''}${ro && !s.released && exam ? '<span class="chip warn">尚未公布，分數可能還會調整</span>' : ''}`,
@@ -299,7 +304,7 @@
   }
   function bindHead(s, o) {
     const act = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
-    const run = async (action, extra) => { try { await X.api(action, Object.assign({ sessionId: s.sessionId }, extra || {})); X.toast('完成'); o.again(); } catch (e) { X.toast(e.message, 6000); } };
+    const run = async (action, extra) => { try { const r = await X.api(action, Object.assign({ sessionId: s.sessionId }, extra || {})), n = window.RRQP_NT.relTxt(r); X.toast('完成' + n, n ? 5000 : undefined); o.again(); } catch (e) { X.toast(e.message, 6000); } };
     act('#xr', o.again);
     act('#xCopy', () => navigator.clipboard.writeText(xLink(s.sessionId)).then(() => X.toast('已複製專員連結')).catch(() => UI.modal(`<h2>專員連結</h2><code style="word-break:break-all">${esc(xLink(s.sessionId))}</code>`)));
     act('#xSet', () => setDialog(s, o));
@@ -362,14 +367,14 @@
     if (want && !view) view = 'grade';
     if (want) by = 'a';
     let d, meta;
-    try { [d, meta] = await Promise.all([X.api('x_get', { sessionId: id }), X.api('x_meta')]); } catch (e) { X.showError(e, main); return; }
+    try { [d, meta] = await Promise.all([X.api('x_get', { sessionId: id }), X.api('x_meta'), X.me.isTeacher ? window.RRQP_NT.ready().catch(() => null) : null]); } catch (e) { X.showError(e, main); return; }
     const s = d.session, sub = d.roster.filter((r) => r.status === 'submitted').length, exam = s.mode === 'exam';
     // 錯誤註記（2026-12-22）：類別有開才有；講師、BPO 標註能改，TL 只看
     d.errReasons = meta.errReasons || [];
     d.noteOn = !!(meta.cats.find((c) => c.id === s.cat) || {}).note;
     d.canNote = d.noteOn && (!!X.me.isTeacher || tg);
     const closed = s.state === 'closed' || s.state === 'released';
-    if (!['content', 'progress', 'grade'].includes(view)) view = ro ? 'grade' : s.state === 'scheduled' ? 'content' : s.state === 'open' ? 'progress' : 'grade';
+    if (!['content', 'progress', 'grade'].concat(X.me.isTeacher && window.RRQP_NT.on('x') ? 'notify' : []).includes(view)) view = ro ? 'grade' : s.state === 'scheduled' ? 'content' : s.state === 'open' ? 'progress' : 'grade';
     if (by) { if (!want) keep.set('g:by', by, 1); } else by = keep.get('g:by', 1);
     if (by !== 'a') by = 'q';
     const again = () => session(id, ctx), leftT = s.endAt - Date.now();
@@ -380,6 +385,7 @@
     bindHead(s, o);
     const body = $('#xBody');
     if (view === 'content') { body.innerHTML = `<div id="xcBox">${contentPanel(d)}</div>`; return bindContent(d); }
+    if (view === 'notify') { try { const p = await window.RRQP_NT.session(body, s.sessionId, { toast: X.toast }); X.setLeaveGuard(() => !(p && p.dirty()) || { title: U('有一則通知還沒儲存', 'A notification is not saved') }); } catch (e) { X.showError(e, body); } return undefined; }
     if (view === 'progress') return progressPanel(body, d, meta, { ro, tg, closed, again });
     return gradePanel(body, d, { by, want, canGrade: exam && !s.released && !ro, onSaved: () => {      // 存完給分：右上角「公布成績」跟著變
       o.pend = d.roster.filter((r) => r.result && r.result.pending).length;
@@ -651,7 +657,7 @@
     X = ctx;
     const main = X.shell(X.me.isTL ? 'results' : 'sessions', '<div class="empty-state"><span class="spin"></span></div>');
     let d;
-    try { d = await X.api('x_results', { sessionId: id }); } catch (e) { X.showError(e, main); return; }
+    try { [d] = await Promise.all([X.api('x_results', { sessionId: id }), X.me.isTeacher ? window.RRQP_NT.ready().catch(() => null) : null]); } catch (e) { X.showError(e, main); return; }
     const s = d.session, st = d.stats, practice = s.mode === 'practice', again = () => results(id, X), sh = (e) => String(e).split('@')[0];
     setReasons(d.reasons); setErrs(d.errReasons);
     // 分數低到高；沒有分數的（免考、缺考、逾時未交）排最後

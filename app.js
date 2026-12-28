@@ -1365,7 +1365,7 @@
       const f = $('#createForm'); f.innerHTML = '';
       const srcRow = X3 && !cp ? `<span class="k">${zhEn('題目來源', 'Source')}</span><div class="opts"><label><input type="radio" name="nk" value="x" ${kind === 'x' ? 'checked' : ''}> ${esc(t('typeCases'))}</label><label><input type="radio" name="nk" value="q" ${kind === 'q' ? 'checked' : ''}> ${esc(t('typeVariant'))}</label></div>` : '';
       if (kind === 'x') return X3.newForm(f, caseCtx(), cp || undefined, srcRow);
-      return composeForm(f, (r) => { toast(t('published', { id: r.sessionId })); location.hash = '#/session/' + r.sessionId; }, cp || undefined, srcRow);
+      return composeForm(f, (r) => { toast(r.ntErr ? `${t('published', { id: r.sessionId })}${lang === 'zh' ? `。通知沒有排入（${r.ntErr}），請到這場的「通知」重新新增` : `. Notifications not queued: ${r.ntErr}`}` : t('published', { id: r.sessionId }), r.ntErr ? 9000 : undefined); location.hash = '#/session/' + r.sessionId; }, cp || undefined, srcRow);
     };
     $('#createForm').addEventListener('change', (e) => { if (e.target.name === 'nk') { kind = e.target.value; open(); } });
     open();
@@ -1403,7 +1403,7 @@
   // o：{ view, again, prim 右邊的主要動作, menu 更多裡多的項目, mid }
   function varHead(s, o) {
     const sid = encodeURIComponent(s.sessionId), z = lang === 'zh';
-    const T = [['content', t('tabContent'), `#/session/${sid}?view=content`], ['progress', t('tabProgress'), `#/session/${sid}?view=progress`], ['grade', t('tabGrade'), `#/grading/${sid}`], ['results', t('tabResults'), `#/results/${sid}`]];
+    const T = [['content', t('tabContent'), `#/session/${sid}?view=content`], ['progress', t('tabProgress'), `#/session/${sid}?view=progress`], ['grade', t('tabGrade'), `#/grading/${sid}`], ['results', t('tabResults'), `#/results/${sid}`], ...(me.isTeacher && window.RRQP_NT.on('q') ? [['notify', z ? '通知' : 'Notifications', `#/session/${sid}?view=notify`]] : [])];
     UI.title(`${s.sessionId} ${T.find((y) => y[0] === o.view)[1]}`);
     const live = s.state === 'open' || s.state === 'scheduled';
     const menu = me.isTL ? '' : `<a class="btn" href="#/preview/${sid}">${esc(t('previewAgent'))}</a><a class="btn" href="#/sessions?copy=${sid}">${z ? '複製成新測驗' : 'Copy as new quiz'}</a>
@@ -1414,7 +1414,7 @@
     return UI.head({ back: me.isTL ? ['#/results', t('results')] : ['#/sessions', t('sessions')], title: `${esc(s.sessionId)} ${esc(L(s.title))}`,
       chips: sessChip(s.state) + (s.archived ? `<span class="chip">${esc(t('archivedChip'))}</span>` : ''),
       acts: `${refreshBtn('reload')}${me.isTL ? '' : `<button class="btn" type="button" id="cpl">${esc(t('copyLink'))}</button>${s.state === 'released' ? '' : `<button class="btn" type="button" id="extend">${z ? '測驗設定' : 'Quiz settings'}</button>`}${UI.more(menu)}`}${o.prim || ''}`, meta })
-      + (o.mid || '') + `<div class="tabs">${(me.isTL ? T.slice(3) : T).map(([k, n, h]) => `<a class="tab ${k === o.view ? 'on' : ''}" href="${h}">${esc(n)}</a>`).join('')}</div>`;
+      + (o.mid || '') + `<div class="tabs">${(me.isTL ? T.slice(3, 4) : T).map(([k, n, h]) => `<a class="tab ${k === o.view ? 'on' : ''}" href="${h}">${esc(n)}</a>`).join('')}</div>`;
   }
   function bindVarHead(s, o) {
     const act = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
@@ -1441,21 +1441,23 @@
     const want = new URLSearchParams(location.hash.split('?')[1] || '').get('view') || '';
     async function load() {
       let d;
-      try { d = await api('t_getSession', { sessionId: id }); } catch (e) { showError(e); return; }
+      try { [d] = await Promise.all([api('t_getSession', { sessionId: id }), window.RRQP_NT.ready().catch(() => null)]); } catch (e) { showError(e); return; }
       const s = d.session, offset = d.serverNow - Date.now();
       // 沒指定分頁：尚未開始→考題內容、進行中→作答進度、已結束／已公布→閱卷批改（另一頁 #/grading/）
-      const view = ['content', 'progress'].includes(want) ? want : s.state === 'scheduled' ? 'content' : s.state === 'open' ? 'progress' : '';
+      const view = ['content', 'progress'].concat(window.RRQP_NT.on('q') ? 'notify' : []).includes(want) ? want : s.state === 'scheduled' ? 'content' : s.state === 'open' ? 'progress' : '';
       if (!view) { location.replace('#/grading/' + encodeURIComponent(s.sessionId)); return 'away'; }
       const sub = d.roster.filter((r) => r.status === 'submitted').length, inp = d.roster.filter((r) => r.status === 'in_progress').length, nst = d.roster.filter((r) => r.status === 'not_started').length;
       const o = { view, again: load, mid: UI.strip([[esc(t('colWindow')), rangeH(s.startAt, s.endAt) + (s.state === 'open' ? ` <span class="small soft">（${esc(t('remaining'))} ${esc(fmtDur(s.endAt - (Date.now() + offset)))}）</span>` : '')], [esc(t('timeLimit')), esc(t('minUnit', { n: s.minutes }))],
         [esc(t('questionsLabel')), esc(t('qUnit', { n: s.questionCount }))], [esc(t('colSubmitted')), `${sub} / ${d.roster.length}`]]) };
       main.innerHTML = `${varHead(s, o)}
-        ${view === 'content' ? `<div id="vcBox">${vContent(d)}</div>` : `<div>${esc(t('a_submitted'))} ${sub}・${esc(t('a_in_progress'))} ${inp}・${esc(t('a_not_started'))} ${nst}</div>
+        ${view === 'notify' ? '<div id="vnBox"></div>' : view === 'content' ? `<div id="vcBox">${vContent(d)}</div>` : `<div>${esc(t('a_submitted'))} ${sub}・${esc(t('a_in_progress'))} ${inp}・${esc(t('a_not_started'))} ${nst}</div>
         <div class="card scroll-x"><table class="list"><thead><tr><th>${esc(t('colAgent'))}</th><th>${esc(t('colStatus'))}</th><th>${esc(t('colStarted'))}</th><th>${esc(t('colSubmittedAt'))}</th><th></th></tr></thead><tbody>${
           d.roster.map((r) => `<tr><td title="${esc(r.email)}">${esc(r.email.split('@')[0])} ${retakeChip(r.retakes)}</td><td>${attChip(r.status === 'not_started' && s.state === 'closed' ? { status: 'expired' } : r)}</td><td>${dtH(r.startedAt)}</td><td>${dtH(r.submittedAt)}</td>
             <td class="acts-c">${me.can && me.can.retake && r.status !== 'not_started' && s.state !== 'released' ? `<button class="btn sm" data-ret="${esc(r.email)}">${esc(t('returnBtn'))}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`}`;
       if (view === 'content') vContentBind(d);
       bindVarHead(s, o);
+      // 通知分頁自己讀寫資料，不要每 30 秒重畫，不然改到一半會不見
+      if (view === 'notify') { try { const p = await window.RRQP_NT.session($('#vnBox'), s.sessionId, { toast }); leaveGuard = () => !(p && p.dirty()) || { title: lang === 'zh' ? '有一則通知還沒儲存' : 'A notification is not saved' }; } catch (e) { showError(e, $('#vnBox')); } return 'away'; }
       $$('[data-ret]').forEach((b) => b.addEventListener('click', () => returnModal(s, b.dataset.ret, load)));
     }
     if ((await load()) === 'away') return;
@@ -1761,7 +1763,7 @@
   async function viewGrading(id) {
     const main = shell('sessions', `<div class="empty-state"><span class="spin"></span> ${esc(t('loading'))}</div>`);
     let d;
-    try { d = await api('t_grading', { sessionId: id }); } catch (e) { showError(e); return; }
+    try { [d] = await Promise.all([api('t_grading', { sessionId: id }), window.RRQP_NT.ready().catch(() => null)]); } catch (e) { showError(e); return; }
     const params = new URLSearchParams(location.hash.split('?')[1] || '');
     const textQs = d.questions.filter((q) => isText(q.type));
     let tab = params.get('q') || (textQs[0] ? textQs[0].qid : 'overview');
@@ -1850,7 +1852,7 @@
       const rel = $('#rel'); if (rel) rel.onclick = async () => {
         const un = textAnswers().filter((a) => a.teacherScore === null).length;
         if (!(await confirmBox(un ? t('releaseConfirm', { n: un }) : t('releaseConfirm0'), t('releaseBtn')))) return;
-        try { await api('t_release', { sessionId: d.session.sessionId }); toast(t('released')); viewGrading(d.session.sessionId); } catch (e) { toast(e.message, 5000); }
+        try { const r = await api('t_release', { sessionId: d.session.sessionId }), n = window.RRQP_NT.relTxt(r); toast(t('released') + n, n ? 5000 : undefined); viewGrading(d.session.sessionId); } catch (e) { toast(e.message, 5000); }
       };
       $$('[data-acc]').forEach((b) => b.addEventListener('click', () => {
         const inp = $(`[data-sc="${b.dataset.acc}"]`), v = inp.value.trim();
@@ -2408,7 +2410,7 @@
   async function viewSessionResults(id) {
     const main = shell(me.isTL ? 'results' : 'sessions', `<div class="empty-state"><span class="spin"></span></div>`);
     let d;
-    try { d = await api('t_results', { sessionId: id }); } catch (e) { showError(e); return; }
+    try { [d] = await Promise.all([api('t_results', { sessionId: id }), me.isTeacher ? window.RRQP_NT.ready().catch(() => null) : null]); } catch (e) { showError(e); return; }
     const s = d.session, st = d.stats;
     const rows = d.rows.slice().sort((a, b) => (a.score ?? 999) - (b.score ?? 999) || a.email.localeCompare(b.email)), z = lang === 'zh';
     const o = { view: 'results', again: () => viewSessionResults(id) }, ppl = (n) => esc(t('peopleN', { n }));
@@ -2750,6 +2752,7 @@
             <label><input type="checkbox" id="c_avoid" checked> ${esc(t('avoidSeen'))}</label></div></div>
         <div class="row" style="margin:14px 0"><button type="button" class="btn" id="c_pick">${esc(t('autoPick'))}</button><button type="button" class="btn" id="c_add">${esc(t('manualAdd'))}</button><span id="c_sum"></span></div>
         <div id="c_short"></div><div id="c_list"></div></section>
+      <section class="card sec" id="s_nt" hidden></section>
       <div class="savebar"><b id="s_tot"></b><span id="s_err" class="bad-t" role="alert" hidden></span><span class="spacer"></span><a class="btn" href="#/sessions">${esc(t('cancel'))}</a><button type="submit" class="btn brand" id="s_go">${esc(t('publish'))}</button></div></form>`;
     const drawTot = () => { $('#s_tot').textContent = zh ? `${emails().ok.length} 位專員・${picked.length} 題` : `${emails().ok.length} agents · ${picked.length} questions`; };
     const tagName = (id) => L((meta.tags.concat(meta.inactiveTags || []).find((x) => x.tagId === id) || {}).name) || id;
@@ -2815,16 +2818,20 @@
       drawList();
     }
     $('#s_emails').addEventListener('input', cnt); cnt();
+    // SeaTalk 通知（2026-12-28）：管理員有開放變化題才顯示
+    const nt = window.RRQP_NT.compose($('#s_nt'), { kind: 'q', form: $('#sform'), toast, quiz: () => window.RRTP_NT_CORE.quizOf('q', 'E___', { title: { zh: $('#s_tzh').value, en: $('#s_ten').value }, startAt: new Date($('#s_start').value).getTime() || Date.now(), endAt: new Date($('#s_end').value).getTime() || Date.now(),
+      minutes: +$('#s_min').value || 0, questionCount: picked.length, assignees: emails().ok }) });
     $('#sform').addEventListener('submit', async (e) => {
       e.preventDefault();
       const er = $('#s_err'); er.hidden = true;
       const r = emails();
       if (!picked.length) { er.textContent = t('noPick'); er.hidden = false; return; }
       if (!r.ok.length || r.bad.length) { er.textContent = t('validN', { a: r.ok.length, b: r.bad.length }); er.hidden = false; return; }
+      if (!(await nt.ok())) return;
       const btn = $('#s_go'); btn.disabled = true;
       try {
         const res = await api('t_createSession', { qids: picked.map((q) => q.qid), titleZh: $('#s_tzh').value.trim(), titleEn: $('#s_ten').value.trim(),
-          startAt: new Date($('#s_start').value).getTime(), endAt: new Date($('#s_end').value).getTime(), minutes: +$('#s_min').value, assignees: r.ok });
+          startAt: new Date($('#s_start').value).getTime(), endAt: new Date($('#s_end').value).getTime(), minutes: +$('#s_min').value, assignees: r.ok, nt: nt.list() });
         onDone(res);
       } catch (err) { er.textContent = err.message; er.hidden = false; btn.disabled = false; }
     });
@@ -3495,9 +3502,10 @@
 
   // 設定（2026-12-24）：原本的「主題設定」和「管理」合成一頁，左側選單；TW 講師看到出題設定，管理員多系統管理。類別、組別、錯誤主因、缺考原因各自一頁
   const SET_TW = [['topic', 'setTopic', () => setTopicTab], ['tags', 'setTags', () => setTagsTab], ['options', 'setOptions', () => setOptionsTab], ['qtpl', 'setQtpl', () => setQtplTab], ['dms', 'setDms', () => setDmsTab]];
-  const SET_AD = [['roles', 'setRoles', () => setRolesTab], ['perms', 'setPerms', () => setPermsTab], ['groups', 'setGroups', () => setGroupsTab], ['cats', 'setCats', () => setListTab('cats')], ['errs', 'setErrs', () => setListTab('errs')], ['abs', 'setAbs', () => setListTab('abs')], ['system', 'setSystem', () => setSystemTab], ['edits', 'setEdits', () => setEditsTab]];
-  Object.assign(I18N.zh, { setCats: '測驗類別', setErrs: '錯誤主因', setAbs: '缺考原因', setGTw: '出題設定・TW 講師和管理員', setGAd: '系統管理・只有管理員' });
-  Object.assign(I18N.en, { setCats: 'Quiz categories', setErrs: 'Error causes', setAbs: 'Absence reasons', setGTw: 'Question settings · TW trainers and admins', setGAd: 'System · admins only' });
+  const SET_AD = [['roles', 'setRoles', () => setRolesTab], ['perms', 'setPerms', () => setPermsTab], ['groups', 'setGroups', () => setGroupsTab], ['cats', 'setCats', () => setListTab('cats')], ['errs', 'setErrs', () => setListTab('errs')], ['abs', 'setAbs', () => setListTab('abs')], ['nttpl', 'setNtTpl', () => (box) => window.RRQP_NT.tplTab(box, ntOpt)], ['ntdef', 'setNtDef', () => (box) => window.RRQP_NT.defTab(box, ntOpt)], ['system', 'setSystem', () => setSystemTab], ['edits', 'setEdits', () => setEditsTab]];
+  const ntOpt = { toast, guard: (fn) => { leaveGuard = () => fn() || true; } };      // SeaTalk 通知（2026-12-28，畫面在 notify.js）
+  Object.assign(I18N.zh, { setNtTpl: '通知範本', setNtDef: '通知預設', setCats: '測驗類別', setErrs: '錯誤主因', setAbs: '缺考原因', setGTw: '出題設定・TW 講師和管理員', setGAd: '系統管理・只有管理員' });
+  Object.assign(I18N.en, { setNtTpl: 'Notification templates', setNtDef: 'Notification defaults', setCats: 'Quiz categories', setErrs: 'Error causes', setAbs: 'Absence reasons', setGTw: 'Question settings · TW trainers and admins', setGAd: 'System · admins only' });
   async function viewSettings() {
     const params = new URLSearchParams(location.hash.split('?')[1] || '');
     const list = (me.role === 'tw' || me.isAdmin ? SET_TW : []).concat(me.isAdmin ? SET_AD : []), cur = list.find((y) => y[0] === params.get('tab')) || list[0];

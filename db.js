@@ -121,7 +121,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-24b';
+const VERSION = 'V2-2026-12-28a';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -1632,6 +1632,7 @@ const M4 = {
     last[k] = r2(last[k] + 100 - total);
     const pub = key.map((q) => { const o = { qid: q.qid, seq: q.seq }; AGENT_FIELDS.forEach((f) => { if (q[f] !== undefined) o[f] = q[f]; }); return o; });
     const sid = 'E' + String(await S.nextIds('E', 1)).padStart(3, '0'), t = now();
+    const nt = await ntCheck('q', NT.quizOf('q', sid, { title, startAt, endAt, minutes, questionCount: ids.length, assignees }), b.nt);
     const sess = { title, startAt: S.ts(startAt), endAt: S.ts(endAt), minutes, graceMin: Number((settings.autoSubmitGraceMin || {}).value) || GRACE_MIN, assignees,
       qids: ids, questionCount: ids.length, topicId: rows[0].topicId, ended: false, released: false, createdBy: m.email, createdAt: t };
     // 做過的題目（以指派計）與使用次數
@@ -1650,7 +1651,7 @@ const M4 = {
     });
     ops.push({ op: 'update', path: 'meta/bankIndex', data: upd });
     await S.batch(ops);
-    return { sessionId: sid, session: sessionOut(sid, Object.assign({}, sess, { startAt, endAt }), now()) };
+    return { sessionId: sid, session: sessionOut(sid, Object.assign({}, sess, { startAt, endAt }), now()), ntErr: await ntCreate('q', sid, NT.quizOf('q', sid, Object.assign({}, sess, { startAt, endAt })), nt, m.email) };
   },
 
   /** 測驗列表：索引一份文件 + 各場次的作答紀錄 */
@@ -1921,6 +1922,7 @@ const M5 = {
       ops.push(...(await applyBankStats(sid, s.bankStats, {})), { op: 'update', path: 'sessions/' + sid, data: { released: false, archived: false, bankStats: {} } },
         { op: 'update', path: 'meta/sessionIndex', data: { ['items.' + sid + '.released']: false, ['items.' + sid + '.archived']: false } });
       await S.batch(ops);
+      await ntRelease(sid, null);
       return { released: false };
     }
     requireClosed(s);
@@ -1930,10 +1932,11 @@ const M5 = {
     if (missing) fail('還有 ' + missing + ' 筆文字答案沒有分數，請先在 SeaTalk 傳「批改 ' + sid + '」或手動給分 / ' + missing + ' answers have no score yet');
     const cur = bankStatOps(s, qs, rows), t = now();
     const ops = done.map((a) => ({ op: 'set', path: 'results/' + resultId(sid, a.id), data: resultOf(sid, s, qs, a, rows.filter((r) => r.email === a.id)) }));
+    const scores = Object.fromEntries(ops.map((o) => [o.data.email, o.data.score]));
     ops.push(...(await applyBankStats(sid, s.bankStats, cur)), { op: 'update', path: 'sessions/' + sid, data: { released: true, releasedAt: t, releasedBy: m.email, bankStats: cur } },
       { op: 'update', path: 'meta/sessionIndex', data: { ['items.' + sid + '.released']: true } });
     await S.batch(ops);
-    return { released: true, unconfirmed: text.filter((r) => r.teacherScore === null).length };
+    return { released: true, nt: await ntRelease(sid, ntRes(s, scores), t), unconfirmed: text.filter((r) => r.teacherScore === null).length };
   },
 
   /** 專員：成績公布後查看自己的分數與錯題 */
@@ -2107,6 +2110,7 @@ const M8 = {
     Object.entries(seenDrop).forEach(([q, n]) => { if (idx[q]) upd['items.' + q + '.seenN'] = Math.max(0, (idx[q].seenN || 0) - n); });
     if (Object.keys(upd).length) ops.push({ op: 'update', path: 'meta/bankIndex', data: upd });
     await S.batch(ops);
+    await ntDrop(sid);
     return { deleted: sid };
   },
 };
@@ -3596,6 +3600,7 @@ const EXAM = {
       for (let i = 0; i < (im.n || 0); i++) await S.set(`v3sessions/${sid}/images/${id}/chunks/${i}`, (await S.get(`v3images/${id}/chunks/${i}`)) || { d: '' });
       await S.set(`v3sessions/${sid}/images/${id}`, { mime: im.mime || '', n: im.n || 0 });
     }
+    const nt = await ntCheck('x', NT.quizOf('x', sid, { title, mode, startAt, endAt, minutes, caseCount: ids.length, questionCount: qn, points: r2(pts), assignees, cat, groups }), b.nt);
     const sess = { title, mode, review, startAt: S.ts(startAt), endAt: S.ts(endAt), minutes, graceMin: Number((settings.autoSubmitGraceMin || {}).value) || GRACE_MIN,
       assignees, caseIds: ids, caseCount: ids.length, questionCount: qn, points: r2(pts), ended: false, released: false, answersOpen: false, createdBy: m.email, createdAt: t, cat, groups, shuffle: shuffleIn(b.shuffle) };
     const ops = [
@@ -3610,7 +3615,7 @@ const EXAM = {
       ops.push({ op: 'set', path: 'v3seen/' + e, data: { caseIds: [...new Set([...((d && d.caseIds) || []), ...ids])], updatedAt: t } });
     }
     await S.batch(ops);
-    return { sessionId: sid };
+    return { sessionId: sid, ntErr: await ntCreate('x', sid, NT.quizOf('x', sid, Object.assign({}, sess, { startAt, endAt })), nt, m.email) };
   },
 
   x_list: async () => {
@@ -3876,12 +3881,13 @@ const EXAM = {
       const r = xScore(key || {}, a, grades.find((g) => g.id === a.id));
       return { op: 'set', path: `v3results/${sid}_${a.id}`, data: { email: a.id, sessionId: sid, title: s.title, score: r.score, total: r.total, raw: r.raw, rawTotal: r.rawTotal, detail: r.detail, wrong: xWrongNos(key || {}, r.detail), releasedAt: t, releasedBy: m.email } };
     });
+    const scores = Object.fromEntries(ops.map((o) => [o.data.email, o.data.score]));
     ops.push({ op: 'update', path: 'v3sessions/' + sid, data: { released: true, releasedAt: t } },
       { op: 'update', path: 'meta/v3SessionIndex', data: { ['items.' + sid + '.released']: true } });
     await S.batch(ops);
     // 2026-12-22d：公布時就存結果摘要，RRACT 排程不用等講師打開歷史成績
     try { const s2 = Object.assign({}, s, { released: true }); await xSaveSummary(sid, s2, await xResultsOf(sid, s2), t); } catch (e) { console.warn('summary', sid, e); }
-    return { released: ops.length - 2 };
+    return { released: ops.length - 2, nt: await ntRelease(sid, ntRes(s, scores), t) };
   },
 
   /**
@@ -3916,6 +3922,7 @@ const EXAM = {
     ops.push({ op: 'del', path: `v3sessions/${sid}/paper/public` }, { op: 'del', path: `v3sessions/${sid}/paper/key` }, { op: 'del', path: 'v3sessions/' + sid },
       { op: 'update', path: 'meta/v3SessionIndex', data: { ['items.' + sid]: S.deleteField() } });
     await S.batch(ops);
+    await ntDrop(sid);
     return { sessionId: sid };
   },
 
@@ -4656,6 +4663,117 @@ const EXAM_RESULTS = {
   },
 };
 Object.assign(ACTIONS, EXAM_RESULTS);
+
+// ───────── SeaTalk 通知（2026-12-28） ─────────
+// settings/nt＝管理員維護的範本、通知預設、兩種測驗的開關；settings/ntGroups＝Apps Script 從 RRACT 帶來的群組和單位（沒有群組 ID、webhook）
+// notifyQ/{id}＝每場測驗的每一則通知。st：wait 等公布成績、plan 等時間到（只有這時候有 at，排程只查 at）、sent、skip 沒有發、fail、off 已取消
+// 規則（參數、檢查、時間）都在 ntcore.js，和 Apps Script 同一份
+const NT = window.RRTP_NT_CORE;
+const NT_KIND = (sid) => (/^X/.test(sid) ? 'x' : 'q');
+const NT_COLL = { x: 'v3sessions/', q: 'sessions/' };
+const ntBi = (e) => e.map((x) => x.join(' / ')).join('；');
+async function ntMeta() {
+  const [d, g] = await Promise.all([S.get('settings/nt').catch(() => null), S.get('settings/ntGroups').catch(() => null)]);
+  return { on: { x: !(d && d.on && d.on.x === false), q: !!(d && d.on && d.on.q) }, tpl: (d && d.tpl) || [], def: (d && d.def) || [], defQ: (d && d.defQ) || [], test: (d && d.test) || '', groups: (g && g.items) || [], units: (g && g.units) || [], syncAt: (g && g.at) || 0 };
+}
+/** 檢查這一場要發的通知，有問題就擋下來；回傳整理好的清單 */
+async function ntCheck(kind, q, list) {
+  if (!(list || []).length) return [];
+  const m = await ntMeta();
+  if (!m.on[kind]) fail('管理員沒有開放這種測驗使用 SeaTalk 通知 / Notifications are turned off for this quiz type');
+  return list.map((x) => { const n = NT.clean(x), e = NT.check(n, q, m).err; if (e.length) fail(`通知「${n.name || '自訂'}」：${ntBi(e)}`); return n; });
+}
+const ntDoc = (kind, sid, n, sc, by, t) => Object.assign({ kind, sid }, n, { st: sc.st, err: sc.why || '', made: t, by }, sc.at ? { at: sc.at } : {});
+/** 發佈測驗後寫入通知。測驗已經建立了，所以寫不進去只回傳原因，不讓發佈失敗 */
+async function ntCreate(kind, sid, q, list, by) {
+  if (!list.length) return '';
+  const t = now();
+  try { await S.batch(list.map((n, i) => ({ op: 'set', path: `notifyQ/${sid}_${t.toString(36)}${i}`, data: ntDoc(kind, sid, n, NT.schedule(n, q, 0, t), by, t) }))); return ''; }
+  catch (e) { console.warn('notifyQ', sid, e); return friendly(e); }
+}
+const ntOf = (sid) => S.query('notifyQ', 'sid', '==', sid);
+/** 公布成績：等公布的通知排入；取消公布：還沒發的退回等待。通知出問題不影響公布成績 */
+async function ntRelease(sid, res, t) {
+  try {
+    const l = (await ntOf(sid)).filter((d) => d.when === 'after' && d.st === (res ? 'wait' : 'plan'));
+    if (l.length) await S.batch(l.map((d) => ({ op: 'update', path: 'notifyQ/' + d.id, data: res ? { st: 'plan', at: t + d.min * 60000, res, err: '' } : { st: 'wait', at: S.deleteField(), res: S.deleteField() } })));
+    return { n: l.length, err: '' };
+  } catch (e) { console.warn('notifyQ', sid, e); return { n: 0, err: friendly(e) }; }
+}
+/** 刪除測驗：通知一起刪；刪不掉也沒關係，發送前會再查一次測驗還在不在 */
+const ntDrop = async (sid) => { try { const l = await ntOf(sid); if (l.length) await S.batch(l.map((d) => ({ op: 'del', path: 'notifyQ/' + d.id }))); } catch (e) { console.warn('notifyQ', sid, e); } };
+/** 公布時的結果：誰交卷、誰缺考（有缺考標註的算免考，不算）、平均分數 */
+function ntRes(s, scores) {
+  const sub = Object.keys(scores), vals = sub.map((e) => scores[e]);
+  return { sub, abs: (s.assignees || []).filter((e) => !(e in scores) && !(s.absence || {})[e]), avg: vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length * 10) / 10 : null };
+}
+const NT_ACTIONS = {
+  nt_meta: async () => { await needTeacher(); return ntMeta(); },
+  /** 管理員存範本、預設、開關。checkId＝剛編輯的那個範本，要通過檢查才能存 */
+  ad_ntSave: async (b) => {
+    const m = await needAdmin(), cur = await ntMeta(), c = b.conf || {};
+    const tpl = (c.tpl || cur.tpl).map((x) => Object.assign({ id: String(x.id) }, NT.clean(x)));
+    const x = b.checkId && tpl.find((y) => y.id === b.checkId);
+    if (x) { if (!x.name) fail('請填範本名稱 / Name is required'); const e = NT.check(x, null, cur).err; if (e.length) fail(ntBi(e)); }
+    const has = (id) => tpl.some((y) => y.id === id), ids = (l) => [...new Set((l || []).map(String))].filter(has);
+    const def = (c.def || cur.def).map((d) => ({ cat: String(d.cat || ''), grp: String(d.grp || ''), tpl: ids(d.tpl) })).filter((d) => d.cat);
+    const seen = new Set(); def.forEach((d) => { const k = d.cat + '|' + d.grp; if (seen.has(k)) fail('同一個類別和組別只能有一列 / Duplicate category and group'); seen.add(k); });
+    const on = c.on || cur.on;
+    await S.set('settings/nt', { on: { x: !!on.x, q: !!on.q }, tpl, def, defQ: ids(c.defQ || cur.defQ), test: String(c.test === undefined ? cur.test : c.test), updatedAt: now(), updatedBy: m.email });
+    return ntMeta();
+  },
+  /** 單場的通知清單 */
+  nt_list: async (b) => {
+    await needTeacher();
+    const kind = NT_KIND(b.sessionId), [sid, s] = await (kind === 'x' ? xSessionDoc : sessionDoc)(b.sessionId), [list, meta] = await Promise.all([ntOf(sid), ntMeta()]);
+    return { list: list.sort((a, c) => (a.made || 0) - (c.made || 0) || a.id.localeCompare(c.id)), meta, quiz: NT.quizOf(kind, sid, s), released: !!s.released, serverNow: now() };
+  },
+  /** 單場新增或修改一則（n.id＝修改）；已經發出去的不能改 */
+  nt_save: async (b) => {
+    const m = await needTeacher(), kind = NT_KIND(b.sessionId), [sid, s] = await (kind === 'x' ? xSessionDoc : sessionDoc)(b.sessionId), t = now();
+    const id = b.n && b.n.id, old = id ? (await S.get('notifyQ/' + id)) || fail('找不到這則通知 / Not found') : null;
+    if (old && (old.sid !== sid || old.st === 'sent' || old.st === 'off')) fail('這則已經發送或取消，不能修改 / Already sent or cancelled');
+    let res = null;
+    if (s.released) {
+      const rows = await S.query(kind === 'x' ? 'v3results' : 'results', 'sessionId', '==', sid);
+      res = ntRes(s, Object.fromEntries(rows.map((r) => [r.email, Number(r.score) || 0])));
+    }
+    const [n] = await ntCheck(kind, NT.quizOf(kind, sid, s, res), [b.n]), sc = NT.schedule(n, NT.quizOf(kind, sid, s), s.released ? t : 0, t);
+    if (sc.st === 'skip') fail(sc.why);
+    const data = ntDoc(kind, sid, n, sc, m.email, t);
+    if (n.when === 'after' && res) data.res = res;
+    if (old) data.made = old.made;
+    const key = id || `${sid}_${t.toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+    await S.set('notifyQ/' + key, data);
+    return { id: key, st: sc.st, at: sc.at || 0 };
+  },
+  nt_cancel: async (b) => {
+    const m = await needTeacher(), d = (await S.get('notifyQ/' + b.id)) || fail('找不到這則通知 / Not found');
+    if (d.st === 'sent') fail('這則已經發出去了 / Already sent');
+    await S.update('notifyQ/' + b.id, { st: 'off', at: S.deleteField(), doneAt: now(), by: m.email });
+    return { ok: true };
+  },
+  /** 再發一次：另外排一則，馬上發 */
+  nt_again: async (b) => {
+    const m = await needTeacher(), d = (await S.get('notifyQ/' + b.id)) || fail('找不到這則通知 / Not found'), t = now();
+    const kind = d.kind, [sid, s] = await (kind === 'x' ? xSessionDoc : sessionDoc)(d.sid);
+    const why = NT.stale(Object.assign({}, d, { force: true }), s, t); if (why) fail(why + ' / Cannot send');
+    const [n] = await ntCheck(kind, NT.quizOf(kind, sid, s, d.res), [d]);
+    await S.set(`notifyQ/${sid}_${t.toString(36)}r`, Object.assign(ntDoc(kind, sid, n, { st: 'plan', at: t }, m.email, t), { force: true }, d.res ? { res: d.res } : {}));
+    return { ok: true };
+  },
+  /** 試發：發到管理員指定的試發群組，@ 只會 @ 自己。內容由畫面用示範資料代好 */
+  nt_test: async (b) => {
+    const m = await needTeacher(), c = await ntMeta(), t = now();
+    if (!c.groups.some((g) => g.code === c.test)) fail('還沒設定試發群組，請管理員到「設定 → 通知預設」選擇 / No test group: an admin can set one in Settings');
+    const text = String(b.text || '').trim(); if (!text) fail('還沒寫內容 / Write a message');
+    const id = `test_${t.toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+    await S.set('notifyQ/' + id, { kind: 'test', sid: 'test', text: text.slice(0, 4000), at: t, st: 'plan', err: '', made: t, by: m.email });
+    return { id };
+  },
+  nt_state: async (b) => { await needTeacher(); const d = await S.get('notifyQ/' + b.id); return d ? { st: d.st, err: d.err || '' } : { st: 'gone', err: '' }; },
+};
+Object.assign(ACTIONS, NT_ACTIONS);
 
 async function api(action, payload = {}) {
   const fn = ACTIONS[action];

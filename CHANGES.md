@@ -1,3 +1,21 @@
+# RRTP V2-2026-12-28a（SeaTalk 通知）
+
+## 要換的檔案
+- 新增 ntcore.js（規則，和 Apps Script 共用）、notify.js（畫面）；app.js、db.js、exam.js、style.css、index.html（?v=20261228a）
+- firestore.rules 要換（2026-12-28 版），要在網站上傳之前貼
+- Apps Script（RRACT_Notify 專案）新增 RRTP_NtCore.gs、RRTP_Notify.gs；RRACT 的 SeaTalk 群組要有「開放給 RRTP 使用」（RRACT-dev-2026-12-28c）
+
+## 這次改了什麼
+- 設定多兩頁：通知範本、通知預設（哪種測驗可以用、試發群組、類別＋組別自動帶入的範本）
+- 新增測驗多「SeaTalk 通知」；單場多「通知」分頁（狀態、編輯、取消、再發一次）
+- 公布成績時排入通知，取消公布退回等待；刪除測驗時一起刪。通知出錯不影響發佈和公布成績
+- 缺考有標註原因的算免考，不算在缺考人數
+
+## 測試
+- 測過（預覽、假資料庫）：範本、自動帶入、擋下、發佈、編輯、取消、公布、取消公布、變化題、手機寬；發送程式的各種略過、失敗重試、不重複發送
+- 沒測：正式 Firebase 的規則、真的發到 SeaTalk
+
+---
 # RRTP V2-2026-12-24b（長期追蹤：近 3 次的算法、查看名單）
 
 ## 要換的檔案（release\site）
