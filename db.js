@@ -121,7 +121,7 @@ function memoryStore() {
 }
 
 // ───────── 共用 ─────────
-const VERSION = 'V2-2026-12-28b';
+const VERSION = 'V2-2026-12-30a';
 let S = null, ME = null, currentEmail = null, blockedEmail = null;
 const now = () => Date.now();
 const fail = (msg) => { throw new Error(msg); };
@@ -4251,9 +4251,18 @@ const RK = (() => {
   }
   function addDue(from, days, step, cf) {
     if (!(step && step.dueUnit === 'work')) return from + days * DAY;
-    const hol = new Set((((cf || {}).holidays) || {}).off || []), work = new Set((((cf || {}).holidays) || {}).on || []);
     let t = from, n = 0;
-    while (n < days) { t += DAY; const d = new Date(t), k = dayKey(t), wd = d.getDay(); const isOff = work.has(k) ? false : hol.has(k) || wd === 0 || wd === 6; if (!isOff) n++; }
+    while (n < days) { t += DAY; if (!dayOff(t, cf)) n++; }
+    return t;
+  }
+  function dayOff(t, cf) { const h = (cf || {}).holidays || {}, k = dayKey(t), wd = new Date(t).getDay(); return (h.on || []).includes(k) ? false : (h.off || []).includes(k) || wd === 0 || wd === 6; }
+  /** 這一站的期限（2026-12-30）：幾天就往後加；「當天」（dueDay＝截止時間，例如 18:00）是台灣時間當天那個時間，過了或工作天的站遇到假日就往後一天；都沒設回傳 0。和 RRACT db.js 的 stepDue 一樣，要一起改 */
+  function stepDue(from, step, cf) {
+    if (step.due) return addDue(from, step.due, step, cf);
+    if (!step.dueDay) return 0;
+    const [h, m] = step.dueDay.split(':').map(Number), tw = 8 * 3600e3;
+    let t = Math.floor((from + tw) / DAY) * DAY - tw + h * 3600e3 + m * 60e3;
+    while (t <= from || (step.dueUnit === 'work' && dayOff(t, cf))) t += DAY;
     return t;
   }
   function enterStep(c, no, us, cf) {
@@ -4262,7 +4271,7 @@ const RK = (() => {
     if (!step) { c.status = 'closed'; c.assignees = []; c.due = 0; return; }
     c.step = no; c.stepAt = now(); c.done = {};
     c.assignees = resolveStep(step, c, us, now(), cf);
-    c.due = step.due ? addDue(now(), step.due, step, cf) : 0;
+    c.due = stepDue(now(), step, cf);
     if (step.action === 'monitor' && c.monitor) {
       if (!c.monitor.startAt) c.monitor.startAt = new Date(new Date().setHours(0, 0, 0, 0)).getTime();
       if (!c.monitor.endAt || c.monitor.endAt < now()) c.monitor.endAt = c.monitor.startAt + (c.monitor.days || step.due || 14) * DAY;

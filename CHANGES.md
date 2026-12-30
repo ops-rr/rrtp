@@ -1,3 +1,10 @@
+# RRTP V2-2026-12-30a（確認立案補上「當天」期限）
+
+- 要換：db.js、index.html（db.js?v=20261230a）。規則、Apps Script 不用換
+- RRACT 第 2 站的期限設「當天」時，原本開出來的單沒有期限；現在照截止時間算（過了算下一天，工作天的站跳過假日）。設「幾天」的不變
+- 測過：和 RRACT 的算法隨機比對 20,000 筆相同；假資料走過開單。沒測：正式環境的「確認立案」
+
+---
 # RRTP V2-2026-12-28b（通知收在同一個討論串）
 
 - 要換：ntcore.js、notify.js、db.js（版本號）、style.css、index.html（?v=20261228b）；Apps Script 的 RRTP_NtCore.gs、RRTP_Notify.gs。規則不用換
