@@ -1,3 +1,11 @@
+# RRTP V2-2026-12-31a（立案規則改成從 RRACT 自動產生）
+
+- 要換：新增 rractcore.js；db.js、index.html（?v=20261231a）。規則、Apps Script 不用換
+- 「確認立案」的開單規則不再手抄，改用 rractcore.js（由 RRACT 的 db.js 用 make.mjs 產生）。RRACT 規則有改就重產、一起上傳
+- 補上：每站的職責分離設定、從哪顆按鈕進站（指定按鈕的通知才會發）、照第 1 站按鈕的去向進站
+- 測過：12 種設定、正式路徑開出來的單和 RRACT 相同；預覽立案、重複立案會擋。沒測：正式環境的「確認立案」
+
+---
 # RRTP V2-2026-12-30a（確認立案補上「當天」期限）
 
 - 要換：db.js、index.html（db.js?v=20261230a）。規則、Apps Script 不用換
